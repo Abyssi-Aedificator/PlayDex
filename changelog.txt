@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Version 3.4.2
 -------------------
+- Compare play is visibly disabled when fewer than two playthroughs exist, and its action cannot open a single-run comparison.
 - Playthrough actions put the default action first, remove Start run, and use Finish play, Compare play and Remove play labels.
 - Playthrough action buttons are always visible instead of hidden inside Run actions, keeping existing availability rules.
 

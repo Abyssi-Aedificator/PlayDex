@@ -5581,6 +5581,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 .d2-section-head h4 { margin:0; font-size:13px; }
 .d2-section-head [data-d2="run-hltb"] { position:relative; top:-4px; }
 .d2-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+#dashboard-playthroughs button[data-d2="run-compare"]:disabled { opacity:.38; cursor:not-allowed; transform:none; }
 .d2-field { display:flex; flex-direction:column; gap:8px; min-width:0; margin:12px 0; color:var(--text2); font-size:13px; }
 .d2-field[hidden] { display:none; }
 .d2-field input,.d2-field select,.d2-field textarea { width:100%; min-width:0; box-sizing:border-box; }
@@ -14994,7 +14995,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const update=()=>{for(const [id,visible] of [['d2-objective-target',type.value==='counter'],['d2-objective-unit',type.value==='counter'],['d2-objective-hours',type.value==='playtime'],['d2-objective-steps',type.value==='checklist'],['d2-objective-estimate-source',type.value!=='playtime'],['d2-objective-remaining',type.value!=='playtime'&&document.getElementById('d2-objective-estimate-source').value==='hours']]){const field=document.getElementById(id);field.closest('label').hidden=!visible;field.disabled=!visible;}};document.getElementById('d2-objective-estimate-source').onchange=update;type.onchange=update;update();
   }
   function d2CompareRuns(){
-    const parent=games.find(game=>game.id===playthroughUI.gameId);if(!parent)return;
+    const parent=games.find(game=>game.id===playthroughUI.gameId);if(!parent||(parent.playthroughs||[]).length<2)return;
     d2Edit('Compare playthroughs','<div class="d2-table-wrap"><table class="d2-table"><thead><tr><th>Playthrough</th><th>Active time</th><th>Sessions</th><th>Milestones</th><th>State</th></tr></thead><tbody>'+(parent.playthroughs||[]).map(run=>{const stats=d2RunStats(parent,run);return '<tr><th>'+escHtml(run.name)+'</th><td>'+fmtDurationShort(stats.total)+'</td><td>'+stats.rows.length+'</td><td>'+stats.completed+' / '+stats.items.length+'</td><td>'+(run.finishedAt?'Finished':'In progress')+'</td></tr>';}).join('')+'</tbody></table></div><p class="backup-hint">Includes recorded game time; excludes previously played HLTB hours.</p>',()=>{},'Done');
   }
   // Weekly planner keeps native rotation IDs, targets and weekdays for all existing views.
