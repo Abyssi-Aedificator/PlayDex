@@ -5594,10 +5594,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 .feature-summary > div { flex:1; min-width:75px; }
 .feature-summary dt { color:var(--text2); font-size:12px; margin-bottom:5px; }
 .feature-summary dd { margin:0; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
-.playthrough-actions { min-width:0; }
-.playthrough-actions summary,.playthrough-session-history summary { cursor:pointer; font-size:13px; color:var(--text2); padding:10px 0; }
-.playthrough-actions[open] { flex-basis:100%; }
-.playthrough-actions .d2-actions { margin:6px 0 12px; }
+.playthrough-session-history summary { cursor:pointer; font-size:13px; color:var(--text2); padding:10px 0; }
 .playthrough-progress { border-top:1px solid var(--border); margin-top:16px; padding-top:16px; }
 .playthrough-progress > h4 { font-size:13px; margin-bottom:12px; }
 .playthrough-milestone-heading { margin-top:20px; }
@@ -5952,7 +5949,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.4.1</span>
+    <span class="version-badge">3.4.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14807,7 +14804,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const relevantRows=stats.rows;
     const milestones=stats.items;
     html+='<p class="backup-hint">'+(run.finishedAt?'Finished '+fmtDateShort(run.finishedAt):'In progress · Created '+fmtDateShort(run.createdAt))+'</p><dl class="feature-summary"><div><dt>Recorded time</dt><dd>'+fmtDurationShort(stats.total)+'</dd></div><div><dt>Sessions</dt><dd>'+relevantRows.length+'</dd></div><div><dt>Milestones</dt><dd>'+milestones.filter(item=>item.completedAt).length+' / '+milestones.length+'</dd></div></dl>';
-    html+='<div class="d2-actions">'+(!run.finishedAt&&!parent.archived?d2Button('Start run','run-start',activeSession?'disabled':''):'')+'<details class="playthrough-actions"><summary>Run actions</summary><div class="d2-actions">'+d2Button('Rename','run-rename')+(!run.finishedAt?d2Button(parent.defaultPlaythroughId===run.id?'Clear default':'Set as default','run-default'):'')+d2Button(run.finishedAt?'Reopen':'Finish run','run-finish')+d2Button('Assign sessions','run-assign')+d2Button('Compare runs','run-compare',runs.length<2?'disabled':'')+d2Button('Remove run','run-delete')+'</div></details></div>';
+    html+='<div class="d2-actions">'+(!run.finishedAt&&!parent.archived?d2Button('Start run','run-start',activeSession?'disabled':''):'')+d2Button('Rename','run-rename')+(!run.finishedAt?d2Button(parent.defaultPlaythroughId===run.id?'Clear default':'Set as default','run-default'):'')+d2Button(run.finishedAt?'Reopen':'Finish run','run-finish')+d2Button('Assign sessions','run-assign')+d2Button('Compare runs','run-compare',runs.length<2?'disabled':'')+d2Button('Remove run','run-delete')+'</div>';
     html+='<div class="playthrough-progress"><h4>Playthrough progress</h4>';
     const ms=d2RunMs(parent.id,run.id),data=selected.data;
     html+='<div class="d2-section-head"><h4>Run HLTB</h4>'+d2Button('Edit estimates','run-hltb','data-content="'+d2Attr(selected.key)+'"')+'</div>'+beatProgressRows(data,ms);
@@ -15590,7 +15587,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.4.1';
+    const APP_VERSION = '3.4.2';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

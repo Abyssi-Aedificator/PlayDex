@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 3.4.2
+-------------------
+- Playthrough action buttons are always visible instead of hidden inside Run actions, keeping existing availability rules.
+
 Version 3.4.1
 -------------------
 - Today release reminders support a minimum priority: all priorities, Medium and above, or High only, saved with backups and Dropbox settings.
