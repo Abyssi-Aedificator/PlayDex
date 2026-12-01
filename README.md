@@ -18,7 +18,7 @@ Browser storage belongs to the browser profile and origin you use. Export a back
 
 ## Games and sessions
 
-- Add games with optional artwork, tags, and a platform. Pin, search, filter, archive, or restore them from Games. Set Playing, Backlog, or Archived in Edit Game and use the Status filter to narrow the library. Platform statistics use the game's assigned platform.
+- Add games with optional artwork, tags, and a platform. Pin, search, filter, archive, or restore them from Games. Set Playing, Backlog, or Archived in Edit Game and use the Status filter to narrow the library. Backlog games are hidden from Today’s game lists and weekly rotation until moved to Playing. Their past sessions remain in history. Platform statistics use the game's assigned platform.
 - Start sessions from Today. Start a Game automatically uses the default open playthrough, or the alphabetically first open run when no default is available. Games with no open runs still record lifetime sessions. Existing session corrections retain unassigned history.
 - Start a session with an optional time target, pause and resume it, then stop to review active time, paused time, daily totals, HLTB progress, and pending milestones.
 - Add or correct sessions manually. Unchanged timing preserves the recorded duration; changed timing accounts for saved pauses. Overlap warnings help identify conflicting sessions.

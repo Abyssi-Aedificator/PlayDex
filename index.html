@@ -6087,7 +6087,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="field-group"><label for="start-platform">Platform</label><select id="start-platform"></select></div>
       <button class="btn-ghost btn-accent" id="pick-game-btn-today" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
       <div class="game-buttons" id="start-game-buttons">
-        <div class="no-games-hint">No games yet. Add one in the Games tab.</div>
+        <div class="no-games-hint">No Playing games. Add a game or change its status in Games.</div>
       </div>
     </div>
 
@@ -8964,7 +8964,7 @@ var EXTRA_ACCENT_PRESETS = {
   function contentSessions(key){return sessions.filter(session=>session.gameId===key);}
   function refreshContentViews(){render();const entry=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);if(entry)renderDashboardBody(entry);}
   function restoredContentFitsBudget(keys) {
-    const selected = keys.filter(key => archivedRotationIds().includes(key));
+    const selected = keys.filter(key => unavailableRotationIds().includes(key));
     const additional = selected.reduce((sum,key) => sum + rotationTargetMinutes(key),0);
     const budget = weeklyRotationBudgetMinutes();
     return !(budget || settings.autoDailyGoal || settings.plannerDayBudgets) || rotationCommittedMinutes() + additional <= budget;
@@ -8994,7 +8994,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     const entry = contentEntry(gameId);
     const game = games.find(g => g.id === gameId);
-    if (!game || game.archived) return;
+    if (!rotationEntryEligible(game)) return;
     if(!playthroughId)playthroughId=rotationPreferredRun(game)?.id||null;
     if(playthroughId&&!game.playthroughs?.some(run=>run.id===playthroughId&&!run.finishedAt)){toast('This playthrough is no longer available. Choose an open playthrough.');return;}
     const session = {
@@ -9052,7 +9052,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function pickPool() {
     const minutes=availablePickMinutes();
-    const list=contentEntries().filter(g=>!g.archived && (!minutes || (typicalSessionMs(g.id)!==null && typicalSessionMs(g.id)<=minutes*60000)));
+    const list=contentEntries().filter(g=>rotationEntryEligible(g) && (!minutes || (typicalSessionMs(g.id)!==null && typicalSessionMs(g.id)<=minutes*60000)));
     if (pickMode === 'least' && list.length) {
       let min = Infinity;
       list.forEach(g => { const c = pickCount(g); if (c < min) min = c; });
@@ -9271,7 +9271,7 @@ var EXTRA_ACCENT_PRESETS = {
     });
     const out = [];
     games.forEach(g => {
-      if (g.archived || !lastStop[g.id]) return;
+      if (!rotationEntryEligible(g) || !lastStop[g.id]) return;
       if (lastStop[g.id] < cut) out.push({ game: g, lastMs: lastStop[g.id] });
     });
     return out.sort((a, b) => b.lastMs - a.lastMs);
@@ -9493,7 +9493,7 @@ var EXTRA_ACCENT_PRESETS = {
     const first=settings.weekStartsOn==='sunday'?'sunday':'monday';
     return snapshot&&snapshot.weekStart===addDays(rotationWeekKey(new Date(),first),-7)&&Array.isArray(snapshot.ids)?snapshot:null;
   }
-  function rotationEntryEligible(entry) { return !!entry&&!entry.archived; }
+  function rotationEntryEligible(entry) { return !!entry&&!entry.archived&&entry.backlog!==true; }
   function rotationGameIds() {
     ensureRotationWeek();
     const selected=Array.isArray(settings.weeklyRotation)?settings.weeklyRotation:[];
@@ -9548,10 +9548,10 @@ var EXTRA_ACCENT_PRESETS = {
     });
     return {bounds,games:result,played:ids.filter(id=>result[id].count>0).length};
   }
-  function archivedRotationIds() {
+  function unavailableRotationIds() {
     ensureRotationWeek();
     const selected=new Set(Array.isArray(settings.weeklyRotation)?settings.weeklyRotation:[]);
-    return contentEntries().filter(game=>game.archived && selected.has(game.id)).map(game=>game.id);
+    return contentEntries().filter(game=>!rotationEntryEligible(game) && selected.has(game.id)).map(game=>game.id);
   }
   function rotationCommittedMinutes() {
     return rotationGameIds().reduce((sum,id)=>sum+rotationTargetMinutes(id),0);
@@ -9819,7 +9819,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function todayMilestoneRows() {
     const assigned=statsMilestoneData().filter(row=>{
-      const entry=contentEntry(row.key);if(!entry||entry.archived||row.item.completedAt||!milestoneValidDate(row.item.targetDate))return false;
+      const entry=contentEntry(row.key);if(!rotationEntryEligible(entry)||row.item.completedAt||!milestoneValidDate(row.item.targetDate))return false;
       return !row.runId||!games.find(game=>game.id===row.parentId)?.playthroughs?.find(run=>run.id===row.runId)?.finishedAt;
     });
     const general=(settings.generalMilestones||[]).filter(item=>!item.completedAt&&milestoneValidDate(item.targetDate)).map(item=>({item,general:true,blocked:[]}));
@@ -9935,7 +9935,7 @@ var EXTRA_ACCENT_PRESETS = {
     // Start game buttons, most recently used first (never-played games last)
     const container = document.getElementById('start-game-buttons');
     const platformFilter = startPlatformField.value;
-    const platformGames=games.filter(game=>!game.archived&&(!platformFilter||normalizePlatform(game.platform)===platformFilter));
+    const platformGames=games.filter(game=>rotationEntryEligible(game)&&(!platformFilter||normalizePlatform(game.platform)===platformFilter));
     const rotationParents=new Set(pendingRotationGameIds());
     const reachedRotationGames=new Set(rotationGameIds().filter(id=>!rotationParents.has(id)));
     const activeGames=platformGames.filter(game=>!rotationParents.has(game.id));
@@ -9955,7 +9955,7 @@ var EXTRA_ACCENT_PRESETS = {
         ? '<div class="no-games-hint">All matching games have unfinished weekly rotation targets. Use Plan week to adjust the rotation.</div>'
         : platformFilter
         ? '<div class="no-games-hint">No games on this platform. Set a game\'s platform in Edit Game, or choose All platforms.</div>'
-        : '<div class="no-games-hint">No games yet. Add one in the Games tab.</div>';
+        : '<div class="no-games-hint">No Playing games. Add a game or change its status in Games.</div>';
     } else {
       container.innerHTML = sortedGames.map((g, i) =>
         '<button class="btn btn-start-game fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms" data-game-id="' + g.id + '">' +
@@ -12769,8 +12769,8 @@ var EXTRA_ACCENT_PRESETS = {
     if (game) {
       const library=structuredClone(games),next=library.find(entry=>entry.id===game.id),preferences=structuredClone(settings);
       const status=document.getElementById('rename-status').value;
-      if(status==='archived'&&activeSession?.gameId===game.id){toast('Stop the current session first');return;}
-      if(game.archived&&status!=='archived'&&!restoredContentFitsBudget([game.id])){toast('Restoring this game would exceed the weekly rotation budget.');return;}
+      if(status!=='playing'&&activeSession?.gameId===game.id){toast('Stop the current session first');return;}
+      if(!rotationEntryEligible(game)&&status==='playing'&&!restoredContentFitsBudget([game.id])){toast('Restoring this game would exceed the weekly rotation budget.');return;}
       next.archived=status==='archived';
       if(status==='backlog')next.backlog=true;
       else if(status!=='archived')delete next.backlog;
@@ -12845,7 +12845,7 @@ var EXTRA_ACCENT_PRESETS = {
     const game = games.find(g => g.id === id);
     if (!game || !game.archived) return;
     const restoredKeys = [id];
-    if (!restoredContentFitsBudget(restoredKeys)) { toast('Restoring this game would exceed the weekly rotation budget.'); return; }
+    if (game.backlog!==true && !restoredContentFitsBudget(restoredKeys)) { toast('Restoring this game would exceed the weekly rotation budget.'); return; }
     game.archived = false;
     saveGames(games);
     toast('Restored: ' + game.name);
@@ -15355,7 +15355,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const planned=d2DraftPlanned(),gameTargets=d2DraftGameTargets(),budget=d2DraftBudget();if(planned>budget)throw Error((draft.enabled?'Weekday plan':'Game targets')+' over weekly budget by '+fmtDurationMinutes((planned-budget)*60000)+'. Reduce planned hours or increase your weekly goal.');
     if(gameTargets>budget)throw Error('Game targets over weekly budget by '+fmtDurationMinutes((gameTargets-budget)*60000)+'. Reduce game targets or increase your weekly goal.');
     automaticPlannerPriorities(draft);
-    const next=d2Clone(settings),archived=archivedRotationIds();
+    const next=d2Clone(settings),archived=unavailableRotationIds();
     next.weeklyRotation=[...draft.ids,...archived];next.weeklyRotationTargets={};next.weeklyRotationDays={};next.weeklyRotationPlaythroughs={};next.weeklyRotationPriorities={};
     for(const id of draft.ids){if(draft.priorities[id]===true)next.weeklyRotationPriorities[id]=true;if(draft.playthroughs[id]){const run=rotationRun(id,draft.playthroughs);if(!run||run.finishedAt)throw Error('Choose an open playthrough for '+contentEntry(id).name+'.');next.weeklyRotationPlaythroughs[id]=run.id;}else if(Object.hasOwn(draft.playthroughs,id))next.weeklyRotationPlaythroughs[id]='';if(draft.targets[id])next.weeklyRotationTargets[id]=draft.targets[id];next.weeklyRotationDays[id]=draft.days[id]||'Any day';}
     for(const id of archived){if(settings.weeklyRotationPriorities?.[id]===true)next.weeklyRotationPriorities[id]=true;if(Object.hasOwn(settings.weeklyRotationPlaythroughs||{},id))next.weeklyRotationPlaythroughs[id]=settings.weeklyRotationPlaythroughs[id];next.weeklyRotationTargets[id]=rotationTargetMinutes(id);next.weeklyRotationDays[id]=settings.weeklyRotationDays?.[id]||'Any day';}
