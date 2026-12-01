@@ -1787,6 +1787,7 @@ opacity: 0.18;
   .play-order-node { position:relative; border:1px solid var(--border); border-radius:14px; padding:14px; background:var(--surface); min-width:0; }
   .play-order-node[data-state="playing"], .play-order-node[data-live="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
   .play-order-node[data-state="completed"] { border-style:dashed; }
+  .play-order-node[data-state="completed"]:not([data-live="true"], :hover, :focus-within, .is-drop-target) { opacity:.68; }
   .play-order-drag { margin-left:auto; flex-shrink:0; cursor:grab; touch-action:none; user-select:none; padding:8px; }
   .play-order-node.is-dragging { opacity:.65; }
   .play-order-node.is-drop-target { outline:2px solid var(--accent); outline-offset:3px; }
