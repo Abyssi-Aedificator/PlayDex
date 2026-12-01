@@ -5987,7 +5987,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.5</span>
+    <span class="version-badge">3.5.6</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -11992,7 +11992,7 @@ var EXTRA_ACCENT_PRESETS = {
     }else now.replaceChildren();
     if(!nodes.length){board.innerHTML='<div class="play-order-empty">Add games from your library, then connect them with “Play after” to build your map.</div>';return;}
     let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
-    const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+[...layer].sort(comparePlayOrderNames).map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
+    const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
     const oldScroll=board.querySelector('.play-order-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
     board.innerHTML='<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div>';
     const scroll=board.querySelector('.play-order-scroll');if(scroll){scroll.scrollLeft=left;scroll.scrollTop=top;}
@@ -12009,20 +12009,29 @@ var EXTRA_ACCENT_PRESETS = {
       const gap=parseFloat(getComputedStyle(column).rowGap);
       const heading=column.querySelector('.play-order-step');
       let top=heading.getBoundingClientRect().bottom-column.getBoundingClientRect().top+parseFloat(getComputedStyle(heading).marginBottom)+gap;
-      // Center consecutive cards with matching predecessors as a group.
-      const groups=[];
+      // Keep siblings together and place branches in their predecessors' visual order.
+      const groups=new Map();
       for(const card of cards){
         const predecessors=nodes.get(card.dataset.orderNode).after.slice().sort();
         const key=JSON.stringify(predecessors);
-        const group=groups.at(-1);
-        if(predecessors.length&&group?.key===key)group.cards.push(card);
-        else groups.push({key,predecessors,cards:[card]});
+        if(!groups.has(key)){
+          const center=predecessors.length?predecessors.reduce((sum,id)=>sum+centers.get(id),0)/predecessors.length:null;
+          groups.set(key,{center,cards:[]});
+        }
+        groups.get(key).cards.push(card);
       }
-      for(const group of groups){
+      const byTitle=(a,b)=>comparePlayOrderNames(nodes.get(a.dataset.orderNode),nodes.get(b.dataset.orderNode));
+      for(const group of groups.values())group.cards.sort(byTitle);
+      const ordered=[...groups.values()].sort((a,b)=>a.center-b.center||byTitle(a.cards[0],b.cards[0]));
+      let preceding=heading;
+      for(const group of ordered){
+        for(const card of group.cards){
+          if(preceding.nextElementSibling!==card)preceding.after(card);
+          preceding=card;
+        }
         const heights=group.cards.map(card=>card.getBoundingClientRect().height);
         const groupHeight=heights.reduce((sum,height)=>sum+height,0)+gap*(heights.length-1);
-        const previous=group.predecessors.map(id=>centers.get(id)).filter(Number.isFinite);
-        const center=previous.length?previous.reduce((sum,value)=>sum+value,0)/previous.length:top+groupHeight/2;
+        const center=group.center??top+groupHeight/2;
         const extra=Math.max(0,Math.round(center-groupHeight/2-top));
         top+=extra;
         group.cards.forEach((card,index)=>{
@@ -15891,7 +15900,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.5';
+    const APP_VERSION = '3.5.6';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
