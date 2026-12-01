@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Drag a Play order game onto another to add a Play after connection using a mouse or touch.
 - Removed the Start button from Play order game cards.
 - Removed the Playing now summary banner from Play order. Individual game cards still show their status.
 - Play order adds a library-linked map for planning game sequences and parallel branches, with editable playing/completed states, automatic live-session highlights, and backup/Dropbox support.

@@ -1784,6 +1784,9 @@ opacity: 0.18;
   .play-order-node { position:relative; border:1px solid var(--border); border-radius:14px; padding:14px; background:var(--surface); min-width:0; }
   .play-order-node[data-state="playing"], .play-order-node[data-live="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
   .play-order-node[data-state="completed"] { border-style:dashed; }
+  .play-order-drag { margin-left:auto; flex-shrink:0; cursor:grab; touch-action:none; user-select:none; padding:8px; }
+  .play-order-node.is-dragging { opacity:.65; }
+  .play-order-node.is-drop-target { outline:2px solid var(--accent); outline-offset:3px; }
   .play-order-node-head { display:flex; gap:10px; align-items:center; margin-bottom:10px; }
   .play-order-cover { width:40px; height:48px; border-radius:8px; object-fit:cover; background:var(--surface2); flex-shrink:0; display:grid; place-items:center; }
   .play-order-node h3 { margin:0; font-size:.9rem; overflow-wrap:anywhere; }
@@ -6406,7 +6409,7 @@ var EXTRA_ACCENT_PRESETS = {
       <p class="backup-hint">Connect your library games to plan what comes next. Games in the same step can be played in parallel.</p>
       <div id="play-order-now" aria-live="polite"></div>
       <div class="play-order-toolbar"><p id="play-order-summary" class="backup-hint" role="status"></p></div>
-      <p class="backup-hint" id="play-order-help">Arrows point to the next game. Use Edit to choose which games to play after. Scroll the map sideways to explore.</p>
+      <p class="backup-hint" id="play-order-help">Drag a game by its handle onto another to add a Play after link. Use Edit to change or remove links. Scroll sideways to explore.</p>
       <div id="play-order-board"></div>
     </section>
   </div>
@@ -11949,7 +11952,7 @@ var EXTRA_ACCENT_PRESETS = {
     const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[node.state]);
     const after=node.after.map(id=>nodes.find(other=>other.id===id)).filter(Boolean).map(playOrderName);
     const cover=game?.image?'<img class="play-order-cover" src="'+milestoneAttr(game.image)+'" alt="">':'<span class="play-order-cover" aria-hidden="true">🎮</span>';
-    return '<article class="play-order-node" data-order-node="'+milestoneAttr(node.id)+'" data-state="'+node.state+'" data-live="'+live+'"><div class="play-order-node-head">'+cover+'<h3>'+escHtml(playOrderName(node))+'</h3></div><span class="play-order-state">'+escHtml(state)+'</span>'+(live&&node.state==='completed'?'<p>Marked completed in your plan</p>':'')+(!game?'<p>Game removed from library</p>':game.archived?'<p>Archived game</p>':'')+'<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p><div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+milestoneAttr(node.id)+'" aria-label="Edit play order for '+milestoneAttr(playOrderName(node))+'">Edit</button><button type="button" class="btn-ghost" data-order-remove="'+milestoneAttr(node.id)+'" aria-label="Remove '+milestoneAttr(playOrderName(node))+' from play order">Remove</button></div></article>';
+    return '<article class="play-order-node" data-order-node="'+milestoneAttr(node.id)+'" data-state="'+node.state+'" data-live="'+live+'"><div class="play-order-node-head">'+cover+'<h3>'+escHtml(playOrderName(node))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div><span class="play-order-state">'+escHtml(state)+'</span>'+(live&&node.state==='completed'?'<p>Marked completed in your plan</p>':'')+(!game?'<p>Game removed from library</p>':game.archived?'<p>Archived game</p>':'')+'<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p><div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+milestoneAttr(node.id)+'" aria-label="Edit play order for '+milestoneAttr(playOrderName(node))+'">Edit</button><button type="button" class="btn-ghost" data-order-remove="'+milestoneAttr(node.id)+'" aria-label="Remove '+milestoneAttr(playOrderName(node))+' from play order">Remove</button></div></article>';
   }
   function renderPlayOrder(){
     const board=document.getElementById('play-order-board');if(!board)return;
@@ -12010,6 +12013,55 @@ var EXTRA_ACCENT_PRESETS = {
     });
     document.getElementById('play-order-state').value=node.state;
   }
+
+  // Dragging adds a predecessor. Existing links stay editable in the dialog.
+  document.getElementById('play-order-board').addEventListener('pointerdown', event => {
+    const handle = event.target.closest('.play-order-drag');
+    if (!handle || !event.isPrimary || event.button !== 0) return;
+    const source = handle.closest('[data-order-node]');
+    const pointerId = event.pointerId;
+    const original = playOrderNodes();
+    let target = null;
+    event.preventDefault();
+    handle.setPointerCapture(pointerId);
+    source.classList.add('is-dragging');
+
+    function updateTarget(event) {
+      if (event.pointerId !== pointerId) return;
+      const card = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-order-node]');
+      const next = card !== source ? card : null;
+      if (target === next) return;
+      target?.classList.remove('is-drop-target');
+      target = next;
+      target?.classList.add('is-drop-target');
+    }
+    function finish(event) {
+      if (event.pointerId !== pointerId) return;
+      if (event.type === 'pointerup') updateTarget(event);
+      const predecessor = event.type === 'pointerup' ? target?.dataset.orderNode : null;
+      source.classList.remove('is-dragging');
+      target?.classList.remove('is-drop-target');
+      handle.removeEventListener('pointermove', updateTarget);
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.removeEventListener(type, finish);
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      if (!predecessor) return;
+      const nodes = playOrderNodes();
+      if (nodes !== original || !nodes.some(node => node.id === predecessor)) {
+        toast('The map changed. Try dragging again.');
+        return;
+      }
+      const moving = nodes.find(node => node.id === source.dataset.orderNode);
+      if (!moving || moving.after.includes(predecessor)) return;
+      try {
+        savePlayOrder(nodes.map(node => node === moving ? {...node, after:[...node.after, predecessor]} : node));
+        toast('Play order updated.');
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+    handle.addEventListener('pointermove', updateTarget);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, finish);
+  });
   document.getElementById('play-order-add').onclick=openPlayOrderAdd;
   document.getElementById('tab-playorder').addEventListener('click',event=>{
     const edit=event.target.closest('[data-order-edit]');if(edit){editPlayOrderNode(edit.dataset.orderEdit);return;}
