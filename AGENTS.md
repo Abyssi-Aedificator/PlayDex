@@ -160,7 +160,7 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
   then lifted to 146px (mobile) / 168px (desktop) by
   `body:has(.m3-fab.show)` so it always sits 16dp above the FAB. The desktop
   number tracks the FAB's 96px desktop offset — retune both together.
-- **Desktop keeps the bottom tab bar** (all 8 tabs) in Material mode; `body` has
+- **Desktop keeps the bottom tab bar** (all destinations) in Material mode; `body` has
   no `padding-left` and `.app-content` keeps `28px 28px 96px`. A 88px M3
   navigation rail was built and then removed at the user's request — do not
   reintroduce it without asking.
@@ -256,6 +256,8 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 
 ## In-page section navigation
 
+- Play order is a separate tab after Games. Optional shared `settings.playOrder.nodes` stores `{id,gameId,name,state,after}`; state is planned/playing/completed, and after contains earlier node IDs. `validatePlayOrder` rejects duplicate nodes/games, invalid edges and cycles before replacement; `playOrderLayers` supplies automatic layout. Keep JSON imports, Dropbox/history and recovery compatible with missing map data. Preserve unavailable library references as labelled nodes. Live-session highlights are derived, never written over plan status. Map removal removes its edges only; this feature never changes weekly targets or session eligibility.
+
 - The left section rail (1024px and above) and compact Sections menu navigate within the visible page, never between tabs. Keep the existing bottom tab bar.
 - Collect visible card/category headings, including Sessions when merged with Today. Use stable semantic destination keys across rerenders, omit hidden sections, and preserve menu focus and scroll position.
 - Reserve 72px on desktop only while section navigation is present. Measure the sticky header for section-jump offsets, keep mobile menus above bottom navigation, and respect system reduced motion.
@@ -270,7 +272,7 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 
 - startGame resolves omitted/empty run choices to the default open playthrough or alphabetically first open run via rotationPreferredRun. Preserve explicit valid run choices and reject invalid explicit IDs. Do not restore a start-session Unassigned picker; games without open runs remain lifetime-only and historical session editors retain unassigned corrections.
 
-- Upcoming is a separate tab after Games. settings.upcomingGames stores {id,name,releaseDate,priority?}; priority is high/medium/low and missing means medium; validateUpcomingGames validates replacements, including history. Include it in shared settings and JSON import. Countdown uses date-only UTC differences for local calendar dates, never elapsed 24-hour periods. Upcoming entries never count as tracked games or sessions.
+- Upcoming is a separate tab after Play order. settings.upcomingGames stores {id,name,releaseDate,priority?}; priority is high/medium/low and missing means medium; validateUpcomingGames validates replacements, including history. Include it in shared settings and JSON import. Countdown uses date-only UTC differences for local calendar dates, never elapsed 24-hour periods. Upcoming entries never count as tracked games or sessions.
 
 - Upcoming covers and platforms are removed. Older optional platform/image fields remain readable for backup compatibility but are not displayed or transferred to Games; newly saved entries omit them. upcomingReminderDays is a shared optional setting (0/off default, 7, 30); Today reminders include release day and hide during active sessions. Upcoming uses fixed release-date/name ordering; priority remains a badge and filter, not a sort control.
 
