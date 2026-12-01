@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Removed the Convert to milestone action from Upcoming games.
+
 Version 3.5.0
 -------------------
 - Remove all completed games and their connections from the Play order map in one action.
