@@ -3,7 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Completed games appear dimmed on the Play order map.
+- Completed games appear at half opacity on the Play order map.
 - Play order groups the game count with the heading and gives the map a shorter editing hint.
 - Play order lets you add archived games and labels them in the picker and on the map.
 - Moved Play order after Upcoming in the tab bar.
