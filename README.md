@@ -37,11 +37,11 @@ Use **Run actions → Set as default** to preselect an open run for new sessions
 
 ## Play order
 
-The **Play order** tab after Games shows a map of the games you plan to play. Use **Add games** to select from your active library, with search and an optional earlier game. Edit a node's **Play after** connections to build a sequence, parallel branches, or a join between branches. Drag a game by its handle onto another to add that game as a predecessor. Use **Edit** to change or remove connections. Arrows point toward later games; circular connections are rejected.
+The **Play order** tab after Games shows a map of the games you plan to play. Use **Add games** to select from your active library and Upcoming, with search and an optional earlier game. Edit a node's **Play after** connections to build a sequence, parallel branches, or a join between branches. Drag a game by its handle onto another to add that game as a predecessor. Use **Edit** to change or remove connections. Arrows point toward later games; circular connections are rejected.
 
 Mark a game's plan status as **Planned**, **Playing now**, or **Completed**. A running or paused session is highlighted automatically, even when it is not in the map, and can be added directly. Live sessions do not overwrite your plan status. Start sessions from Today or Games.
 
-Removing a node removes its map connections only. Archived and deleted library games remain visible in saved maps, with unavailable entries labelled. Play order is separate from weekly rotation budgets and is preserved in JSON backups, Dropbox sync, and recovery history.
+Upcoming nodes show their release date and cover when available. Add to Games keeps the node and its connections. Removing a node removes its map connections only. Archived and deleted library games remain visible in saved maps, with unavailable entries labelled. Play order is separate from weekly rotation budgets and is preserved in JSON backups, Dropbox sync, and recovery history.
 
 ## Upcoming games
 
