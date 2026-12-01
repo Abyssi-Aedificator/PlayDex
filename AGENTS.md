@@ -41,6 +41,12 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 - **Changelog entries describe user-facing changes only.** Never write a standalone version/cache-bump line in a `changelog.txt` bullet (e.g. "Bumped SW_VERSION/cache to playdex-vX"). Version/cache bumps are implicit in the release commit, not listed as a change.
 - **Every changelog bullet is exactly one line.** Never wrap a bullet onto a continuation line — keep each entry on a single line regardless of length.
 
+## Release boundary after pushing
+
+- A successful push to `origin/main` closes the current release. Treat the next user-facing change as work for a new release; never append it to the last pushed version block.
+- Until the user chooses the next release type, create or reuse an `Unreleased` block at the top of `changelog.txt` and log all new user-facing changes there. Keep the existing app version markers unchanged; continue advancing the offline cache for app changes.
+- When the user supplies Consolidation, Major, Minor, or Patch, follow the version-update rules below and move the pending Unreleased entries into the chosen release block. Do not infer a release type from a push or automatically assign a new version.
+
 ## Version-update requests
 
 - When the user asks to update or bump the version, inspect the current app version and ask them to choose **Consolidation**, **Major**, **Minor**, or **Patch** before editing any version markers. Use the user-input tool when available and show the resulting version for each bump choice.
@@ -79,7 +85,7 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 
 ## Workflow
 
-- **Always update the changelog when you make something.** Every user-facing feature or bugfix commit ships its `changelog.txt` bullet in the same commit (under the current pending-release version block), unless the user explicitly defers logging to a release/changelog pass. Never a standalone "no-op" commit when user-facing work is involved.
+- **Always update the changelog when you make something.** Every user-facing feature or bugfix commit ships its `changelog.txt` bullet in the same commit (under Unreleased after a push, or the current explicitly chosen pending-release version block), unless the user explicitly defers logging to a release/changelog pass. Never a standalone "no-op" commit when user-facing work is involved.
 - After finishing each change: update its documentation and `changelog.txt` when user-facing, validate the affected behavior, then commit the related files together. Update these instructions in the same commit when conventions change.
 
 ## Architecture
