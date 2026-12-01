@@ -9020,12 +9020,6 @@ var EXTRA_ACCENT_PRESETS = {
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
   }
 
-  // Start a game from the Games list, then jump to Today (respects the one-active-session guard)
-  function startGameFromList(gameId) {
-    if (activeSession) { toast('Stop the current session first'); return; }
-    startGame(gameId);
-    goTab('today');
-  }
 
   // --- What should I play? picker ---
   let pickMode = 'random';
@@ -12351,7 +12345,6 @@ var EXTRA_ACCENT_PRESETS = {
       html += active.map((g, i) => {
         const count = sessions.filter(s => s.gameId === g.id).length;
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
-        const running = activeSession && activeSession.gameId === g.id;
         const status=gameLibraryStatus(g);
         const heading=i===0||gameLibraryStatus(active[i-1])!==status ? '<div class="archive-section-label">'+GAME_STATUS_LABELS[status]+'</div>' : '';
         return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
@@ -12362,7 +12355,6 @@ var EXTRA_ACCENT_PRESETS = {
             gameMeta(count, e, staleIds.has(g.id)) +
           '</div></div>' +
           '<div class="game-item-actions">' +
-            '<button class="btn-icon play' + (running ? ' on' : '') + '" data-action="start" data-id="' + g.id + '" title="' + (running ? 'Playing now' : 'Start session') + '">' + iconSvg('play') + '</button>' +
             '<button class="btn-icon pin' + (g.pinned ? ' on' : '') + '" data-action="pin" data-id="' + g.id + '" title="' + (g.pinned ? 'Unpin' : 'Pin to top') + '">' + iconSvg('pin') + '</button>' +
             '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
             '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
@@ -12401,7 +12393,6 @@ var EXTRA_ACCENT_PRESETS = {
       btn.addEventListener('click', () => {
         const id = btn.dataset.id;
         if (btn.dataset.action === 'pin') { togglePinGame(id); }
-        else if (btn.dataset.action === 'start') startGameFromList(id);
         else if (btn.dataset.action === 'view') openDashboard(id);
         else if (btn.dataset.action === 'rename') openRenameModal(id);
         else if (btn.dataset.action === 'archive') archiveGame(id);

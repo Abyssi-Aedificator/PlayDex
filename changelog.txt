@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Removed the Start session button from Games library rows.
 - Games groups your library into Playing, Backlog, and Archived, with a status filter and an Edit Game status selector.
 - Filter the Play order game picker by active library, archived, or upcoming games while keeping your selections.
 

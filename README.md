@@ -19,7 +19,7 @@ Browser storage belongs to the browser profile and origin you use. Export a back
 ## Games and sessions
 
 - Add games with optional artwork, tags, and a platform. Pin, search, filter, archive, or restore them from Games. Set Playing, Backlog, or Archived in Edit Game and use the Status filter to narrow the library. Platform statistics use the game's assigned platform.
-- Start a Game automatically uses the default open playthrough, or the alphabetically first open run when no default is available. Games with no open runs still record lifetime sessions. Existing session corrections retain unassigned history.
+- Start sessions from Today. Start a Game automatically uses the default open playthrough, or the alphabetically first open run when no default is available. Games with no open runs still record lifetime sessions. Existing session corrections retain unassigned history.
 - Start a session with an optional time target, pause and resume it, then stop to review active time, paused time, daily totals, HLTB progress, and pending milestones.
 - Add or correct sessions manually. Unchanged timing preserves the recorded duration; changed timing accounts for saved pauses. Overlap warnings help identify conflicting sessions.
 - Use Sessions to filter history, edit or delete entries, and export matching rows. A session's **Synced** flag is a manual status, separate from Dropbox synchronization.
@@ -39,7 +39,7 @@ Use **Run actions → Set as default** to preselect an open run for new sessions
 
 The **Play order** tab after Upcoming shows a map of the games you plan to play. Use **Add games** to select from your library, including archived games, and Upcoming. Search by name or filter by Active library, Archived, or Upcoming. Selections stay checked across filters. Choose an optional earlier game to connect the selections. Edit a node's **Play after** connections to build a sequence, parallel branches, or a join between branches. Drag a game by its handle onto another to add that game as a predecessor. Use **Edit** to change or remove connections. Arrows point toward later games; circular connections are rejected.
 
-Mark a game's plan status as **Planned**, **Playing now**, or **Completed**. A running or paused session is highlighted automatically, even when it is not in the map, and can be added directly. Live sessions do not overwrite your plan status. Start sessions from Today or Games.
+Mark a game's plan status as **Planned**, **Playing now**, or **Completed**. A running or paused session is highlighted automatically, even when it is not in the map, and can be added directly. Live sessions do not overwrite your plan status. Start sessions from Today.
 
 Upcoming nodes show their release date and cover when available. Add to Games keeps the node and its connections. Use **Remove completed** to clear completed cards and their connections from the map. Removing cards keeps the games in your library. Archived and deleted library games remain visible in saved maps, with unavailable entries labelled. Play order is separate from weekly rotation budgets and is preserved in JSON backups, Dropbox sync, and recovery history.
 
