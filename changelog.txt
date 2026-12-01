@@ -1,9 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 3.5.5
 -------------------
-- Play order ignores a leading “The” when sorting game titles.
+- Alphabetical title sorting throughout PlayDex ignores a leading “The” while displaying full titles.
 - Center neighboring Play order cards around their shared predecessor when space allows.
 
 Version 3.5.4

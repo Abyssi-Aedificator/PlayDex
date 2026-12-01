@@ -5987,7 +5987,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.4</span>
+    <span class="version-badge">3.5.5</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -8511,7 +8511,7 @@ var EXTRA_ACCENT_PRESETS = {
         if (t >= wb.start.getTime() && t <= wb.end.getTime()) totals[s.gameId] = (totals[s.gameId] || 0) + (s.durationMs || 0);
       });
       const list = games.filter(g => topIncludesGame(g) && totals[g.id] > 0)
-        .sort((a, b) => (totals[b.id] - totals[a.id]) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        .sort((a, b) => (totals[b.id] - totals[a.id]) || compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' }));
       if (!list.length) break;
       const weekChamp = list[0].id;
       if (i === 0) { championId = weekChamp; streak = 1; }
@@ -8594,7 +8594,7 @@ var EXTRA_ACCENT_PRESETS = {
       }
       if(prev.start && time>=prev.start.getTime() && time<=prev.end.getTime())previous[id]+=ms;
     });
-    const sortTime=(a,b)=>total[b.id]-total[a.id] || a.name.localeCompare(b.name);
+    const sortTime=(a,b)=>total[b.id]-total[a.id] || compareAlphabeticalTitles(a.name,b.name);
     const ranked=allowed.filter(g=>total[g.id]>0).sort(sortTime);
     const movers=prev.start?ranked.filter(g=>total[g.id]>previous[g.id]).sort((a,b)=>(total[b.id]-previous[b.id])-(total[a.id]-previous[a.id]) || sortTime(a,b)).slice(0,3):[];
     const consistent=allowed.filter(g=>count[g.id]>0).sort((a,b)=>days[b.id].size-days[a.id].size || sortTime(a,b)).slice(0,5);
@@ -8669,7 +8669,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (hasTrend && inBounds(s, prev)) prevMs[s.gameId] += (s.durationMs || 0);
     });
 
-    const byPlaytime = (a, b) => (thisMs[b.id] - thisMs[a.id]) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    const byPlaytime = (a, b) => (thisMs[b.id] - thisMs[a.id]) || compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' });
 
     // Current ranking: active games with playtime in the period
     const ranked = games.filter(g => topIncludesGame(g) && thisMs[g.id] > 0).sort(byPlaytime);
@@ -8678,7 +8678,7 @@ var EXTRA_ACCENT_PRESETS = {
     const prevRank = {};
     if (hasTrend) {
       games.filter(g => topIncludesGame(g) && prevMs[g.id] > 0)
-        .sort((a, b) => (prevMs[b.id] - prevMs[a.id]) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+        .sort((a, b) => (prevMs[b.id] - prevMs[a.id]) || compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' }))
         .forEach((g, i) => { prevRank[g.id] = i + 1; });
     }
 
@@ -9515,7 +9515,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function rotationPreferredRun(game,selected){
     const runs=(game?.playthroughs||[]).filter(run=>!run.finishedAt);
-    return runs.find(run=>run.id===selected)||defaultPlaythrough(game)||runs.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id))[0]||null;
+    return runs.find(run=>run.id===selected)||defaultPlaythrough(game)||runs.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id))[0]||null;
   }
   function normalizePlannerRuns(draft){
     draft.playthroughs=draft.playthroughs||{};
@@ -9525,7 +9525,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
   function rotationRunPicker(key,selection){
-    const entry=contentEntry(key),runs=(entry?.playthroughs||[]).filter(run=>!run.finishedAt).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id)),selected=selection[key]||'';
+    const entry=contentEntry(key),runs=(entry?.playthroughs||[]).filter(run=>!run.finishedAt).sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id)),selected=selection[key]||'';
     if(!runs.length)return entry?.playthroughs?.length?'<label class="d2-field">Playthrough<select disabled aria-label="Playthrough"><option>No open playthroughs</option></select></label>':'';
     return '<label class="d2-field">Playthrough<select aria-label="Playthrough for '+d2Attr(entry.name)+'" data-d2-run="'+d2Attr(key)+'">'+runs.map(run=>'<option value="'+d2Attr(run.id)+'"'+(run.id===selected?' selected':'')+'>'+escHtml(run.name)+'</option>').join('')+'</select></label>';
   }
@@ -9794,7 +9794,7 @@ var EXTRA_ACCENT_PRESETS = {
     const visible = candidates.filter(id => {
       const day = settings.weeklyRotationDays?.[id];
       return !plannedWeekdays.includes(day) || day === today;
-    }).sort((a,b)=>Number(rotationHasDatedMilestone(b))-Number(rotationHasDatedMilestone(a))||(contentEntry(a)?.name||'').localeCompare(contentEntry(b)?.name||'',undefined,{sensitivity:'base',numeric:true})||a.localeCompare(b));
+    }).sort((a,b)=>Number(rotationHasDatedMilestone(b))-Number(rotationHasDatedMilestone(a))||compareAlphabeticalTitles(contentEntry(a)?.name||'',contentEntry(b)?.name||'',undefined,{sensitivity:'base',numeric:true})||a.localeCompare(b));
     const empty = candidates.length
       ? '<p class="backup-hint">No rotation games planned for today.</p>'
       : ids.length && !remaining.length && !activeSession
@@ -9815,7 +9815,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function milestoneTargetOrder(a,b) {
     const first=milestoneValidDate(a.targetDate)?a.targetDate:'9999-99-99',second=milestoneValidDate(b.targetDate)?b.targetDate:'9999-99-99';
-    return first.localeCompare(second)||a.name.localeCompare(b.name)||a.id.localeCompare(b.id);
+    return first.localeCompare(second)||compareAlphabeticalTitles(a.name,b.name)||a.id.localeCompare(b.id);
   }
   function todayMilestoneRows() {
     const assigned=statsMilestoneData().filter(row=>{
@@ -9838,7 +9838,7 @@ var EXTRA_ACCENT_PRESETS = {
     host.innerHTML=[...groups].map(([key,members])=>{
       const row=members[0];
       if(members.length===1)return '<article class="stats-insight-row"><div class="today-milestone-heading"><a class="stats-objective-link" href="#milestones" '+attributes(row)+'>'+escHtml(row.item.name)+(row.general?'':'<span class="today-milestone-game">'+escHtml(games.find(game=>game.id===row.parentId)?.name||'')+'</span>')+'</a>'+milestoneTargetDateHtml(row.item)+'</div>'+blocked(row)+'</article>';
-      const names=[...new Set(members.map(scope))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base',numeric:true})).join('\n');
+      const names=[...new Set(members.map(scope))].sort((a,b)=>compareAlphabeticalTitles(a,b,undefined,{sensitivity:'base',numeric:true})).join('\n');
       const differentDates=new Set(members.map(member=>member.item.targetDate)).size>1;
       const date=milestoneTargetDateHtml(row.item).replace('Target:',differentDates?'Earliest target:':'Target:');
       return '<article class="stats-insight-row"><details class="today-milestone-group" data-today-group="'+milestoneAttr(key)+'"'+(expanded.has(key)?' open':'')+'><summary class="today-milestone-heading" title="'+milestoneAttr(names)+'" aria-label="'+milestoneAttr(row.item.name+'. Multiple targets: '+names.replace(/\n/g,'; ')+'. Earliest target: '+row.item.targetDate)+'"><span class="today-milestone-group-label"><span class="today-milestone-group-name">'+escHtml(row.item.name)+'</span><span class="today-milestone-multiple" title="'+milestoneAttr(names)+'">Multiple</span><span class="today-milestone-chevron" aria-hidden="true">&#9662;</span></span>'+date+'</summary><div class="today-milestone-members">'+members.map(member=>'<div class="today-milestone-member"><div class="today-milestone-heading"><a class="stats-objective-link" href="#milestones" '+attributes(member)+'>'+escHtml(scope(member))+'</a>'+milestoneTargetDateHtml(member.item)+'</div>'+blocked(member)+'</div>').join('')+'</div></details></article>';
@@ -9852,7 +9852,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   function upcomingReminderEntries(items,days,today=todayStr(),minimum='low'){
     const ranks={low:0,medium:1,high:2};
-    return days===7||days===30?items.filter(item=>{const distance=upcomingDays(item.releaseDate,today);return distance>=0&&distance<=days&&ranks[upcomingPriority(item)]>=(ranks[minimum]??0);}).slice().sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate)||a.name.localeCompare(b.name)):[];
+    return days===7||days===30?items.filter(item=>{const distance=upcomingDays(item.releaseDate,today);return distance>=0&&distance<=days&&ranks[upcomingPriority(item)]>=(ranks[minimum]??0);}).slice().sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate)||compareAlphabeticalTitles(a.name,b.name)):[];
   }
   function renderTodayUpcoming(){
     renderTodayUpcoming.lastDay=todayStr();
@@ -10015,7 +10015,7 @@ var EXTRA_ACCENT_PRESETS = {
     const container = document.getElementById('sessions-list');
     const gameSelect = document.getElementById('session-game-filter');
     if (sessionGameFilter && !games.some(g => g.id === sessionGameFilter)) sessionGameFilter = '';
-    gameSelect.innerHTML = '<option value="">All games</option>' + games.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived ? ' (archived)' : '')+'</option>').join('');
+    gameSelect.innerHTML = '<option value="">All games</option>' + games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived ? ' (archived)' : '')+'</option>').join('');
     gameSelect.value = sessionGameFilter;
     const filtered = filteredSessions();
     const gameTotals = new Map();
@@ -10148,7 +10148,7 @@ var EXTRA_ACCENT_PRESETS = {
     });
 
     const breakdown = document.getElementById('sessions-breakdown');
-    const sorted = Object.entries(byGame).sort((a,b) => a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }));
+    const sorted = Object.entries(byGame).sort((a,b) => compareAlphabeticalTitles(a[0],b[0], undefined, { sensitivity: 'base' }));
 
     if (sorted.length === 0) {
       breakdown.innerHTML = '<li class="breakdown-item"><span class="breakdown-game" style="color:var(--text3)">No sessions</span></li>';
@@ -10208,7 +10208,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function renderGameComparison() {
     const a=document.getElementById('compare-game-a'),b=document.getElementById('compare-game-b'),result=document.getElementById('comparison-result');
-    const sorted=games.slice().sort((a,b)=>a.name.localeCompare(b.name));
+    const sorted=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name));
     const options=sorted.map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived?' (archived)':'')+'</option>').join('');
     const previousA=a.value || settings.compareGameA,previousB=b.value || settings.compareGameB;
     a.innerHTML=options;b.innerHTML=options;
@@ -10232,7 +10232,7 @@ var EXTRA_ACCENT_PRESETS = {
     list.forEach(s=>{byGame[s.gameId]=(byGame[s.gameId]||0)+(s.durationMs||0);const day=dateKey(s.start);byDay[day]=(byDay[day]||0)+(s.durationMs||0);});
     const total=list.reduce((sum,s)=>sum+(s.durationMs||0),0);
     const previous=completed.filter(s=>new Date(s.start)>=bounds.previous && new Date(s.start)<bounds.start).reduce((sum,s)=>sum+(s.durationMs||0),0);
-    const top=Object.entries(byGame).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
+    const top=Object.entries(byGame).sort((a,b)=>b[1]-a[1] || compareAlphabeticalTitles(a[0],b[0]));
     const busiest=Object.entries(byDay).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]))[0];
     const tried=Object.keys(byGame).filter(id=>first[id]>=bounds.start.getTime() && first[id]<bounds.end.getTime()).length;
     return {total,previous,count:list.length,tried,top,busiest,days:Object.keys(byDay).length,current:now>=bounds.start && now<bounds.end};
@@ -10366,7 +10366,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function renderMilestoneStats() {
     const rows=statsMilestoneData(),pending=rows.filter(row=>!row.item.completedAt),today=todayStr();
-    const due=pending.filter(row=>row.item.targetDate).sort((a,b)=>a.item.targetDate.localeCompare(b.item.targetDate)||a.item.name.localeCompare(b.item.name));
+    const due=pending.filter(row=>row.item.targetDate).sort((a,b)=>a.item.targetDate.localeCompare(b.item.targetDate)||compareAlphabeticalTitles(a.item.name,b.item.name));
     const metric=(label,value)=>'<div class="stat-box"><div class="stat-value">'+value+'</div><div class="stat-label">'+label+'</div></div>';
     document.getElementById('stats-milestone-progress').innerHTML=rows.length?'<div class="stat-grid">'+metric('Completed',rows.length-pending.length)+metric('Unfinished',pending.length)+metric('Blocked',pending.filter(row=>row.blocked.length).length)+metric('Overdue',pending.filter(row=>row.item.targetDate&&row.item.targetDate<today).length)+'</div><p class="backup-hint">Includes active games and playthroughs. Archived content is excluded. Blocked and overdue objectives are included in Unfinished.</p><details class="stats-details" open><summary>Upcoming and overdue targets ('+due.length+')</summary><div class="stats-scroll">'+(due.length?due.map(row=>'<article class="stats-insight-row"><a class="stats-objective-link" href="#milestones" data-stats-objective="'+milestoneAttr(row.key)+'" data-parent="'+milestoneAttr(row.parentId)+'"'+(row.runId?' data-run="'+milestoneAttr(row.runId)+'"':'')+'>'+escHtml(row.item.name)+'</a><p>'+escHtml(row.scope)+'</p>'+milestoneTargetDateHtml(row.item)+(row.blocked.length?'<p>Blocked: '+escHtml(row.blocked.join(', '))+'</p>':'')+'</article>').join(''):'<p class="backup-hint">No unfinished milestones with target dates.</p>')+'</div></details>':'<p class="backup-hint">No personal milestones yet. Add objectives from a game dashboard.</p>';
   }
@@ -10388,7 +10388,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function renderPlaythroughComparison() {
     const select=document.getElementById('stats-playthrough-game'),host=document.getElementById('stats-playthrough-comparison');
-    const options=games.filter(game=>game.playthroughs?.length).slice().sort((a,b)=>a.name.localeCompare(b.name)),selected=select.value;
+    const options=games.filter(game=>game.playthroughs?.length).slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)),selected=select.value;
     const html=options.length?options.map(game=>'<option value="'+milestoneAttr(game.id)+'">'+escHtml(game.name+(game.archived?' / Archived':''))+'</option>').join(''):'<option value="">No playthroughs yet</option>';
     if(select.innerHTML!==html)select.innerHTML=html;
     select.disabled=!options.length;select.value=options.some(game=>game.id===selected)?selected:options[0]?.id||'';
@@ -11457,7 +11457,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   var profileCompletionLimit=5;
   function completedMilestoneTimeline() {
-    return statsMilestoneData().filter(row=>milestoneValidDate(row.item.completedAt)).sort((a,b)=>b.item.completedAt.localeCompare(a.item.completedAt)||a.scope.localeCompare(b.scope)||a.item.name.localeCompare(b.item.name));
+    return statsMilestoneData().filter(row=>milestoneValidDate(row.item.completedAt)).sort((a,b)=>b.item.completedAt.localeCompare(a.item.completedAt)||compareAlphabeticalTitles(a.scope,b.scope)||compareAlphabeticalTitles(a.item.name,b.item.name));
   }
   function renderCompletionTimeline() {
     const rows=completedMilestoneTimeline(),host=document.getElementById('profile-completion-timeline');
@@ -11505,7 +11505,7 @@ var EXTRA_ACCENT_PRESETS = {
     dateField=createCalField('general-date');dateField.value=original?.targetDate||'';
   }
   function assignGeneralMilestone(id){
-    const options=games.filter(game=>!game.archived).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id)).map(game=>({key:game.id,name:game.name}));
+    const options=games.filter(game=>!game.archived).sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id)).map(game=>({key:game.id,name:game.name}));
     if(!options.length){toast('Add an active game before assigning a milestone.');return;}
     d2Edit('Assign milestone','<p class="backup-hint">Move this objective into a game. It will leave General milestones.</p><label class="d2-field">Game<select id="general-destination">'+options.map(option=>'<option value="'+milestoneAttr(option.key)+'">'+escHtml(option.name)+'</option>').join('')+'</select></label>',()=>{
       checkStorageFresh();
@@ -11595,7 +11595,7 @@ var EXTRA_ACCENT_PRESETS = {
       addRecordSession(byGame, session.gameId, session);
       addRecordSession(gameDays, JSON.stringify([day, session.gameId]), session);
     }
-    const topEntry = entries => [...entries].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || ['', 0];
+    const topEntry = entries => [...entries].sort((a, b) => b[1] - a[1] || compareAlphabeticalTitles(a[0],b[0]))[0] || ['', 0];
     const [week, weekMs] = topEntry([...weekly].map(([key, row]) => [key, row.ms]));
     const [month, monthMs] = topEntry([...monthly].map(([key, row]) => [key, row.ms]));
     const [day, gameCount] = topEntry([...gamesByDay].map(([date, ids]) => [date, ids.size]));
@@ -11961,9 +11961,12 @@ var EXTRA_ACCENT_PRESETS = {
     return entries.find(game=>game.id===node.gameId);
   }
   function playOrderName(node){return playOrderGame(node)?.name||node.name;}
+  function compareAlphabeticalTitles(first,second,locale,options){
+    const sortTitle=title=>title.replace(/^the\s+(?=\S)/i,'');
+    return sortTitle(first).localeCompare(sortTitle(second),locale,options);
+  }
   function comparePlayOrderNames(a,b){
-    const sortTitle=name=>name.replace(/^the\s+(?=\S)/i,'');
-    return sortTitle(playOrderName(a)).localeCompare(sortTitle(playOrderName(b)),undefined,{sensitivity:'base',numeric:true});
+    return compareAlphabeticalTitles(playOrderName(a),playOrderName(b),undefined,{sensitivity:'base',numeric:true});
   }
   function playOrderCard(node,nodes){
     const game=playOrderGame(node),upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
@@ -12193,7 +12196,7 @@ var EXTRA_ACCENT_PRESETS = {
   function upcomingReleaseSummary(items,library,today=todayStr()){
     const [year,month]=today.split('-').map(Number),thisMonth=today.slice(0,7),nextMonth=month===12?(year+1)+'-01':year+'-'+String(month+1).padStart(2,'0');
     const names=new Set(library.map(game=>game.name.trim().toLowerCase()));
-    const released=items.filter(item=>item.releaseDate<=today).slice().sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate)||a.name.localeCompare(b.name));
+    const released=items.filter(item=>item.releaseDate<=today).slice().sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate)||compareAlphabeticalTitles(a.name,b.name));
     return {thisMonth:items.filter(item=>item.releaseDate.startsWith(thisMonth+'-')).length,nextMonth:items.filter(item=>item.releaseDate.startsWith(nextMonth+'-')).length,high:items.filter(item=>upcomingPriority(item)==='high').length,ready:released.filter(item=>!names.has(item.name.trim().toLowerCase())),alreadyAdded:released.filter(item=>names.has(item.name.trim().toLowerCase())).length};
   }
   function renderUpcomingSummary(){
@@ -12206,7 +12209,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderUpcomingSummary();
     const all=settings.upcomingGames||[];
     document.getElementById('upcoming-release-filter').value=upcomingFilters.release;document.getElementById('upcoming-priority-filter').value=upcomingFilters.priority;
-    const items=all.filter(item=>matchesUpcomingFilters(item)).slice().sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate)||a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
+    const items=all.filter(item=>matchesUpcomingFilters(item)).slice().sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate)||compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
     document.getElementById('upcoming-count').textContent=items.length+' of '+all.length+' upcoming games';
     host.innerHTML=items.length?items.map(item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+' <span class="upcoming-priority" data-priority="'+upcomingPriority(item)+'">'+escHtml(upcomingPriority(item)[0].toUpperCase()+upcomingPriority(item).slice(1))+' priority</span></h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+'<button type="button" class="btn-ghost" data-upcoming-library="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>').join(''):'<p class="backup-hint">'+(all.length?'No upcoming games match these filters.':'No upcoming games yet. Add a game and its release date.')+'</p>';
   }
@@ -12268,7 +12271,7 @@ var EXTRA_ACCENT_PRESETS = {
   function renderGamesTab() {
     renderGeneralMilestones();
     const container = document.getElementById('games-list');
-    const nameSort = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    const nameSort = (a, b) => compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' });
     const pinnedFirst = (a, b) => (!!a.pinned !== !!b.pinned) ? (a.pinned ? -1 : 1) : nameSort(a, b);
     const q = gamesSearch.trim().toLowerCase();
 
@@ -12277,7 +12280,7 @@ var EXTRA_ACCENT_PRESETS = {
     games.forEach(g => (g.tags || []).forEach(t => {
       if (!allTags.some(x => x.toLowerCase() === t.toLowerCase())) allTags.push(t);
     }));
-    allTags.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    allTags.sort((a,b)=>compareAlphabeticalTitles(a,b,undefined,{sensitivity:'base'}));
     gamesTagFilter = gamesTagFilter.filter(sel => allTags.some(t => t.toLowerCase() === sel.toLowerCase()));
     renderGameFilterChips();
     const tagMatch = g => !gamesTagFilter.length || (g.tags || []).some(t => gamesTagFilter.some(sel => sel.toLowerCase() === t.toLowerCase()));
@@ -13903,7 +13906,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       else {
         const select=document.createElement('select');select.setAttribute('aria-label','Assign '+name+' session to game');
         const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose a game to repair reference';select.append(placeholder);
-        for(const game of games.slice().sort((a,b)=>a.name.localeCompare(b.name))){const option=document.createElement('option');option.value=game.id;option.textContent=game.name+(game.archived?' (archived)':'');select.append(option);}
+        for(const game of games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name))){const option=document.createElement('option');option.value=game.id;option.textContent=game.name+(game.archived?' (archived)':'');select.append(option);}
         const assign=document.createElement('button');assign.type='button';assign.className='btn-ghost';assign.textContent='Reassign to game';assign.disabled=true;select.onchange=()=>assign.disabled=!select.value;
         assign.onclick=()=>{
           const current=sessions.find(entry=>entry.id===session.id),game=games.find(entry=>entry.id===select.value);
@@ -14571,7 +14574,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   function openMoveMilestone(gameId,id){
     const game=games.find(game=>game.id===gameId),items=normalizeGameMilestones(game?.milestones);if(!game||!items.some(item=>item.id===id))return;
-    const runs=(game.playthroughs||[]).filter(run=>!run.finishedAt).slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
+    const runs=(game.playthroughs||[]).filter(run=>!run.finishedAt).slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true}));
     if(!runs.length){d2Edit('Move to playthrough','<p>Create or reopen a playthrough in this game\'s Playthroughs section before moving a milestone.</p>',()=>{},'Close',null,{compact:true,acknowledge:true});return;}
     const moving=linkedMilestones(items,id),signature=JSON.stringify(game.milestones||[]),preferred=runs.some(run=>run.id===playthroughUI.runId)?playthroughUI.runId:defaultPlaythrough(game)?.id||runs[0].id;
     d2Edit('Move to playthrough','<p class="backup-hint">Move '+(moving.length===1?'this milestone':moving.length+' linked milestones')+' out of Personal milestones. Sessions remain assigned as they are.</p><label class="d2-field">Playthrough<select id="milestone-move-run">'+runs.map(run=>'<option value="'+milestoneAttr(run.id)+'"'+(run.id===preferred?' selected':'')+'>'+escHtml(run.name)+'</option>').join('')+'</select></label>'+(moving.length>1?'<p class="backup-hint">Prerequisites and dependent milestones move together to preserve their links.</p>':'')+'<ul class="milestone-move-list">'+moving.map(item=>'<li>'+escHtml(item.name)+'</li>').join('')+'</ul><p class="backup-hint">Checklist and counter progress, manual completion choices, and target dates are kept. Tracked-playtime progress uses only the destination playthrough\'s completed sessions and may reopen milestones.</p><p class="backup-hint" id="milestone-move-pin"></p>',()=>{
@@ -15401,7 +15404,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     d2SaveLibrary(games,sessions,next);d2LoadDraft();renderWeeklyPlanner();closeWeeklyPlanner(true);toast('Weekly plan saved');
   }
   function d2PlannerAdd(){
-    const options=contentEntries().filter(entry=>rotationEntryEligible(entry)&&!plannerUI.draft.ids.includes(entry.id)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
+    const options=contentEntries().filter(entry=>rotationEntryEligible(entry)&&!plannerUI.draft.ids.includes(entry.id)).sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
     d2Edit('Add games','<label class="d2-field">Search games<input type="search" id="planner-picker-search" placeholder="Search by game name"></label><p class="backup-hint">Select any number. Targets and days can be set after adding.</p><label class="milestone-step-toggle"><input type="checkbox" id="planner-select-all"'+(options.length?'':' disabled')+'>Select all available games</label><div id="planner-picker" class="d2-assign-list">'+options.map(entry=>'<label class="planner-pick" data-search="'+d2Attr(entry.name.toLocaleLowerCase())+'"><input type="checkbox" data-d2-plan-add="'+d2Attr(entry.id)+'">'+gameCoverHtml(entry)+'<span>'+plannerEntryLabel(entry)+'</span></label>').join('')+'</div><p id="planner-picker-empty" class="backup-hint"'+(options.length?' hidden':'')+'>No available games match. All active content may already be selected.</p>',()=>{
       for(const input of document.querySelectorAll('[data-d2-plan-add]:checked')){plannerUI.draft.ids.push(input.dataset.d2PlanAdd);plannerUI.draft.targets[input.dataset.d2PlanAdd]=0;delete plannerUI.raw['target:'+input.dataset.d2PlanAdd];plannerUI.draft.days[input.dataset.d2PlanAdd]='Any day';const game=contentEntry(input.dataset.d2PlanAdd);if(game?.playthroughs?.length)plannerUI.draft.playthroughs[game.id]=rotationPreferredRun(game)?.id||'';}renderWeeklyPlanner();
     },'Add selected');
@@ -15888,7 +15891,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.4';
+    const APP_VERSION = '3.5.5';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
