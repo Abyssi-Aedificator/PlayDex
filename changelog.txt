@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Moved Edit to the left of the other actions in Games rows.
 - Backlog games are hidden from Today’s game lists and weekly rotation until moved to Playing.
 - Removed the Start session button from Games library rows.
 - Games groups your library into Playing, Backlog, and Archived, with a status filter and an Edit Game status selector.

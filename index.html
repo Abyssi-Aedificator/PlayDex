@@ -12355,9 +12355,9 @@ var EXTRA_ACCENT_PRESETS = {
             gameMeta(count, e, staleIds.has(g.id)) +
           '</div></div>' +
           '<div class="game-item-actions">' +
+            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
             '<button class="btn-icon pin' + (g.pinned ? ' on' : '') + '" data-action="pin" data-id="' + g.id + '" title="' + (g.pinned ? 'Unpin' : 'Pin to top') + '">' + iconSvg('pin') + '</button>' +
             '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
-            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
             '<button class="btn-icon archive" data-action="archive" data-id="' + g.id + '" title="Archive">' + iconSvg('archive') + '</button>' +
             '<button class="btn-icon danger" data-action="delete" data-id="' + g.id + '" title="Delete">' + iconSvg('delete') + '</button>' +
           '</div>' +
@@ -12378,10 +12378,10 @@ var EXTRA_ACCENT_PRESETS = {
             gameMeta(count, e) +
           '</div></div>' +
           '<div class="game-item-actions">' +
+            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
             '<button class="btn-icon pin' + (g.pinned ? ' on' : '') + '" data-action="pin" data-id="' + g.id + '" title="' + (g.pinned ? 'Unpin' : 'Pin to top') + '">' + iconSvg('pin') + '</button>' +
             '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
             '<button class="btn-icon restore" data-action="restore" data-id="' + g.id + '" title="Restore from archive" aria-label="Restore game from archive">' + iconSvg('restore') + '</button>' +
-            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
             '<button class="btn-icon danger" data-action="delete" data-id="' + g.id + '" title="Delete">' + iconSvg('delete') + '</button>' +
           '</div>' +
         '</div>';
