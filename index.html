@@ -5987,7 +5987,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.1</span>
+    <span class="version-badge">3.5.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -12005,12 +12005,12 @@ var EXTRA_ACCENT_PRESETS = {
   function openPlayOrderAdd(){
     const original=JSON.stringify(playOrderNodes()),added=new Set(playOrderNodes().map(playOrderKey));
     const choices=[
-      ...games.map(game=>({gameId:game.id,name:game.name,archived:game.archived})),
-      ...(settings.upcomingGames||[]).map(game=>({gameId:game.id,name:game.name,source:'upcoming',releaseDate:game.releaseDate}))
+      ...games.map(game=>({gameId:game.id,name:game.name,category:gameLibraryStatus(game)})),
+      ...(settings.upcomingGames||[]).map(game=>({gameId:game.id,name:game.name,source:'upcoming',category:'upcoming',releaseDate:game.releaseDate}))
     ];
     const available=choices.filter(node=>!added.has(playOrderKey(node))).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
     if(!available.length){toast(choices.length?'All available games are already in your map.':'Add a game to Games or Upcoming first.');return;}
-    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="active">Active library</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+(game.source==='upcoming'?'upcoming':game.archived?'archived':'active')+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.archived?' · Archived':'')+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
+    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen Add games to use its latest order.');
       const selected=[...document.querySelectorAll('#play-order-add-choices input:checked')].map(input=>input.value);if(!selected.length)throw Error('Select at least one game.');
       const after=document.getElementById('play-order-add-after').value;
@@ -15852,7 +15852,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.1';
+    const APP_VERSION = '3.5.2';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

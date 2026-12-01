@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 3.5.2
 -------------------
+- Play order’s Add games picker can filter for Backlog games separately from Playing games.
 - Moved Edit to the left of the other actions in Games rows.
 - Backlog games are hidden from Today’s game lists and weekly rotation until moved to Playing.
 - Removed the Start session button from Games library rows.
