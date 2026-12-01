@@ -1799,6 +1799,7 @@ opacity: 0.18;
   .play-order-node-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .play-order-node-actions button { font-size:.75rem; padding:7px 10px; }
   .play-order-picker-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:0 12px; }
+  .play-order-editor-title { margin-bottom:16px; }
   .play-order-choices { display:grid; gap:8px; max-height:36vh; overflow:auto; padding:4px; margin:12px 0; }
   .play-order-choice { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:10px; overflow-wrap:anywhere; }
   .play-order-choice input { flex-shrink:0; }
@@ -5987,7 +5988,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.7</span>
+    <span class="version-badge">3.5.8</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -12098,7 +12099,7 @@ var EXTRA_ACCENT_PRESETS = {
   function editPlayOrderNode(id){
     const nodes=playOrderNodes(),node=nodes.find(item=>item.id===id);if(!node)return;
     const original=JSON.stringify(nodes);
-    d2Edit('Edit play order','<p><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).map(other=>'<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(other.id)+'"'+(node.after.includes(other.id)?' checked':'')+'><span>'+escHtml(playOrderName(other))+'</span></label>').join('')+'</div>'+(nodes.length===1?'<p class="backup-hint">Add another game to connect your map.</p>':'')+'</fieldset>',()=>{
+    d2Edit('Edit play order','<p class="play-order-editor-title"><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).map(other=>'<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(other.id)+'"'+(node.after.includes(other.id)?' checked':'')+'><span>'+escHtml(playOrderName(other))+'</span></label>').join('')+'</div>'+(nodes.length===1?'<p class="backup-hint">Add another game to connect your map.</p>':'')+'</fieldset>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen this game before saving.');
       const after=[...document.querySelectorAll('#play-order-predecessors input:checked')].map(input=>input.value);
       savePlayOrder(nodes.map(other=>other.id===id?{...other,after}:other));toast('Play order updated.');
@@ -15906,7 +15907,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.7';
+    const APP_VERSION = '3.5.8';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

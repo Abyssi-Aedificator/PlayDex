@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 3.5.8
+-------------------
+- Add space between the game name and Play after in the Play order editor.
+
 Version 3.5.7
 -------------------
 - Play order automatically follows library status and removes manual status editing.
