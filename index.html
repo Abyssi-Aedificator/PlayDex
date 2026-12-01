@@ -5987,7 +5987,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.6</span>
+    <span class="version-badge">3.5.7</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -11960,6 +11960,11 @@ var EXTRA_ACCENT_PRESETS = {
     const entries=node.source==='upcoming'?(settings.upcomingGames||[]):games;
     return entries.find(game=>game.id===node.gameId);
   }
+  function playOrderStatus(node,game=playOrderGame(node)){
+    if(node.source==="upcoming"||!game)return "planned";
+    const category=gameLibraryStatus(game);
+    return category==="archived"?"completed":category==="playing"?"playing":"planned";
+  }
   function playOrderName(node){return playOrderGame(node)?.name||node.name;}
   function compareAlphabeticalTitles(first,second,locale,options){
     const sortTitle=title=>title.replace(/^the\s+(?=\S)/i,'');
@@ -11970,18 +11975,19 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function playOrderCard(node,nodes){
     const game=playOrderGame(node),upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
-    const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[node.state]);
+    const status=playOrderStatus(node,game);
+    const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[status]);
     const after=node.after.map(id=>nodes.find(other=>other.id===id)).filter(Boolean).map(playOrderName);
     const cover=game?.image?'<img class="play-order-cover" src="'+milestoneAttr(game.image)+'" alt="">':'<span class="play-order-cover" aria-hidden="true">🎮</span>';
-    return '<article class="play-order-node" data-order-node="'+milestoneAttr(node.id)+'" data-state="'+node.state+'" data-live="'+live+'"><div class="play-order-node-head">'+cover+'<h3>'+escHtml(playOrderName(node))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div><span class="play-order-state">'+escHtml(state)+'</span>'+(live&&node.state==='completed'?'<p>Marked completed in your plan</p>':'')+(upcoming?(game?'<p>Upcoming · Release: '+escHtml(game.releaseDate)+'</p>':'<p>Upcoming entry removed</p>'):!game?'<p>Game removed from library</p>':game.archived?'<p>Archived game</p>':'')+'<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p><div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+milestoneAttr(node.id)+'" aria-label="Edit play order for '+milestoneAttr(playOrderName(node))+'">Edit</button><button type="button" class="btn-ghost" data-order-remove="'+milestoneAttr(node.id)+'" aria-label="Remove '+milestoneAttr(playOrderName(node))+' from play order">Remove</button></div></article>';
+    return '<article class="play-order-node" data-order-node="'+milestoneAttr(node.id)+'" data-state="'+status+'" data-live="'+live+'"><div class="play-order-node-head">'+cover+'<h3>'+escHtml(playOrderName(node))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div><span class="play-order-state">'+escHtml(state)+'</span>'+(upcoming?(game?'<p>Upcoming · Release: '+escHtml(game.releaseDate)+'</p>':'<p>Upcoming entry removed</p>'):!game?'<p>Game removed from library</p>':game.archived?'<p>Archived game</p>':'')+'<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p><div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+milestoneAttr(node.id)+'" aria-label="Edit play order for '+milestoneAttr(playOrderName(node))+'">Edit</button><button type="button" class="btn-ghost" data-order-remove="'+milestoneAttr(node.id)+'" aria-label="Remove '+milestoneAttr(playOrderName(node))+' from play order">Remove</button></div></article>';
   }
   function renderPlayOrder(){
     const board=document.getElementById('play-order-board');if(!board)return;
     // Avoid rebuilding controls on unrelated renders or disturbing map scroll/focus.
-    const nodes=playOrderNodes(),signature=JSON.stringify([nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,game.archived]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
+    const nodes=playOrderNodes(),signature=JSON.stringify([nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,gameLibraryStatus(game)]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
     if(signature===playOrderSignature){if(currentTab==='playorder')requestAnimationFrame(drawPlayOrderLinks);return;}
     playOrderSignature=signature;
-    const completed=nodes.filter(node=>node.state==='completed').length;
+    const completed=nodes.filter(node=>playOrderStatus(node)==='completed').length;
     document.getElementById('play-order-remove-completed').disabled=completed===0;
     document.getElementById('play-order-summary').textContent=nodes.length+' game'+(nodes.length===1?'':'s')+' · '+completed+' completed';
     document.getElementById('play-order-help').hidden=!nodes.length;
@@ -12092,12 +12098,11 @@ var EXTRA_ACCENT_PRESETS = {
   function editPlayOrderNode(id){
     const nodes=playOrderNodes(),node=nodes.find(item=>item.id===id);if(!node)return;
     const original=JSON.stringify(nodes);
-    d2Edit('Edit play order','<p><strong>'+escHtml(playOrderName(node))+'</strong></p><label class="d2-field">Plan status<select id="play-order-state"><option value="planned">Planned</option><option value="playing">Playing now</option><option value="completed">Completed</option></select></label><p class="backup-hint">Status is part of your plan. Live sessions are highlighted automatically and do not change it.</p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).map(other=>'<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(other.id)+'"'+(node.after.includes(other.id)?' checked':'')+'><span>'+escHtml(playOrderName(other))+'</span></label>').join('')+'</div>'+(nodes.length===1?'<p class="backup-hint">Add another game to connect your map.</p>':'')+'</fieldset>',()=>{
+    d2Edit('Edit play order','<p><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).map(other=>'<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(other.id)+'"'+(node.after.includes(other.id)?' checked':'')+'><span>'+escHtml(playOrderName(other))+'</span></label>').join('')+'</div>'+(nodes.length===1?'<p class="backup-hint">Add another game to connect your map.</p>':'')+'</fieldset>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen this game before saving.');
-      const state=document.getElementById('play-order-state').value,after=[...document.querySelectorAll('#play-order-predecessors input:checked')].map(input=>input.value);
-      savePlayOrder(nodes.map(other=>other.id===id?{...other,state,after}:other));toast('Play order updated.');
+      const after=[...document.querySelectorAll('#play-order-predecessors input:checked')].map(input=>input.value);
+      savePlayOrder(nodes.map(other=>other.id===id?{...other,after}:other));toast('Play order updated.');
     });
-    document.getElementById('play-order-state').value=node.state;
   }
 
   // Dragging adds a predecessor. Existing links stay editable in the dialog.
@@ -12153,12 +12158,13 @@ var EXTRA_ACCENT_PRESETS = {
     savePlayOrder(remaining.map(node=>({...node,after:node.after.filter(previous=>!ids.has(previous))})));
   }
   document.getElementById('play-order-remove-completed').onclick=()=>{
-    const nodes=playOrderNodes(),ids=new Set(nodes.filter(node=>node.state==='completed').map(node=>node.id));
+    const nodes=playOrderNodes(),ids=new Set(nodes.filter(node=>playOrderStatus(node)==='completed').map(node=>node.id));
     if(!ids.size)return;
     const original=JSON.stringify(nodes);
     const label=ids.size===1?'1 completed game':ids.size+' completed games';
     d2Edit('Remove completed games?','<p>Remove '+label+' and their connections from the map? The games stay in your library.</p>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen this action.');
+      if(nodes.some(node=>ids.has(node.id)&&playOrderStatus(node)!=='completed'))throw Error('A game status changed. Reopen this action.');
       removePlayOrderNodes(ids);
     },'Remove completed',null,{destructive:true,onClose:()=>{
       if(document.getElementById('play-order-remove-completed').disabled)document.getElementById('play-order-add').focus();
@@ -15900,7 +15906,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.6';
+    const APP_VERSION = '3.5.7';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
