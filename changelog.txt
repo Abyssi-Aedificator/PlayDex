@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 3.5.4
 -------------------
+- Sort game cards alphabetically within each Play order step.
 - Sort the Play after choices alphabetically in the Play order Add games dialog.
 
 Version 3.5.3

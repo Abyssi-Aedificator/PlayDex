@@ -5987,7 +5987,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.3</span>
+    <span class="version-badge">3.5.4</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -11961,6 +11961,9 @@ var EXTRA_ACCENT_PRESETS = {
     return entries.find(game=>game.id===node.gameId);
   }
   function playOrderName(node){return playOrderGame(node)?.name||node.name;}
+  function comparePlayOrderNames(a,b){
+    return playOrderName(a).localeCompare(playOrderName(b),undefined,{sensitivity:'base',numeric:true});
+  }
   function playOrderCard(node,nodes){
     const game=playOrderGame(node),upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
     const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[node.state]);
@@ -11985,7 +11988,7 @@ var EXTRA_ACCENT_PRESETS = {
     }else now.replaceChildren();
     if(!nodes.length){board.innerHTML='<div class="play-order-empty">Add games from your library, then connect them with “Play after” to build your map.</div>';return;}
     let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
-    const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
+    const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+[...layer].sort(comparePlayOrderNames).map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
     const oldScroll=board.querySelector('.play-order-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
     board.innerHTML='<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div>';
     const scroll=board.querySelector('.play-order-scroll');if(scroll){scroll.scrollLeft=left;scroll.scrollTop=top;}
@@ -12030,7 +12033,7 @@ var EXTRA_ACCENT_PRESETS = {
     ];
     const available=choices.filter(node=>!added.has(playOrderKey(node))).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
     if(!available.length){toast(choices.length?'All available games are already in your map.':'Add a game to Games or Upcoming first.');return;}
-    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort((a,b)=>playOrderName(a).localeCompare(playOrderName(b),undefined,{sensitivity:'base',numeric:true})).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
+    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen Add games to use its latest order.');
       const selected=[...document.querySelectorAll('#play-order-add-choices input:checked')].map(input=>input.value);if(!selected.length)throw Error('Select at least one game.');
       const after=document.getElementById('play-order-add-after').value;
@@ -15872,7 +15875,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.3';
+    const APP_VERSION = '3.5.4';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
