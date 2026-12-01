@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 3.5.3
+-------------------
+- Play order aligns connected games with their predecessors when there is room.
+
 Version 3.5.2
 -------------------
 - Play order’s Add games picker can filter for Backlog games separately from Playing games.

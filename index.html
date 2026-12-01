@@ -5987,7 +5987,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.2</span>
+    <span class="version-badge">3.5.3</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -11993,6 +11993,26 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function drawPlayOrderLinks(){
     const canvas=document.querySelector('#tab-playorder.active .play-order-canvas'),svg=canvas?.querySelector('svg');if(!svg)return;
+    // Match predecessor centers, leaving enough room for earlier cards in the same step.
+    const centers=new Map();
+    const nodes=new Map(playOrderNodes().map(node=>[node.id,node]));
+    for(const column of canvas.querySelectorAll('.play-order-column')){
+      const cards=[...column.querySelectorAll('[data-order-node]')];
+      if(!cards.length)continue;
+      const gap=parseFloat(getComputedStyle(column).rowGap);
+      const heading=column.querySelector('.play-order-step');
+      let top=heading.getBoundingClientRect().bottom-column.getBoundingClientRect().top+parseFloat(getComputedStyle(heading).marginBottom)+gap;
+      for(const card of cards){
+        const height=card.getBoundingClientRect().height;
+        const previous=nodes.get(card.dataset.orderNode).after.map(id=>centers.get(id)).filter(Number.isFinite);
+        const center=previous.length?previous.reduce((sum,value)=>sum+value,0)/previous.length:top+height/2;
+        const extra=Math.max(0,Math.round(center-height/2-top));
+        card.style.marginTop=extra?extra+'px':'';
+        top+=extra;
+        centers.set(card.dataset.orderNode,top+height/2);
+        top+=height+gap;
+      }
+    }
     const base=canvas.getBoundingClientRect(),cards=new Map([...canvas.querySelectorAll('[data-order-node]')].map(card=>[card.dataset.orderNode,card.getBoundingClientRect()]));
     svg.setAttribute('width',canvas.scrollWidth);svg.setAttribute('height',canvas.scrollHeight);
     svg.innerHTML='<defs><marker id="play-order-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 7 4 1 7" style="stroke:currentColor;fill:none;opacity:1"/></marker></defs>';
@@ -15852,7 +15872,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.2';
+    const APP_VERSION = '3.5.3';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
