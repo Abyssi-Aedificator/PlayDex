@@ -6447,7 +6447,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="card-header games-filter-heading"><span>Filters</span><button class="btn-ghost" id="games-filter-toggle" type="button" aria-controls="games-filter-body" aria-expanded="false">Filters</button></div>
       <div id="games-filter-body">
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
-      <div class="field-group"><label for="games-archive-filter">Library</label><select id="games-archive-filter"><option value="all">All games</option><option value="active">Active games</option><option value="archived">Archived games</option></select></div>
+      <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div id="games-attribute-filters"></div>
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
@@ -6805,6 +6805,7 @@ var EXTRA_ACCENT_PRESETS = {
       <label for="rename-tags">Tags, comma separated</label>
     </div>
     <p class="backup-hint">Exclude this game from weekly rotation. Existing sessions and statistics are kept.</p>
+    <div class="field-group"><label for="rename-status">Status</label><select id="rename-status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="rename-cancel">Cancel</button>
       <button class="btn btn-start" id="rename-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
@@ -7387,6 +7388,7 @@ var EXTRA_ACCENT_PRESETS = {
   function normalizeGames(arr) {
     return (Array.isArray(arr) ? arr : []).map(g => {
       const o = { id: g.id, name: g.name, archived: !!g.archived, image: null, pinned: !!g.pinned, tags: normalizeTags(g.tags), platform: normalizePlatform(g.platform), milestones: normalizeGameMilestones(g.milestones) };
+      if (g.backlog === true) o.backlog = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
       for(const run of o.playthroughs||[])run.content={base:run.content?.base||{milestones:[]}};
@@ -8143,6 +8145,7 @@ var EXTRA_ACCENT_PRESETS = {
     const gameIds=new Set(),sessionIds=new Set();
     data.games.forEach(game=>{
       if (!record(game) || !text(game.id) || !text(game.name) || gameIds.has(game.id)) throw new Error('Invalid or duplicate game');
+      if(game.backlog!==undefined&&typeof game.backlog!=='boolean')throw Error('Invalid game backlog status');
       gameIds.add(game.id);
     });
     let running=0;
@@ -12228,6 +12231,10 @@ var EXTRA_ACCENT_PRESETS = {
   function gameCoverHtml(game) {
     return '<span class="library-game-cover">'+(game.image?'<img src="'+milestoneAttr(game.image)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span aria-hidden="true">&#127918;</span></span>';
   }
+  const GAME_STATUS_LABELS = {playing:'Playing',backlog:'Backlog',archived:'Archived'};
+  function gameLibraryStatus(game) {
+    return game.archived ? 'archived' : game.backlog === true ? 'backlog' : 'playing';
+  }
   function renderGamesTab() {
     renderGeneralMilestones();
     const container = document.getElementById('games-list');
@@ -12261,7 +12268,7 @@ var EXTRA_ACCENT_PRESETS = {
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
     };
-    const matches = g => textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || (gamesArchiveFilter==='archived' ? g.archived : !g.archived));
+    const matches = g => textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter);
     const platformFilter=document.getElementById('games-platform-filter');
     const platforms=[...new Set([...PLATFORM_CHOICES,...games.map(g=>normalizePlatform(g.platform)).filter(Boolean)])];
     platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
@@ -12293,7 +12300,7 @@ var EXTRA_ACCENT_PRESETS = {
     const matchingIds = new Set(matchingEntries.map(entry => entry.id));
     const filtered = games.filter(game => matchingIds.has(game.id));
     document.getElementById('games-filter-count').textContent=matchingEntries.length+' of '+contentEntries().length+' games';
-    const active = filtered.filter(g => !g.archived).sort(pinnedFirst);
+    const active = filtered.filter(g => !g.archived).sort((a,b)=>Number(a.backlog===true)-Number(b.backlog===true)||pinnedFirst(a,b));
     const archived = filtered.filter(g => g.archived).sort(pinnedFirst);
 
     const gs = {};
@@ -12340,14 +12347,14 @@ var EXTRA_ACCENT_PRESETS = {
     let html = '';
     const staleIds = new Set(staleGameEntries().map(x => x.game.id));
 
-    if (active.length === 0 && gamesArchiveFilter !== 'archived') {
-      html += '<div class="empty-state"><span class="empty-icon">' + iconSvg('emptyActive') + '</span>No active games.<br><span style="font-size:0.75rem;color:var(--text3)">Add a game or restore an archived one below.</span></div>';
-    } else {
+    if (active.length) {
       html += active.map((g, i) => {
         const count = sessions.filter(s => s.gameId === g.id).length;
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
         const running = activeSession && activeSession.gameId === g.id;
-        return '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
+        const status=gameLibraryStatus(g);
+        const heading=i===0||gameLibraryStatus(active[i-1])!==status ? '<div class="archive-section-label">'+GAME_STATUS_LABELS[status]+'</div>' : '';
+        return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
@@ -12382,7 +12389,7 @@ var EXTRA_ACCENT_PRESETS = {
             '<button class="btn-icon pin' + (g.pinned ? ' on' : '') + '" data-action="pin" data-id="' + g.id + '" title="' + (g.pinned ? 'Unpin' : 'Pin to top') + '">' + iconSvg('pin') + '</button>' +
             '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
             '<button class="btn-icon restore" data-action="restore" data-id="' + g.id + '" title="Restore from archive" aria-label="Restore game from archive">' + iconSvg('restore') + '</button>' +
-            (!g.image || !normalizePlatform(g.platform) ? '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit game to add a cover or platform">' + iconSvg('rename') + '</button>' : '') +
+            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
             '<button class="btn-icon danger" data-action="delete" data-id="' + g.id + '" title="Delete">' + iconSvg('delete') + '</button>' +
           '</div>' +
         '</div>';
@@ -12752,6 +12759,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-input').value = game.name;
     document.getElementById('rename-tags').value = (game.tags || []).join(', ');
     gamePlatformField.value = game.platform || '';
+    document.getElementById('rename-status').value = gameLibraryStatus(game);
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
     const urlField = document.getElementById('cover-url');
     urlField.value = (game.image && !/^data:image\//.test(game.image)) ? game.image : '';
@@ -12769,6 +12777,12 @@ var EXTRA_ACCENT_PRESETS = {
     const game = games.find(g => g.id === pendingRenameGameId);
     if (game) {
       const library=structuredClone(games),next=library.find(entry=>entry.id===game.id),preferences=structuredClone(settings);
+      const status=document.getElementById('rename-status').value;
+      if(status==='archived'&&activeSession?.gameId===game.id){toast('Stop the current session first');return;}
+      if(game.archived&&status!=='archived'&&!restoredContentFitsBudget([game.id])){toast('Restoring this game would exceed the weekly rotation budget.');return;}
+      next.archived=status==='archived';
+      if(status==='backlog')next.backlog=true;
+      else if(status!=='archived')delete next.backlog;
       next.name=name;next.tags=normalizeTags(document.getElementById('rename-tags').value.split(','));next.platform=gamePlatformField.value;
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
       toast('Game updated');
@@ -13756,7 +13770,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const items=[];
     if(gamesSearch.trim()) items.push(['search','Search: '+gamesSearch]);
     if(gamesPlatformFilter) items.push(['platform',gamesPlatformFilter==='missing'?'No platform selected':gamesPlatformFilter]);
-    if(gamesArchiveFilter!=='all') items.push(['archive',gamesArchiveFilter==='active'?'Active games':'Archived games']);
+    if(gamesArchiveFilter!=='all') items.push(['archive',GAME_STATUS_LABELS[gamesArchiveFilter]]);
     Object.entries(gameAttributeSelections).forEach(([key, value]) => items.push([key, gameAttributeFilters[key][1][value]]));
     gamesTagFilter.forEach(tag=>items.push(['tag',tag]));
     document.getElementById('games-filter-chips').innerHTML=items.map(([kind,label])=>'<button class="game-tag-filter on" type="button" data-filter-kind="'+kind+'" data-filter-value="'+milestoneAttr(label)+'" aria-label="Remove '+milestoneAttr(label)+' filter">'+escHtml(label)+' <span aria-hidden="true">&#215;</span></button>').join('');
