@@ -41,7 +41,7 @@ The **Play order** tab after Upcoming shows a map of the games you plan to play.
 
 Mark a game's plan status as **Planned**, **Playing now**, or **Completed**. A running or paused session is highlighted automatically, even when it is not in the map, and can be added directly. Live sessions do not overwrite your plan status. Start sessions from Today or Games.
 
-Upcoming nodes show their release date and cover when available. Add to Games keeps the node and its connections. Removing a node removes its map connections only. Archived and deleted library games remain visible in saved maps, with unavailable entries labelled. Play order is separate from weekly rotation budgets and is preserved in JSON backups, Dropbox sync, and recovery history.
+Upcoming nodes show their release date and cover when available. Add to Games keeps the node and its connections. Use **Remove completed** to clear completed cards and their connections from the map. Removing cards keeps the games in your library. Archived and deleted library games remain visible in saved maps, with unavailable entries labelled. Play order is separate from weekly rotation budgets and is preserved in JSON backups, Dropbox sync, and recovery history.
 
 ## Upcoming games
 

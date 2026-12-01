@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 3.5.0
 -------------------
+- Remove all completed games and their connections from the Play order map in one action.
 - Completed games appear at half opacity on the Play order map.
 - Play order groups the game count with the heading and gives the map a shorter editing hint.
 - Play order lets you add archived games and labels them in the picker and on the map.
