@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Removed the Playing now summary banner from Play order. Individual game cards still show their status.
 - Play order adds a library-linked map and list for planning game sequences and parallel branches, with editable playing/completed states, automatic live-session highlights, and backup/Dropbox support.
 - Upcoming entries offer separate milestone and Games conversion icons at any release date, with descriptive tooltips and accessible labels.
 

@@ -11968,10 +11968,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(activeSession){
       const game=games.find(item=>item.id===activeSession.gameId),mapped=nodes.some(node=>node.gameId===activeSession.gameId);
       now.innerHTML='<div class="play-order-now"><div><span class="play-order-state">'+(activeSession.pausedAt?'Live session · paused':'Live session')+'</span><p>'+escHtml(game?.name||activeSession.gameName)+'</p></div><button type="button" class="btn-ghost" data-order-live="'+(game&&!game.archived&&!mapped?'add':'view')+'">'+(game&&!game.archived&&!mapped?'Add to map':'View timer')+'</button></div>';
-    }else{
-      const playing=nodes.filter(node=>node.state==='playing');
-      now.innerHTML=playing.length?'<div class="play-order-now"><div><span class="play-order-state">Playing now</span><p>'+escHtml(playing.map(playOrderName).join(', '))+'</p></div></div>':'';
-    }
+    }else now.replaceChildren();
     if(!nodes.length){board.innerHTML='<div class="play-order-empty">Add games from your library, then connect them with “Play after” to build your map.</div>';return;}
     let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
     const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
