@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Filter the Play order game picker by active library, archived, or upcoming games while keeping your selections.
+
 Version 3.5.1
 -------------------
 - Upcoming displays Add to Games as a text button.
