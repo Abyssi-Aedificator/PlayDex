@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Play order lets you add archived games and labels them in the picker and on the map.
 - Moved Play order after Upcoming in the tab bar.
 - Add Upcoming games to Play order with their release dates and covers. Moving an entry to Games keeps its map connections.
 - Add or remove cover images by URL in Upcoming and keep the cover when converting an entry to Games.
