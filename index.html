@@ -1772,6 +1772,9 @@ opacity: 0.18;
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .play-order-toolbar .card-header { margin:0; }
+  .play-order-heading { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; }
+  #play-order-summary { margin:0; padding:4px 9px; border:1px solid var(--border); border-radius:999px; background:var(--surface2); color:var(--text2); font-size:.75rem; }
+  #play-order-help { margin:0 0 12px; color:var(--text2); font-size:.8rem; line-height:1.5; }
   .play-order-now { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px; margin:16px 0; border:1px solid var(--accent); border-radius:14px; background:var(--surface2); }
   .play-order-now p { margin:0; }
   .play-order-now button { margin-left:auto; }
@@ -6405,11 +6408,15 @@ var EXTRA_ACCENT_PRESETS = {
   <!-- GAMES TAB -->
   <div id="tab-playorder" class="tab-panel">
     <section class="card">
-      <div class="play-order-toolbar"><h2 class="card-header">Play order</h2><button class="btn-primary" id="play-order-add" type="button">+ Add games</button></div>
-      <p class="backup-hint">Connect your library games to plan what comes next. Games in the same step can be played in parallel.</p>
+      <div class="play-order-toolbar">
+        <div class="play-order-heading">
+          <h2 class="card-header">Play order</h2>
+          <p id="play-order-summary" role="status"></p>
+        </div>
+        <button class="btn-primary" id="play-order-add" type="button">+ Add games</button>
+      </div>
       <div id="play-order-now" aria-live="polite"></div>
-      <div class="play-order-toolbar"><p id="play-order-summary" class="backup-hint" role="status"></p></div>
-      <p class="backup-hint" id="play-order-help">Drag a game by its handle onto another to add a Play after link. Use Edit to change or remove links. Scroll sideways to explore.</p>
+      <p id="play-order-help">Drag a game by its handle onto another to connect them. Use <strong>Edit</strong> to change links.</p>
       <div id="play-order-board"></div>
     </section>
   </div>
