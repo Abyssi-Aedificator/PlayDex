@@ -1768,7 +1768,6 @@ opacity: 0.18;
   :root[data-theme="dark"] .upcoming-priority[data-priority="low"] { color:#93c5fd; background:#172554; border-color:#1e40af; }
   .upcoming-info p { margin:3px 0; color:var(--text2); font-size:.78rem; }
   .upcoming-info .upcoming-countdown { color:var(--accent); font-weight:600; }
-  .upcoming-conversion { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:10px; }
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .play-order-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
@@ -5987,7 +5986,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.0</span>
+    <span class="version-badge">3.5.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -12162,7 +12161,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('upcoming-release-filter').value=upcomingFilters.release;document.getElementById('upcoming-priority-filter').value=upcomingFilters.priority;
     const items=all.filter(item=>matchesUpcomingFilters(item)).slice().sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate)||a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
     document.getElementById('upcoming-count').textContent=items.length+' of '+all.length+' upcoming games';
-    host.innerHTML=items.length?items.map(item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+' <span class="upcoming-priority" data-priority="'+upcomingPriority(item)+'">'+escHtml(upcomingPriority(item)[0].toUpperCase()+upcomingPriority(item).slice(1))+' priority</span></h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+'<button type="button" class="btn-ghost upcoming-conversion" data-upcoming-library="'+milestoneAttr(item.id)+'" title="Add to Games" aria-label="Add '+milestoneAttr(item.name)+' to Games"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10a4 4 0 0 1 4 4l1 6a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2l1-6a4 4 0 0 1 4-4Z"/><path d="M6 11v4m-2-2h4m8-1h.01m3 2h.01"/></svg></button>'+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>').join(''):'<p class="backup-hint">'+(all.length?'No upcoming games match these filters.':'No upcoming games yet. Add a game and its release date.')+'</p>';
+    host.innerHTML=items.length?items.map(item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+' <span class="upcoming-priority" data-priority="'+upcomingPriority(item)+'">'+escHtml(upcomingPriority(item)[0].toUpperCase()+upcomingPriority(item).slice(1))+' priority</span></h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+'<button type="button" class="btn-ghost" data-upcoming-library="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>').join(''):'<p class="backup-hint">'+(all.length?'No upcoming games match these filters.':'No upcoming games yet. Add a game and its release date.')+'</p>';
   }
   function prepareUpcomingLibraryGame(library,preferences,id){
     const source=(preferences.upcomingGames||[]).find(item=>item.id===id);if(!source)throw Error('This upcoming entry no longer exists.');
@@ -15834,7 +15833,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.0';
+    const APP_VERSION = '3.5.1';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
