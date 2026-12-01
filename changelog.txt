@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Upcoming entries offer separate milestone and Games conversion icons at any release date, with descriptive tooltips and accessible labels.
+
 Version 3.4.3
 -------------------
 - Clear filters in Sessions resets both From and To to today while clearing game and sync filters.
