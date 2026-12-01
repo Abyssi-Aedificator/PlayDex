@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Moved Play order after Upcoming in the tab bar.
 - Add Upcoming games to Play order with their release dates and covers. Moving an entry to Games keeps its map connections.
 - Add or remove cover images by URL in Upcoming and keep the cover when converting an entry to Games.
 - Drag a Play order game onto another to add a Play after connection using a mouse or touch.
