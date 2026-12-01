@@ -11962,7 +11962,8 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function playOrderName(node){return playOrderGame(node)?.name||node.name;}
   function comparePlayOrderNames(a,b){
-    return playOrderName(a).localeCompare(playOrderName(b),undefined,{sensitivity:'base',numeric:true});
+    const sortTitle=name=>name.replace(/^the\s+(?=\S)/i,'');
+    return sortTitle(playOrderName(a)).localeCompare(sortTitle(playOrderName(b)),undefined,{sensitivity:'base',numeric:true});
   }
   function playOrderCard(node,nodes){
     const game=playOrderGame(node),upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
@@ -12043,7 +12044,7 @@ var EXTRA_ACCENT_PRESETS = {
       ...games.map(game=>({gameId:game.id,name:game.name,category:gameLibraryStatus(game)})),
       ...(settings.upcomingGames||[]).map(game=>({gameId:game.id,name:game.name,source:'upcoming',category:'upcoming',releaseDate:game.releaseDate}))
     ];
-    const available=choices.filter(node=>!added.has(playOrderKey(node))).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
+    const available=choices.filter(node=>!added.has(playOrderKey(node))).sort(comparePlayOrderNames);
     if(!available.length){toast(choices.length?'All available games are already in your map.':'Add a game to Games or Upcoming first.');return;}
     d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen Add games to use its latest order.');

@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Play order ignores a leading “The” when sorting game titles.
 - Center neighboring Play order cards around their shared predecessor when space allows.
 
 Version 3.5.4
