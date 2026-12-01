@@ -37,7 +37,7 @@ Use **Run actions → Set as default** to preselect an open run for new sessions
 
 ## Play order
 
-The **Play order** tab after Games shows a map of the games you plan to play. Use **Add games** to select from your active library, with search and an optional earlier game. Edit a node's **Play after** connections to build a sequence, parallel branches, or a join between branches. Arrows point toward later games; circular connections are rejected. The **List** view offers the same editing controls without sideways scrolling.
+The **Play order** tab after Games shows a map of the games you plan to play. Use **Add games** to select from your active library, with search and an optional earlier game. Edit a node's **Play after** connections to build a sequence, parallel branches, or a join between branches. Arrows point toward later games; circular connections are rejected.
 
 Mark a game's plan status as **Planned**, **Playing now**, or **Completed**. A running or paused session is highlighted automatically, even when it is not in the map, and can be added directly. Live sessions do not overwrite your plan status. Start sessions from Today or Games.
 

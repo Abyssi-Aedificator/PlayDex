@@ -1772,8 +1772,6 @@ opacity: 0.18;
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .play-order-toolbar .card-header { margin:0; }
-  .play-order-views { display:flex; gap:6px; }
-  .play-order-views [aria-pressed="true"] { color:var(--accent); border-color:var(--accent); }
   .play-order-now { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px; margin:16px 0; border:1px solid var(--accent); border-radius:14px; background:var(--surface2); }
   .play-order-now p { margin:0; }
   .play-order-now button { margin-left:auto; }
@@ -1793,14 +1791,12 @@ opacity: 0.18;
   .play-order-state { display:inline-block; color:var(--accent); font-size:.75rem; font-weight:600; }
   .play-order-node-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .play-order-node-actions button { font-size:.75rem; padding:7px 10px; }
-  .play-order-list { display:grid; gap:12px; }
-  .play-order-list .play-order-column { width:auto; }
   .play-order-choices { display:grid; gap:8px; max-height:36vh; overflow:auto; padding:4px; margin:12px 0; }
   .play-order-choice { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:10px; overflow-wrap:anywhere; }
   .play-order-choice input { flex-shrink:0; }
   .play-order-choice[hidden] { display:none; }
   .play-order-empty { padding:28px 8px; text-align:center; color:var(--text2); }
-  @media(min-width:768px) { .app-content:has(#tab-playorder.active) { max-width:1320px; } .play-order-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(min-width:768px) { .app-content:has(#tab-playorder.active) { max-width:1320px; } }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
   .games-filter-panel { order:-1; }
   .games-filter-panel #games-clear-filters { width:100%; }
@@ -6409,7 +6405,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="play-order-toolbar"><h2 class="card-header">Play order</h2><button class="btn-primary" id="play-order-add" type="button">+ Add games</button></div>
       <p class="backup-hint">Connect your library games to plan what comes next. Games in the same step can be played in parallel.</p>
       <div id="play-order-now" aria-live="polite"></div>
-      <div class="play-order-toolbar"><p id="play-order-summary" class="backup-hint" role="status"></p><div class="play-order-views" aria-label="Play order view"><button class="btn-ghost" type="button" data-order-view="map" aria-pressed="true">Map</button><button class="btn-ghost" type="button" data-order-view="list" aria-pressed="false">List</button></div></div>
+      <div class="play-order-toolbar"><p id="play-order-summary" class="backup-hint" role="status"></p></div>
       <p class="backup-hint" id="play-order-help">Arrows point to the next game. Use Edit to choose which games to play after. Scroll the map sideways to explore.</p>
       <div id="play-order-board"></div>
     </section>
@@ -11940,7 +11936,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     return layers;
   }
-  let playOrderView='map',playOrderSignature='';
+  let playOrderSignature='';
   function savePlayOrder(nodes){
     const plan={nodes:structuredClone(nodes)};validatePlayOrder(plan);
     const next={...settings,playOrder:plan};saveSettings(next);settings=next;scheduleAutoUpload();
@@ -11958,12 +11954,11 @@ var EXTRA_ACCENT_PRESETS = {
   function renderPlayOrder(){
     const board=document.getElementById('play-order-board');if(!board)return;
     // Avoid rebuilding controls on unrelated renders or disturbing map scroll/focus.
-    const nodes=playOrderNodes(),signature=JSON.stringify([nodes,games.map(game=>[game.id,game.name,game.image,game.archived]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt],playOrderView]);
+    const nodes=playOrderNodes(),signature=JSON.stringify([nodes,games.map(game=>[game.id,game.name,game.image,game.archived]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
     if(signature===playOrderSignature){if(currentTab==='playorder')requestAnimationFrame(drawPlayOrderLinks);return;}
     playOrderSignature=signature;
-    document.querySelectorAll('[data-order-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.orderView===playOrderView)));
     document.getElementById('play-order-summary').textContent=nodes.length+' game'+(nodes.length===1?'':'s')+' · '+nodes.filter(node=>node.state==='completed').length+' completed';
-    document.getElementById('play-order-help').hidden=playOrderView!=='map'||!nodes.length;
+    document.getElementById('play-order-help').hidden=!nodes.length;
     const now=document.getElementById('play-order-now');
     if(activeSession){
       const game=games.find(item=>item.id===activeSession.gameId),mapped=nodes.some(node=>node.gameId===activeSession.gameId);
@@ -11973,7 +11968,7 @@ var EXTRA_ACCENT_PRESETS = {
     let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
     const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
     const oldScroll=board.querySelector('.play-order-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
-    board.innerHTML=playOrderView==='map'?'<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div>':'<div class="play-order-list">'+columns+'</div>';
+    board.innerHTML='<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div>';
     const scroll=board.querySelector('.play-order-scroll');if(scroll){scroll.scrollLeft=left;scroll.scrollTop=top;}
     requestAnimationFrame(drawPlayOrderLinks);
   }
@@ -12017,7 +12012,6 @@ var EXTRA_ACCENT_PRESETS = {
   }
   document.getElementById('play-order-add').onclick=openPlayOrderAdd;
   document.getElementById('tab-playorder').addEventListener('click',event=>{
-    const view=event.target.closest('[data-order-view]');if(view){playOrderView=view.dataset.orderView;renderPlayOrder();return;}
     const edit=event.target.closest('[data-order-edit]');if(edit){editPlayOrderNode(edit.dataset.orderEdit);return;}
     const remove=event.target.closest('[data-order-remove]');if(remove){
       const id=remove.dataset.orderRemove,node=playOrderNodes().find(item=>item.id===id);if(!node)return;
