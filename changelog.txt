@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Center neighboring Play order cards around their shared predecessor when space allows.
+
 Version 3.5.4
 -------------------
 - Sort game cards alphabetically within each Play order step.

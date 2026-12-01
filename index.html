@@ -12005,15 +12005,27 @@ var EXTRA_ACCENT_PRESETS = {
       const gap=parseFloat(getComputedStyle(column).rowGap);
       const heading=column.querySelector('.play-order-step');
       let top=heading.getBoundingClientRect().bottom-column.getBoundingClientRect().top+parseFloat(getComputedStyle(heading).marginBottom)+gap;
+      // Center consecutive cards with matching predecessors as a group.
+      const groups=[];
       for(const card of cards){
-        const height=card.getBoundingClientRect().height;
-        const previous=nodes.get(card.dataset.orderNode).after.map(id=>centers.get(id)).filter(Number.isFinite);
-        const center=previous.length?previous.reduce((sum,value)=>sum+value,0)/previous.length:top+height/2;
-        const extra=Math.max(0,Math.round(center-height/2-top));
-        card.style.marginTop=extra?extra+'px':'';
+        const predecessors=nodes.get(card.dataset.orderNode).after.slice().sort();
+        const key=JSON.stringify(predecessors);
+        const group=groups.at(-1);
+        if(predecessors.length&&group?.key===key)group.cards.push(card);
+        else groups.push({key,predecessors,cards:[card]});
+      }
+      for(const group of groups){
+        const heights=group.cards.map(card=>card.getBoundingClientRect().height);
+        const groupHeight=heights.reduce((sum,height)=>sum+height,0)+gap*(heights.length-1);
+        const previous=group.predecessors.map(id=>centers.get(id)).filter(Number.isFinite);
+        const center=previous.length?previous.reduce((sum,value)=>sum+value,0)/previous.length:top+groupHeight/2;
+        const extra=Math.max(0,Math.round(center-groupHeight/2-top));
         top+=extra;
-        centers.set(card.dataset.orderNode,top+height/2);
-        top+=height+gap;
+        group.cards.forEach((card,index)=>{
+          card.style.marginTop=index===0&&extra?extra+'px':'';
+          centers.set(card.dataset.orderNode,top+heights[index]/2);
+          top+=heights[index]+gap;
+        });
       }
     }
     const base=canvas.getBoundingClientRect(),cards=new Map([...canvas.querySelectorAll('[data-order-node]')].map(card=>[card.dataset.orderNode,card.getBoundingClientRect()]));
