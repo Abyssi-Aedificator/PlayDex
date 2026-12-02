@@ -1807,9 +1807,17 @@ opacity: 0.18;
   .play-order-choice[hidden] { display:none; }
   .play-order-empty { padding:28px 8px; text-align:center; color:var(--text2); }
   @media(min-width:768px) {
-    .app-content:has(#tab-playorder.active) { max-width:none; }
-    .play-order-scroll { max-height:max(240px,calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 128px)); }
-    #tab-playorder:has(.play-order-now) .play-order-scroll { max-height:max(240px,calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 200px)); }
+    html:has(#tab-playorder.active) { overflow-y:auto; scrollbar-gutter:auto; }
+    .app-content:has(#tab-playorder.active) { max-width:none; padding:28px; scrollbar-gutter:auto; }
+    #tab-playorder.active > .card {
+      display:grid;
+      grid-template-rows:auto auto auto minmax(160px,1fr);
+      height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 56px);
+      min-height:min-content;
+      margin-bottom:0;
+    }
+    #play-order-board { min-width:0; min-height:0; }
+    .play-order-scroll { height:100%; max-height:none; }
   }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
   .games-filter-panel { order:-1; }
@@ -5993,7 +6001,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.9</span>
+    <span class="version-badge">3.5.10</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -15930,7 +15938,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.9';
+    const APP_VERSION = '3.5.10';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
