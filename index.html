@@ -1806,7 +1806,11 @@ opacity: 0.18;
   .play-order-choice input { flex-shrink:0; }
   .play-order-choice[hidden] { display:none; }
   .play-order-empty { padding:28px 8px; text-align:center; color:var(--text2); }
-  @media(min-width:768px) { .app-content:has(#tab-playorder.active) { max-width:1320px; } }
+  @media(min-width:768px) {
+    .app-content:has(#tab-playorder.active) { max-width:none; }
+    .play-order-scroll { max-height:max(240px,calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 128px)); }
+    #tab-playorder:has(.play-order-now) .play-order-scroll { max-height:max(240px,calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 200px)); }
+  }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
   .games-filter-panel { order:-1; }
   .games-filter-panel #games-clear-filters { width:100%; }

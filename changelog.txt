@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Expand the Play order map to use the available width and height on desktop.
 - Add space between Play order games when needed to align their follow-up branches.
 
 Version 3.5.9
