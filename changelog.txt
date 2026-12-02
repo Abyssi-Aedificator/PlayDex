@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Add space between Play order games when needed to align their follow-up branches.
+
 Version 3.5.9
 -------------------
 - Remove the divider below the last Milestone Targets entry on Today.

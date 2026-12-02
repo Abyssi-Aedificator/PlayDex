@@ -12008,13 +12008,28 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function drawPlayOrderLinks(){
     const canvas=document.querySelector('#tab-playorder.active .play-order-canvas'),svg=canvas?.querySelector('svg');if(!svg)return;
-    // Match predecessor centers, leaving enough room for earlier cards in the same step.
     const centers=new Map();
     const nodes=new Map(playOrderNodes().map(node=>[node.id,node]));
-    for(const column of canvas.querySelectorAll('.play-order-column')){
+    const columns=[...canvas.querySelectorAll('.play-order-column')];
+    const gap=parseFloat(getComputedStyle(columns[0]).rowGap);
+    const heights=new Map(),branchHeights=new Map(),childSpace=new Map();
+    // Reserve room for single-parent branches from the final step back to the first.
+    for(const column of [...columns].reverse()){
+      for(const card of column.querySelectorAll('[data-order-node]')){
+        const id=card.dataset.orderNode;
+        const height=card.getBoundingClientRect().height;
+        const branchHeight=Math.max(height,childSpace.get(id)??0);
+        heights.set(id,height);
+        branchHeights.set(id,branchHeight);
+        const {after}=nodes.get(id);
+        if(after.length===1){
+          const parent=after[0];
+          childSpace.set(parent,(childSpace.has(parent)?childSpace.get(parent)+gap:0)+branchHeight);
+        }
+      }
+    }
+    for(const column of columns){
       const cards=[...column.querySelectorAll('[data-order-node]')];
-      if(!cards.length)continue;
-      const gap=parseFloat(getComputedStyle(column).rowGap);
       const heading=column.querySelector('.play-order-step');
       let top=heading.getBoundingClientRect().bottom-column.getBoundingClientRect().top+parseFloat(getComputedStyle(heading).marginBottom)+gap;
       // Keep siblings together and place branches in their predecessors' visual order.
@@ -12031,26 +12046,29 @@ var EXTRA_ACCENT_PRESETS = {
       const byTitle=(a,b)=>comparePlayOrderNames(nodes.get(a.dataset.orderNode),nodes.get(b.dataset.orderNode));
       for(const group of groups.values())group.cards.sort(byTitle);
       const ordered=[...groups.values()].sort((a,b)=>a.center-b.center||byTitle(a.cards[0],b.cards[0]));
-      let preceding=heading;
+      let preceding=heading, nextBranchTop=top;
       for(const group of ordered){
         for(const card of group.cards){
           if(preceding.nextElementSibling!==card)preceding.after(card);
           preceding=card;
         }
-        const heights=group.cards.map(card=>card.getBoundingClientRect().height);
-        const groupHeight=heights.reduce((sum,height)=>sum+height,0)+gap*(heights.length-1);
+        const groupHeight=group.cards.reduce((sum,card)=>sum+branchHeights.get(card.dataset.orderNode),0)+gap*(group.cards.length-1);
         const center=group.center??top+groupHeight/2;
-        const extra=Math.max(0,Math.round(center-groupHeight/2-top));
-        top+=extra;
-        group.cards.forEach((card,index)=>{
-          card.style.marginTop=index===0&&extra?extra+'px':'';
-          centers.set(card.dataset.orderNode,top+heights[index]/2);
-          top+=heights[index]+gap;
-        });
+        let branchTop=Math.max(nextBranchTop,center-groupHeight/2);
+        for(const card of group.cards){
+          const id=card.dataset.orderNode;
+          const height=heights.get(id),branchHeight=branchHeights.get(id);
+          const cardTop=branchTop+(branchHeight-height)/2;
+          card.style.marginTop=(cardTop-top)+'px';
+          centers.set(id,cardTop+height/2);
+          top=cardTop+height+gap;
+          branchTop+=branchHeight+gap;
+        }
+        nextBranchTop=branchTop;
       }
     }
     const base=canvas.getBoundingClientRect(),cards=new Map([...canvas.querySelectorAll('[data-order-node]')].map(card=>[card.dataset.orderNode,card.getBoundingClientRect()]));
-    svg.setAttribute('width',canvas.scrollWidth);svg.setAttribute('height',canvas.scrollHeight);
+    svg.setAttribute('width',canvas.offsetWidth);svg.setAttribute('height',canvas.offsetHeight);
     svg.innerHTML='<defs><marker id="play-order-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 7 4 1 7" style="stroke:currentColor;fill:none;opacity:1"/></marker></defs>';
     for(const node of playOrderNodes())for(const previous of node.after){
       const from=cards.get(previous),to=cards.get(node.id);if(!from||!to)continue;
