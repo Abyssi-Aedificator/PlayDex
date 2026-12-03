@@ -1772,6 +1772,8 @@ opacity: 0.18;
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .play-order-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .play-order-zoom:not([hidden]) { display:flex; align-items:center; gap:4px; }
+  .play-order-zoom button { min-width:44px; padding-inline:8px; }
   .play-order-toolbar .card-header { margin:0; }
   .play-order-heading { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; }
   #play-order-summary { margin:0; padding:4px 9px; border:1px solid var(--border); border-radius:999px; background:var(--surface2); color:var(--text2); font-size:.75rem; }
@@ -1780,7 +1782,7 @@ opacity: 0.18;
   .play-order-now p { margin:0; }
   .play-order-now button { margin-left:auto; }
   .play-order-scroll { overflow:auto; max-height:70vh; border:1px solid var(--border); border-radius:16px; background:var(--surface2); }
-  .play-order-canvas { position:relative; display:flex; align-items:flex-start; gap:64px; width:max-content; min-width:100%; padding:24px; box-sizing:border-box; }
+  .play-order-canvas { zoom:var(--play-order-zoom,1); position:relative; display:flex; align-items:flex-start; gap:64px; width:max-content; min-width:100%; padding:24px; box-sizing:border-box; }
   .play-order-links { position:absolute; inset:0; pointer-events:none; color:var(--accent); overflow:visible; }
   .play-order-links path { stroke:currentColor; stroke-width:2; fill:none; opacity:.65; }
   .play-order-column { position:relative; display:flex; flex-direction:column; gap:18px; width:252px; flex-shrink:0; }
@@ -6430,6 +6432,11 @@ var EXTRA_ACCENT_PRESETS = {
           <p id="play-order-summary" role="status"></p>
         </div>
         <div class="play-order-toolbar-actions">
+          <div class="play-order-zoom" id="play-order-zoom" role="group" aria-label="Map zoom" hidden>
+            <button class="btn-ghost" type="button" data-order-zoom="out" aria-label="Zoom out">−</button>
+            <button class="btn-ghost" type="button" data-order-zoom="reset" aria-label="Reset zoom to 100%">100%</button>
+            <button class="btn-ghost" type="button" data-order-zoom="in" aria-label="Zoom in">+</button>
+          </div>
           <button class="btn-ghost" id="play-order-remove-completed" type="button" disabled>Remove completed</button>
           <button class="btn-primary" id="play-order-add" type="button">+ Add games</button>
         </div>
@@ -11966,6 +11973,30 @@ var EXTRA_ACCENT_PRESETS = {
     return layers;
   }
   let playOrderSignature='';
+  let playOrderZoom=100;
+  document.getElementById('play-order-zoom').addEventListener('click',event=>{
+    const action=event.target.closest('[data-order-zoom]')?.dataset.orderZoom;
+    const board=document.getElementById('play-order-board');
+    const scroll=board.querySelector('.play-order-scroll');
+    if(!action||!scroll)return;
+    const next=action==='reset'?100:Math.max(50,Math.min(150,playOrderZoom+(action==='in'?10:-10)));
+    if(next===playOrderZoom)return;
+    const ratio=next/playOrderZoom;
+    const x=scroll.clientWidth/2,y=scroll.clientHeight/2;
+    const left=(scroll.scrollLeft+x)*ratio-x,top=(scroll.scrollTop+y)*ratio-y;
+    playOrderZoom=next;
+    board.style.setProperty('--play-order-zoom',String(next/100));
+    requestAnimationFrame(()=>{
+      drawPlayOrderLinks();
+      scroll.scrollLeft=left;scroll.scrollTop=top;
+    });
+    const controls=event.currentTarget;
+    controls.querySelector('[data-order-zoom="reset"]').textContent=next+'%';
+    for(const [name,limit] of [['out',50],['in',150]]){
+      const button=controls.querySelector('[data-order-zoom="'+name+'"]');
+      button.setAttribute('aria-disabled',String(next===limit));
+    }
+  });
   function savePlayOrder(nodes){
     const plan={nodes:structuredClone(nodes)};validatePlayOrder(plan);
     const next={...settings,playOrder:plan};saveSettings(next);settings=next;scheduleAutoUpload();
@@ -12013,6 +12044,7 @@ var EXTRA_ACCENT_PRESETS = {
       const game=games.find(item=>item.id===activeSession.gameId),mapped=nodes.some(node=>node.source!=='upcoming'&&node.gameId===activeSession.gameId);
       now.innerHTML='<div class="play-order-now"><div><span class="play-order-state">'+(activeSession.pausedAt?'Live session · paused':'Live session')+'</span><p>'+escHtml(game?.name||activeSession.gameName)+'</p></div><button type="button" class="btn-ghost" data-order-live="'+(game&&!game.archived&&!mapped?'add':'view')+'">'+(game&&!game.archived&&!mapped?'Add to map':'View timer')+'</button></div>';
     }else now.replaceChildren();
+    document.getElementById('play-order-zoom').hidden=!nodes.length;
     if(!nodes.length){board.innerHTML='<div class="play-order-empty">Add games from your library, then connect them with “Play after” to build your map.</div>';return;}
     let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
     const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
@@ -12023,6 +12055,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function drawPlayOrderLinks(){
     const canvas=document.querySelector('#tab-playorder.active .play-order-canvas'),svg=canvas?.querySelector('svg');if(!svg)return;
+    const scale=parseFloat(getComputedStyle(canvas).zoom)||1;
     const centers=new Map();
     const nodes=new Map(playOrderNodes().map(node=>[node.id,node]));
     const columns=[...canvas.querySelectorAll('.play-order-column')];
@@ -12032,7 +12065,7 @@ var EXTRA_ACCENT_PRESETS = {
     for(const column of [...columns].reverse()){
       for(const card of column.querySelectorAll('[data-order-node]')){
         const id=card.dataset.orderNode;
-        const height=card.getBoundingClientRect().height;
+        const height=card.getBoundingClientRect().height/scale;
         const branchHeight=Math.max(height,childSpace.get(id)??0);
         heights.set(id,height);
         branchHeights.set(id,branchHeight);
@@ -12046,7 +12079,7 @@ var EXTRA_ACCENT_PRESETS = {
     for(const column of columns){
       const cards=[...column.querySelectorAll('[data-order-node]')];
       const heading=column.querySelector('.play-order-step');
-      let top=heading.getBoundingClientRect().bottom-column.getBoundingClientRect().top+parseFloat(getComputedStyle(heading).marginBottom)+gap;
+      let top=(heading.getBoundingClientRect().bottom-column.getBoundingClientRect().top)/scale+parseFloat(getComputedStyle(heading).marginBottom)+gap;
       // Keep siblings together and place branches in their predecessors' visual order.
       const groups=new Map();
       for(const card of cards){
@@ -12087,7 +12120,8 @@ var EXTRA_ACCENT_PRESETS = {
     svg.innerHTML='<defs><marker id="play-order-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 7 4 1 7" style="stroke:currentColor;fill:none;opacity:1"/></marker></defs>';
     for(const node of playOrderNodes())for(const previous of node.after){
       const from=cards.get(previous),to=cards.get(node.id);if(!from||!to)continue;
-      const x1=from.right-base.left,y1=from.top-base.top+from.height/2,x2=to.left-base.left,y2=to.top-base.top+to.height/2;
+      const x1=(from.right-base.left)/scale,y1=(from.top-base.top+from.height/2)/scale;
+      const x2=(to.left-base.left)/scale,y2=(to.top-base.top+to.height/2)/scale;
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M'+x1+' '+y1+' C'+(x1+32)+' '+y1+' '+(x2-32)+' '+y2+' '+(x2-4)+' '+y2);path.setAttribute('marker-end','url(#play-order-arrow)');svg.append(path);
     }
   }

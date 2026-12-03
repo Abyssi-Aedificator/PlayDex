@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Add zoom controls to the Play order map.
+
 Version 3.5.12
 -------------------
 - Show the release-day popup at startup for games still in Upcoming, even if it was dismissed on a previous launch.
