@@ -16172,7 +16172,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   function refreshSectionNavigation(){
     sectionFrame=0;
-    const panels=[...document.querySelectorAll('.app-content > .tab-panel')].filter(panel=>panel.getClientRects().length);
+    const panels=[...document.querySelectorAll('.app-content > .tab-panel:not(#tab-playorder)')].filter(panel=>panel.getClientRects().length);
     const candidates=panels.flatMap(panel=>[...panel.querySelectorAll('.card-header,.ach-section-header')]);
     const live=document.getElementById('active-session-card');if(currentTab==='today'&&live?.getClientRects().length)candidates.unshift(live);
     const sectionOccurrences=new Map();
