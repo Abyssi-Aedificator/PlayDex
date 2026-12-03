@@ -1773,7 +1773,8 @@ opacity: 0.18;
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .play-order-toolbar-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  #play-order-filter { width:auto; max-width:100%; }
+  .play-order-filter-panel .field-group { margin:16px 0 0; }
+  @media(max-width:899px) { .play-order-filter-panel { order:-1; } }
   .play-order-zoom:not([hidden]) { display:flex; align-items:center; gap:4px; }
   .play-order-zoom button { min-width:44px; padding-inline:8px; }
   .play-order-toolbar .card-header { margin:0; }
@@ -1813,7 +1814,9 @@ opacity: 0.18;
   @media(min-width:768px) {
     html:has(#tab-playorder.active) { overflow-y:auto; scrollbar-gutter:auto; }
     .app-content:has(#tab-playorder.active) { max-width:none; padding:28px; scrollbar-gutter:auto; }
-    #tab-playorder.active > .card {
+  }
+  @media(min-width:900px) {
+    .play-order-map-card {
       display:grid;
       grid-template-rows:auto auto auto minmax(160px,1fr);
       height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 56px);
@@ -6427,7 +6430,8 @@ var EXTRA_ACCENT_PRESETS = {
 
   <!-- GAMES TAB -->
   <div id="tab-playorder" class="tab-panel">
-    <section class="card">
+    <div class="games-layout">
+    <section class="card play-order-map-card">
       <div class="play-order-toolbar">
         <div class="play-order-heading">
           <h2 class="card-header">Play order</h2>
@@ -6441,19 +6445,26 @@ var EXTRA_ACCENT_PRESETS = {
           </div>
           <button class="btn-ghost" id="play-order-remove-completed" type="button" disabled>Remove completed</button>
           <button class="btn-primary" id="play-order-add" type="button">+ Add games</button>
-          <select id="play-order-filter" aria-label="Filter Play order">
-            <option value="all">All games</option>
-            <option value="playing">Playing now</option>
-            <option value="planned">Planned</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="completed">Completed</option>
-          </select>
         </div>
       </div>
       <div id="play-order-now" aria-live="polite"></div>
       <p id="play-order-help">Drag a game by its handle onto another to connect them. Use <strong>Edit</strong> to change links.</p>
       <div id="play-order-board"></div>
     </section>
+    <aside class="card play-order-filter-panel" aria-labelledby="play-order-filter-title">
+      <h2 class="card-header games-filter-heading" id="play-order-filter-title">Filters</h2>
+      <div class="field-group">
+        <label for="play-order-filter">Status</label>
+          <select id="play-order-filter">
+            <option value="all">All games</option>
+            <option value="playing">Playing now</option>
+            <option value="planned">Planned</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="completed">Completed</option>
+          </select>
+      </div>
+    </aside>
+    </div>
   </div>
   <div id="tab-upcoming" class="tab-panel">
     <section class="card"><div class="upcoming-heading"><h2 class="card-header">Upcoming games</h2><button class="btn-primary" type="button" id="upcoming-add">+ Add game</button></div><div class="upcoming-filters"><label class="field-group">Search<input id="upcoming-search" type="text" placeholder="Search game names" autocomplete="off"></label><label class="field-group">Release<select id="upcoming-release-filter"><option value="">All releases</option><option value="upcoming">Upcoming</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option><option value="released">Released</option></select></label><label class="field-group">Priority<select id="upcoming-priority-filter"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label><button id="upcoming-clear-filters" class="btn-ghost" type="button">Clear filters</button></div><p id="upcoming-count" class="backup-hint" role="status"></p><div id="upcoming-list"></div></section>
