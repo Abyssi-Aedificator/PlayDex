@@ -6001,7 +6001,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.11</span>
+    <span class="version-badge">3.5.12</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7315,7 +7315,10 @@ var EXTRA_ACCENT_PRESETS = {
     var status = document.getElementById('boot-status-text');
     if (status) status.textContent = 'Ready';
     el.classList.add('done');
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      document.dispatchEvent(new Event('playdex-ready'));
+    }, 300);
   }
   window.hideBootSplash = function () {
     var remaining = minVisible - (Date.now() - startedAt);
@@ -12330,18 +12333,16 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function maybeShowTodayReleases(){
     if(document.hidden||activeSession||editorUI.busy||document.getElementById('boot-splash')||document.querySelector('.modal-overlay.open,dialog[open]'))return;
-    const date=todayStr(),key='playdex.upcoming-release-notice';
-    let seen=maybeShowTodayReleases.seen;
-    try{seen=JSON.parse(localStorage.getItem(key))||seen;}catch{}
-    const previous=seen?.date===date?seen.ids:[];
-    const ids=new Set((settings.upcomingGames||[]).filter(item=>item.releaseDate===date&&!previous.includes(item.id)).map(item=>item.id));
+    const date=todayStr(),seen=maybeShowTodayReleases.seen;
+    const previous=seen?.date===date?seen.ids:new Set();
+    const ids=new Set((settings.upcomingGames||[]).filter(item=>item.releaseDate===date&&!previous.has(item.id)).map(item=>item.id));
     if(!ids.size)return;
-    maybeShowTodayReleases.seen={date,ids:[...previous,...ids]};
-    try{localStorage.setItem(key,JSON.stringify(maybeShowTodayReleases.seen));}catch{}
+    maybeShowTodayReleases.seen={date,ids:new Set([...previous,...ids])};
     showTodayReleaseList(ids);
   }
   window.setInterval(maybeShowTodayReleases,5000);
   document.addEventListener('visibilitychange',maybeShowTodayReleases);
+  document.addEventListener('playdex-ready',()=>requestAnimationFrame(maybeShowTodayReleases));
   window.setInterval(()=>{if(currentTab==='upcoming'&&!document.hidden&&renderUpcomingGames.lastDay!==todayStr())renderUpcomingGames();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentTab==='upcoming'&&renderUpcomingGames.lastDay!==todayStr())renderUpcomingGames();});
   function gameCoverHtml(game) {
@@ -15974,7 +15975,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.11';
+    const APP_VERSION = '3.5.12';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

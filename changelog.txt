@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 3.5.12
+-------------------
+- Show the release-day popup at startup for games still in Upcoming, even if it was dismissed on a previous launch.
+
 Version 3.5.11
 -------------------
 - Show a release-day popup with Add to Games and Delete actions for Upcoming entries.
