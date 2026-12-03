@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Add an option to show linked prequels and sequels for Play order filter matches.
 - Hide the section navigation rail in Play order.
 - Move the Play order status filter into a Games-style Filters panel.
 - Filter the Play order map to show playing, planned, upcoming, or completed games.
