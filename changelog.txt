@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Use slightly smaller, regular-weight game names in the release-day popup.
 - Add zoom controls to the Play order map.
 
 Version 3.5.12

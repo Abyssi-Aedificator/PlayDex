@@ -1759,6 +1759,7 @@ opacity: 0.18;
   .upcoming-heading .card-header { margin:0; }
   .upcoming-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; border-top:1px solid var(--border); }
   .upcoming-info { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .upcoming-info .release-popup-name { margin:0; color:var(--text); font-size:.875rem; font-weight:400; }
   .upcoming-info h3 { margin:0 0 5px; font-size:.9rem; }
   .upcoming-priority { display:inline-block; margin-left:6px; padding:2px 7px; border:1px solid var(--border); border-radius:999px; font-size:.68rem; font-weight:500; color:var(--text2); vertical-align:middle; white-space:nowrap; }
   .upcoming-priority[data-priority="high"] { color:#9f1239; background:#fff1f2; border-color:#fda4af; }
@@ -12352,7 +12353,7 @@ var EXTRA_ACCENT_PRESETS = {
       .sort((a,b)=>compareAlphabeticalTitles(a.name,b.name));
     if(!items.length)return;
     d2Edit('Releasing today',items.map(item=>
-      '<article class="upcoming-row"><div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3></div><div class="upcoming-actions">'+
+      '<article class="upcoming-row"><div class="upcoming-info"><p class="release-popup-name">'+escHtml(item.name)+'</p></div><div class="upcoming-actions">'+
       '<button type="button" class="btn-ghost" data-release-add="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+
       '<button type="button" class="btn-ghost btn-danger" data-release-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>'
     ).join(''),()=>{},'Done',null,{acknowledge:true});
