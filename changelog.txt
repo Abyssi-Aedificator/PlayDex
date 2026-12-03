@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Filter the Play order map to show playing, planned, upcoming, or completed games.
 - Use slightly smaller, regular-weight game names in the release-day popup.
 - Add zoom controls to the Play order map.
 
