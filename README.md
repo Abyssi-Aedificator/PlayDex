@@ -45,6 +45,8 @@ Upcoming nodes show their release date and cover when available. Add to Games ke
 
 ## Upcoming games
 
+On release day, PlayDex shows a popup for games still in Upcoming. Use **Add to Games** or **Delete** to handle each entry, or **Done** to dismiss the popup. Each entry is announced once per device. The popup waits until the active session or dialog closes.
+
 Settings → Session tracking → Upcoming releases offers **Off** (default), **Within 7 days**, or **Within 30 days** for Today reminders. Choose **Minimum priority**: Low and above (all, default), Medium and above, or High only. Reminders include release day and hide during active sessions. The preference syncs and is included in backups.
 
 

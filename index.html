@@ -6001,7 +6001,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.10</span>
+    <span class="version-badge">3.5.11</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -12275,11 +12275,11 @@ var EXTRA_ACCENT_PRESETS = {
     }
     return {games:structuredClone(library).concat(game),settings:nextSettings};
   }
-  function addUpcomingToGames(id){
+  function addUpcomingToGames(id,onClose){
     const item=(settings.upcomingGames||[]).find(row=>row.id===id);if(!item)return;
     d2Edit('Add to Games','<p>Add <strong>'+escHtml(item.name)+'</strong> to the tracked Games library?</p><p class="backup-hint">This removes the Upcoming entry after saving. No sessions or playthroughs are created.</p>',()=>{
       const next=prepareUpcomingLibraryGame(games,settings,id);d2SaveLibrary(next.games,sessions,next.settings);toast('Added to Games.');
-    },'Add to Games');
+    },'Add to Games',null,{onClose});
   }
   function editUpcomingGame(id){
     const original=(settings.upcomingGames||[]).find(item=>item.id===id);let dateField;
@@ -12304,8 +12304,44 @@ var EXTRA_ACCENT_PRESETS = {
     const edit=event.target.closest('[data-upcoming-edit]'),remove=event.target.closest('[data-upcoming-delete]');
     const library=event.target.closest('[data-upcoming-library]');if(library){addUpcomingToGames(library.dataset.upcomingLibrary);return;}
     if(edit){editUpcomingGame(edit.dataset.upcomingEdit);return;}
-    if(remove){const id=remove.dataset.upcomingDelete,item=(settings.upcomingGames||[]).find(row=>row.id===id);if(!item)return;d2Edit('Delete upcoming game?','<p>Delete '+escHtml(item.name)+' from Upcoming?</p>',()=>saveUpcomingGames((settings.upcomingGames||[]).filter(row=>row.id!==id)),'Delete',null,{destructive:true});}
+    if(remove)deleteUpcomingGame(remove.dataset.upcomingDelete);
   };
+  function deleteUpcomingGame(id,onClose){
+    const item=(settings.upcomingGames||[]).find(row=>row.id===id);if(!item)return;
+    d2Edit('Delete upcoming game?','<p>Delete '+escHtml(item.name)+' from Upcoming?</p>',()=>saveUpcomingGames((settings.upcomingGames||[]).filter(row=>row.id!==id)),'Delete',null,{destructive:true,onClose});
+  }
+  function showTodayReleaseList(ids){
+    const items=(settings.upcomingGames||[]).filter(item=>ids.has(item.id)&&item.releaseDate===todayStr())
+      .sort((a,b)=>compareAlphabeticalTitles(a.name,b.name));
+    if(!items.length)return;
+    d2Edit('Releasing today',items.map(item=>
+      '<article class="upcoming-row"><div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3></div><div class="upcoming-actions">'+
+      '<button type="button" class="btn-ghost" data-release-add="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+
+      '<button type="button" class="btn-ghost btn-danger" data-release-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>'
+    ).join(''),()=>{},'Done',null,{acknowledge:true});
+    document.getElementById('d2-editor-body').querySelectorAll('[data-release-add],[data-release-delete]').forEach(button=>{
+      button.onclick=()=>{
+        finishFeatureEditor();
+        const reopen=()=>requestAnimationFrame(()=>showTodayReleaseList(ids));
+        if(button.dataset.releaseAdd)addUpcomingToGames(button.dataset.releaseAdd,reopen);
+        else deleteUpcomingGame(button.dataset.releaseDelete,reopen);
+      };
+    });
+  }
+  function maybeShowTodayReleases(){
+    if(document.hidden||activeSession||editorUI.busy||document.getElementById('boot-splash')||document.querySelector('.modal-overlay.open,dialog[open]'))return;
+    const date=todayStr(),key='playdex.upcoming-release-notice';
+    let seen=maybeShowTodayReleases.seen;
+    try{seen=JSON.parse(localStorage.getItem(key))||seen;}catch{}
+    const previous=seen?.date===date?seen.ids:[];
+    const ids=new Set((settings.upcomingGames||[]).filter(item=>item.releaseDate===date&&!previous.includes(item.id)).map(item=>item.id));
+    if(!ids.size)return;
+    maybeShowTodayReleases.seen={date,ids:[...previous,...ids]};
+    try{localStorage.setItem(key,JSON.stringify(maybeShowTodayReleases.seen));}catch{}
+    showTodayReleaseList(ids);
+  }
+  window.setInterval(maybeShowTodayReleases,5000);
+  document.addEventListener('visibilitychange',maybeShowTodayReleases);
   window.setInterval(()=>{if(currentTab==='upcoming'&&!document.hidden&&renderUpcomingGames.lastDay!==todayStr())renderUpcomingGames();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentTab==='upcoming'&&renderUpcomingGames.lastDay!==todayStr())renderUpcomingGames();});
   function gameCoverHtml(game) {
@@ -15938,7 +15974,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.10';
+    const APP_VERSION = '3.5.11';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

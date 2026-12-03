@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 3.5.11
+-------------------
+- Show a release-day popup with Add to Games and Delete actions for Upcoming entries.
+
 Version 3.5.10
 -------------------
 - Give the desktop Play order panel equal margins on all four sides.
