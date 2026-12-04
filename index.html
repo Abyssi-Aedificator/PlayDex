@@ -12007,7 +12007,10 @@ var EXTRA_ACCENT_PRESETS = {
   const playOrderTimelineFilter=document.getElementById('play-order-include-timeline');
   const playOrderSequelFilter=document.getElementById('play-order-sequel-filter');
   playOrderTimelineFilter.addEventListener('change',renderPlayOrder);
-  playOrderSequelFilter.addEventListener('change',renderPlayOrder);
+  playOrderSequelFilter.addEventListener('change',()=>{
+    if(playOrderSequelFilter.value!=='any')playOrderTimelineFilter.checked=false;
+    renderPlayOrder();
+  });
   document.getElementById('play-order-filter').addEventListener('change',event=>{
     playOrderFilter=event.target.value;
     renderPlayOrder();
@@ -12098,14 +12101,14 @@ var EXTRA_ACCENT_PRESETS = {
     if(signature===playOrderSignature){if(currentTab==='playorder')requestAnimationFrame(drawPlayOrderLinks);return;}
     playOrderSignature=signature;
     const filtering=playOrderFilter!=='all'||sequel!=='any';
-    playOrderTimelineFilter.disabled=!filtering;
+    playOrderTimelineFilter.disabled=!filtering||sequel!=='any';
     const predecessors=new Set(nodes.flatMap(node=>node.after));
     const matches=new Set(nodes.filter(node=>{
       const statusMatches=playOrderFilter==='all'||
         (playOrderFilter==='upcoming'?node.source==='upcoming':playOrderStatus(node)===playOrderFilter);
       return statusMatches&&(sequel==='any'||predecessors.has(node.id)===(sequel==='with'));
     }).map(node=>node.id));
-    const visible=filtering&&playOrderTimelineFilter.checked?includePlayOrderTimeline(nodes,matches):matches;
+    const visible=!playOrderTimelineFilter.disabled&&playOrderTimelineFilter.checked?includePlayOrderTimeline(nodes,matches):matches;
     const completed=nodes.filter(node=>playOrderStatus(node)==='completed').length;
     const visibleCompleted=filtering?nodes.filter(node=>visible.has(node.id)&&playOrderStatus(node)==='completed').length:completed;
     document.getElementById('play-order-remove-completed').disabled=completed===0;

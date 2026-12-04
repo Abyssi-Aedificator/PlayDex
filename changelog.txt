@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Disable timeline expansion while the Play order Sequel filter is active.
 - Filter Play order games by whether they have a linked sequel.
 - Add an option to show linked prequels and sequels for Play order filter matches.
 - Hide the section navigation rail in Play order.
