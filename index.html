@@ -6464,6 +6464,14 @@ var EXTRA_ACCENT_PRESETS = {
             <option value="completed">Completed</option>
           </select>
       </div>
+      <div class="field-group">
+        <label for="play-order-sequel-filter">Sequel</label>
+        <select id="play-order-sequel-filter">
+          <option value="any">Any</option>
+          <option value="with">Has a sequel</option>
+          <option value="without">No sequel</option>
+        </select>
+      </div>
       <label class="games-pinned-filter"><input id="play-order-include-timeline" type="checkbox" disabled>Include prequels and sequels</label>
     </aside>
     </div>
@@ -11997,10 +12005,11 @@ var EXTRA_ACCENT_PRESETS = {
   let playOrderSignature='';
   let playOrderFilter='all';
   const playOrderTimelineFilter=document.getElementById('play-order-include-timeline');
+  const playOrderSequelFilter=document.getElementById('play-order-sequel-filter');
   playOrderTimelineFilter.addEventListener('change',renderPlayOrder);
+  playOrderSequelFilter.addEventListener('change',renderPlayOrder);
   document.getElementById('play-order-filter').addEventListener('change',event=>{
     playOrderFilter=event.target.value;
-    playOrderTimelineFilter.disabled=playOrderFilter==='all';
     renderPlayOrder();
   });
   let playOrderZoom=100;
@@ -12084,13 +12093,18 @@ var EXTRA_ACCENT_PRESETS = {
   function renderPlayOrder(){
     const board=document.getElementById('play-order-board');if(!board)return;
     // Avoid rebuilding controls on unrelated renders or disturbing map scroll/focus.
-    const nodes=playOrderNodes(),signature=JSON.stringify([playOrderFilter,playOrderTimelineFilter.checked,nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,gameLibraryStatus(game)]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
+    const sequel=playOrderSequelFilter.value;
+    const nodes=playOrderNodes(),signature=JSON.stringify([playOrderFilter,sequel,playOrderTimelineFilter.checked,nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,gameLibraryStatus(game)]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
     if(signature===playOrderSignature){if(currentTab==='playorder')requestAnimationFrame(drawPlayOrderLinks);return;}
     playOrderSignature=signature;
-    const matches=new Set(nodes.filter(node=>playOrderFilter==='all'||
-      (playOrderFilter==='upcoming'?node.source==='upcoming':playOrderStatus(node)===playOrderFilter)
-    ).map(node=>node.id));
-    const filtering=playOrderFilter!=='all';
+    const filtering=playOrderFilter!=='all'||sequel!=='any';
+    playOrderTimelineFilter.disabled=!filtering;
+    const predecessors=new Set(nodes.flatMap(node=>node.after));
+    const matches=new Set(nodes.filter(node=>{
+      const statusMatches=playOrderFilter==='all'||
+        (playOrderFilter==='upcoming'?node.source==='upcoming':playOrderStatus(node)===playOrderFilter);
+      return statusMatches&&(sequel==='any'||predecessors.has(node.id)===(sequel==='with'));
+    }).map(node=>node.id));
     const visible=filtering&&playOrderTimelineFilter.checked?includePlayOrderTimeline(nodes,matches):matches;
     const completed=nodes.filter(node=>playOrderStatus(node)==='completed').length;
     const visibleCompleted=filtering?nodes.filter(node=>visible.has(node.id)&&playOrderStatus(node)==='completed').length:completed;
@@ -12098,7 +12112,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('play-order-summary').textContent=(filtering?visible.size+' of ':'')+nodes.length+' game'+(nodes.length===1?'':'s')+' · '+visibleCompleted+' completed';
     document.getElementById('play-order-help').hidden=!visible.size;
     const now=document.getElementById('play-order-now');
-    if(activeSession&&(!filtering||playOrderFilter===playOrderStatus({gameId:activeSession.gameId})||
+    if(activeSession&&(!filtering||(sequel==='any'&&playOrderFilter===playOrderStatus({gameId:activeSession.gameId}))||
       nodes.some(node=>node.source!=='upcoming'&&node.gameId===activeSession.gameId&&visible.has(node.id)))){
       const game=games.find(item=>item.id===activeSession.gameId),mapped=nodes.some(node=>node.source!=='upcoming'&&node.gameId===activeSession.gameId);
       now.innerHTML='<div class="play-order-now"><div><span class="play-order-state">'+(activeSession.pausedAt?'Live session · paused':'Live session')+'</span><p>'+escHtml(game?.name||activeSession.gameName)+'</p></div><button type="button" class="btn-ghost" data-order-live="'+(game&&!game.archived&&!mapped?'add':'view')+'">'+(game&&!game.archived&&!mapped?'Add to map':'View timer')+'</button></div>';
