@@ -3,14 +3,9 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Exclude timeline endpoints from the Play order Sequel filters.
+- Show the full Play order map without the Filters panel.
 - Show a Milestone badge in the Weekly rotation game picker.
-- Disable timeline expansion while the Play order Sequel filter is active.
-- Filter Play order games by whether they have a linked sequel.
-- Add an option to show linked prequels and sequels for Play order filter matches.
 - Hide the section navigation rail in Play order.
-- Move the Play order status filter into a Games-style Filters panel.
-- Filter the Play order map to show playing, planned, upcoming, or completed games.
 - Use slightly smaller, regular-weight game names in the release-day popup.
 - Add zoom controls to the Play order map.
 

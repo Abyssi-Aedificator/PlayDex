@@ -1772,10 +1772,7 @@ opacity: 0.18;
   .upcoming-info .upcoming-countdown { color:var(--accent); font-weight:600; }
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
-  .play-order-toolbar-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .play-order-filter-panel .field-group { margin:16px 0 0; }
-  .play-order-filter-panel .games-pinned-filter { margin-top:16px; }
-  @media(max-width:899px) { .play-order-filter-panel { order:-1; } }
+  .play-order-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .play-order-zoom:not([hidden]) { display:flex; align-items:center; gap:4px; }
   .play-order-zoom button { min-width:44px; padding-inline:8px; }
   .play-order-toolbar .card-header { margin:0; }
@@ -1815,9 +1812,7 @@ opacity: 0.18;
   @media(min-width:768px) {
     html:has(#tab-playorder.active) { overflow-y:auto; scrollbar-gutter:auto; }
     .app-content:has(#tab-playorder.active) { max-width:none; padding:28px; scrollbar-gutter:auto; }
-  }
-  @media(min-width:900px) {
-    .play-order-map-card {
+    #tab-playorder.active > .card {
       display:grid;
       grid-template-rows:auto auto auto minmax(160px,1fr);
       height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 56px);
@@ -6431,8 +6426,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   <!-- GAMES TAB -->
   <div id="tab-playorder" class="tab-panel">
-    <div class="games-layout">
-    <section class="card play-order-map-card">
+    <section class="card">
       <div class="play-order-toolbar">
         <div class="play-order-heading">
           <h2 class="card-header">Play order</h2>
@@ -6452,29 +6446,6 @@ var EXTRA_ACCENT_PRESETS = {
       <p id="play-order-help">Drag a game by its handle onto another to connect them. Use <strong>Edit</strong> to change links.</p>
       <div id="play-order-board"></div>
     </section>
-    <aside class="card play-order-filter-panel" aria-labelledby="play-order-filter-title">
-      <h2 class="card-header games-filter-heading" id="play-order-filter-title">Filters</h2>
-      <div class="field-group">
-        <label for="play-order-filter">Status</label>
-          <select id="play-order-filter">
-            <option value="all">All games</option>
-            <option value="playing">Playing now</option>
-            <option value="planned">Planned</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="completed">Completed</option>
-          </select>
-      </div>
-      <div class="field-group">
-        <label for="play-order-sequel-filter">Sequel</label>
-        <select id="play-order-sequel-filter">
-          <option value="any">Any</option>
-          <option value="with">Has a sequel</option>
-          <option value="without">No sequel</option>
-        </select>
-      </div>
-      <label class="games-pinned-filter"><input id="play-order-include-timeline" type="checkbox" disabled>Include prequels and sequels</label>
-    </aside>
-    </div>
   </div>
   <div id="tab-upcoming" class="tab-panel">
     <section class="card"><div class="upcoming-heading"><h2 class="card-header">Upcoming games</h2><button class="btn-primary" type="button" id="upcoming-add">+ Add game</button></div><div class="upcoming-filters"><label class="field-group">Search<input id="upcoming-search" type="text" placeholder="Search game names" autocomplete="off"></label><label class="field-group">Release<select id="upcoming-release-filter"><option value="">All releases</option><option value="upcoming">Upcoming</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option><option value="released">Released</option></select></label><label class="field-group">Priority<select id="upcoming-priority-filter"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label><button id="upcoming-clear-filters" class="btn-ghost" type="button">Clear filters</button></div><p id="upcoming-count" class="backup-hint" role="status"></p><div id="upcoming-list"></div></section>
@@ -12003,18 +11974,6 @@ var EXTRA_ACCENT_PRESETS = {
     return layers;
   }
   let playOrderSignature='';
-  let playOrderFilter='all';
-  const playOrderTimelineFilter=document.getElementById('play-order-include-timeline');
-  const playOrderSequelFilter=document.getElementById('play-order-sequel-filter');
-  playOrderTimelineFilter.addEventListener('change',renderPlayOrder);
-  playOrderSequelFilter.addEventListener('change',()=>{
-    if(playOrderSequelFilter.value!=='any')playOrderTimelineFilter.checked=false;
-    renderPlayOrder();
-  });
-  document.getElementById('play-order-filter').addEventListener('change',event=>{
-    playOrderFilter=event.target.value;
-    renderPlayOrder();
-  });
   let playOrderZoom=100;
   document.getElementById('play-order-zoom').addEventListener('click',event=>{
     const action=event.target.closest('[data-order-zoom]')?.dataset.orderZoom;
@@ -12071,65 +12030,25 @@ var EXTRA_ACCENT_PRESETS = {
     const cover=game?.image?'<img class="play-order-cover" src="'+milestoneAttr(game.image)+'" alt="">':'<span class="play-order-cover" aria-hidden="true">🎮</span>';
     return '<article class="play-order-node" data-order-node="'+milestoneAttr(node.id)+'" data-state="'+status+'" data-live="'+live+'"><div class="play-order-node-head">'+cover+'<h3>'+escHtml(playOrderName(node))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div><span class="play-order-state">'+escHtml(state)+'</span>'+(upcoming?(game?'<p>Upcoming · Release: '+escHtml(game.releaseDate)+'</p>':'<p>Upcoming entry removed</p>'):!game?'<p>Game removed from library</p>':game.archived?'<p>Archived game</p>':'')+'<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p><div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+milestoneAttr(node.id)+'" aria-label="Edit play order for '+milestoneAttr(playOrderName(node))+'">Edit</button><button type="button" class="btn-ghost" data-order-remove="'+milestoneAttr(node.id)+'" aria-label="Remove '+milestoneAttr(playOrderName(node))+' from play order">Remove</button></div></article>';
   }
-  function includePlayOrderTimeline(nodes,matches){
-    const earlier=new Map(nodes.map(node=>[node.id,node.after]));
-    const later=new Map();
-    for(const node of nodes)for(const id of node.after){
-      if(!later.has(id))later.set(id,[]);
-      later.get(id).push(node.id);
-    }
-    const visible=new Set(matches);
-    // Walk each direction from the matches so unrelated branches stay hidden.
-    for(const links of [earlier,later]){
-      const visited=new Set(matches),pending=[...matches];
-      while(pending.length){
-        for(const id of links.get(pending.pop())||[]){
-          if(visited.has(id))continue;
-          visited.add(id);
-          visible.add(id);
-          pending.push(id);
-        }
-      }
-    }
-    return visible;
-  }
   function renderPlayOrder(){
     const board=document.getElementById('play-order-board');if(!board)return;
     // Avoid rebuilding controls on unrelated renders or disturbing map scroll/focus.
-    const sequel=playOrderSequelFilter.value;
-    const nodes=playOrderNodes(),signature=JSON.stringify([playOrderFilter,sequel,playOrderTimelineFilter.checked,nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,gameLibraryStatus(game)]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
+    const nodes=playOrderNodes(),signature=JSON.stringify([nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,gameLibraryStatus(game)]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
     if(signature===playOrderSignature){if(currentTab==='playorder')requestAnimationFrame(drawPlayOrderLinks);return;}
     playOrderSignature=signature;
-    const filtering=playOrderFilter!=='all'||sequel!=='any';
-    playOrderTimelineFilter.disabled=!filtering||sequel!=='any';
-    const predecessors=new Set(nodes.flatMap(node=>node.after));
-    const matches=new Set(nodes.filter(node=>{
-      const statusMatches=playOrderFilter==='all'||
-        (playOrderFilter==='upcoming'?node.source==='upcoming':playOrderStatus(node)===playOrderFilter);
-      if(!statusMatches||sequel==='any')return statusMatches;
-      const hasPrequel=node.after.length>0,hasSequel=predecessors.has(node.id);
-      return sequel==='with'?hasPrequel&&hasSequel:!hasPrequel&&!hasSequel;
-    }).map(node=>node.id));
-    const visible=!playOrderTimelineFilter.disabled&&playOrderTimelineFilter.checked?includePlayOrderTimeline(nodes,matches):matches;
     const completed=nodes.filter(node=>playOrderStatus(node)==='completed').length;
-    const visibleCompleted=filtering?nodes.filter(node=>visible.has(node.id)&&playOrderStatus(node)==='completed').length:completed;
     document.getElementById('play-order-remove-completed').disabled=completed===0;
-    document.getElementById('play-order-summary').textContent=(filtering?visible.size+' of ':'')+nodes.length+' game'+(nodes.length===1?'':'s')+' · '+visibleCompleted+' completed';
-    document.getElementById('play-order-help').hidden=!visible.size;
+    document.getElementById('play-order-summary').textContent=nodes.length+' game'+(nodes.length===1?'':'s')+' · '+completed+' completed';
+    document.getElementById('play-order-help').hidden=!nodes.length;
     const now=document.getElementById('play-order-now');
-    if(activeSession&&(!filtering||(sequel==='any'&&playOrderFilter===playOrderStatus({gameId:activeSession.gameId}))||
-      nodes.some(node=>node.source!=='upcoming'&&node.gameId===activeSession.gameId&&visible.has(node.id)))){
+    if(activeSession){
       const game=games.find(item=>item.id===activeSession.gameId),mapped=nodes.some(node=>node.source!=='upcoming'&&node.gameId===activeSession.gameId);
       now.innerHTML='<div class="play-order-now"><div><span class="play-order-state">'+(activeSession.pausedAt?'Live session · paused':'Live session')+'</span><p>'+escHtml(game?.name||activeSession.gameName)+'</p></div><button type="button" class="btn-ghost" data-order-live="'+(game&&!game.archived&&!mapped?'add':'view')+'">'+(game&&!game.archived&&!mapped?'Add to map':'View timer')+'</button></div>';
     }else now.replaceChildren();
-    document.getElementById('play-order-zoom').hidden=!visible.size;
+    document.getElementById('play-order-zoom').hidden=!nodes.length;
     if(!nodes.length){board.innerHTML='<div class="play-order-empty">Add games from your library, then connect them with “Play after” to build your map.</div>';return;}
     let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
-    if(!visible.size){board.innerHTML='<div class="play-order-empty">No games match this filter.</div>';return;}
-    const columns=layers.map((layer,index)=>{
-      const cards=layer.filter(node=>visible.has(node.id));
-      return cards.length?'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+cards.map(node=>playOrderCard(node,nodes)).join('')+'</div>':'';
-    }).join('');
+    const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
     const oldScroll=board.querySelector('.play-order-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
     board.innerHTML='<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div>';
     const scroll=board.querySelector('.play-order-scroll');if(scroll){scroll.scrollLeft=left;scroll.scrollTop=top;}
@@ -12143,8 +12062,6 @@ var EXTRA_ACCENT_PRESETS = {
     const columns=[...canvas.querySelectorAll('.play-order-column')];
     const gap=parseFloat(getComputedStyle(columns[0]).rowGap);
     const heights=new Map(),branchHeights=new Map(),childSpace=new Map();
-    const visible=new Set([...canvas.querySelectorAll('[data-order-node]')].map(card=>card.dataset.orderNode));
-    const visiblePredecessors=id=>nodes.get(id).after.filter(previous=>visible.has(previous));
     // Reserve room for single-parent branches from the final step back to the first.
     for(const column of [...columns].reverse()){
       for(const card of column.querySelectorAll('[data-order-node]')){
@@ -12153,7 +12070,7 @@ var EXTRA_ACCENT_PRESETS = {
         const branchHeight=Math.max(height,childSpace.get(id)??0);
         heights.set(id,height);
         branchHeights.set(id,branchHeight);
-        const after=visiblePredecessors(id);
+        const {after}=nodes.get(id);
         if(after.length===1){
           const parent=after[0];
           childSpace.set(parent,(childSpace.has(parent)?childSpace.get(parent)+gap:0)+branchHeight);
@@ -12167,7 +12084,7 @@ var EXTRA_ACCENT_PRESETS = {
       // Keep siblings together and place branches in their predecessors' visual order.
       const groups=new Map();
       for(const card of cards){
-        const predecessors=visiblePredecessors(card.dataset.orderNode).sort();
+        const predecessors=nodes.get(card.dataset.orderNode).after.slice().sort();
         const key=JSON.stringify(predecessors);
         if(!groups.has(key)){
           const center=predecessors.length?predecessors.reduce((sum,id)=>sum+centers.get(id),0)/predecessors.length:null;
