@@ -12106,7 +12106,9 @@ var EXTRA_ACCENT_PRESETS = {
     const matches=new Set(nodes.filter(node=>{
       const statusMatches=playOrderFilter==='all'||
         (playOrderFilter==='upcoming'?node.source==='upcoming':playOrderStatus(node)===playOrderFilter);
-      return statusMatches&&(sequel==='any'||predecessors.has(node.id)===(sequel==='with'));
+      if(!statusMatches||sequel==='any')return statusMatches;
+      const hasPrequel=node.after.length>0,hasSequel=predecessors.has(node.id);
+      return sequel==='with'?hasPrequel&&hasSequel:!hasPrequel&&!hasSequel;
     }).map(node=>node.id));
     const visible=!playOrderTimelineFilter.disabled&&playOrderTimelineFilter.checked?includePlayOrderTimeline(nodes,matches):matches;
     const completed=nodes.filter(node=>playOrderStatus(node)==='completed').length;

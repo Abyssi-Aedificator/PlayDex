@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Exclude timeline endpoints from the Play order Sequel filters.
 - Show a Milestone badge in the Weekly rotation game picker.
 - Disable timeline expansion while the Play order Sequel filter is active.
 - Filter Play order games by whether they have a linked sequel.
