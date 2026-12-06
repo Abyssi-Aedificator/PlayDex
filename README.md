@@ -59,7 +59,7 @@ Rotation games are excluded from **Start a Game** until their weekly target is r
 
 Open **Plan week** from **This week's rotation** on Today:
 
-1. Use the alphabetical **Add games** picker to select games individually or select all available games.
+1. Use the alphabetical **Add games** picker to select games individually or select all available games. A **Milestone** badge identifies games with milestones on the game or any playthrough.
 2. Give each selected game a target of **1 to 168 whole hours** within the weekly budget. New and re-added entries start at 0 and cannot be saved until a positive target is set.
 3. Optionally choose a planned day or select a playthrough. High priority is automatic when the game or any open playthrough has an unfinished milestone with a target date (including overdue or blocked objectives).
 4. Review the budget and choose **Save plan**. Cancel, Escape, and backdrop dismissal ask before discarding changed drafts.

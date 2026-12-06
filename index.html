@@ -5618,7 +5618,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 .planner-more[open] { flex-basis:100%; }
 .planner-empty { padding:24px 12px; text-align:center; color:var(--text2); font-size:13px; line-height:1.7; }
 .planner-pick { display:flex; gap:12px; align-items:center; cursor:pointer; min-width:0; }
-.planner-pick > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.planner-pick-name { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; overflow-wrap:anywhere; }
 .planner-pick[hidden],#planner-weekday-fields[hidden] { display:none; }
 #planner-picker-search { width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); color:var(--text); font:inherit; }
 @media(max-width:700px) {
@@ -15603,9 +15603,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     for(const week of Object.keys(plans).sort().slice(0,-12))delete plans[week];
     d2SaveLibrary(games,sessions,next);d2LoadDraft();renderWeeklyPlanner();closeWeeklyPlanner(true);toast('Weekly plan saved');
   }
+  function plannerPickerEntryLabel(game){
+    const hasMilestone=game.milestones?.length||game.playthroughs?.some(run=>run.content?.base?.milestones?.length);
+    const badge=hasMilestone?'<span class="rotation-priority-badge">Milestone</span>':'';
+    return '<span class="planner-pick-name">'+plannerEntryLabel(game)+badge+'</span>';
+  }
   function d2PlannerAdd(){
     const options=contentEntries().filter(entry=>rotationEntryEligible(entry)&&!plannerUI.draft.ids.includes(entry.id)).sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
-    d2Edit('Add games','<label class="d2-field">Search games<input type="search" id="planner-picker-search" placeholder="Search by game name"></label><p class="backup-hint">Select any number. Targets and days can be set after adding.</p><label class="milestone-step-toggle"><input type="checkbox" id="planner-select-all"'+(options.length?'':' disabled')+'>Select all available games</label><div id="planner-picker" class="d2-assign-list">'+options.map(entry=>'<label class="planner-pick" data-search="'+d2Attr(entry.name.toLocaleLowerCase())+'"><input type="checkbox" data-d2-plan-add="'+d2Attr(entry.id)+'">'+gameCoverHtml(entry)+'<span>'+plannerEntryLabel(entry)+'</span></label>').join('')+'</div><p id="planner-picker-empty" class="backup-hint"'+(options.length?' hidden':'')+'>No available games match. All active content may already be selected.</p>',()=>{
+    d2Edit('Add games','<label class="d2-field">Search games<input type="search" id="planner-picker-search" placeholder="Search by game name"></label><p class="backup-hint">Select any number. Targets and days can be set after adding.</p><label class="milestone-step-toggle"><input type="checkbox" id="planner-select-all"'+(options.length?'':' disabled')+'>Select all available games</label><div id="planner-picker" class="d2-assign-list">'+options.map(entry=>'<label class="planner-pick" data-search="'+d2Attr(entry.name.toLocaleLowerCase())+'"><input type="checkbox" data-d2-plan-add="'+d2Attr(entry.id)+'">'+gameCoverHtml(entry)+plannerPickerEntryLabel(entry)+'</label>').join('')+'</div><p id="planner-picker-empty" class="backup-hint"'+(options.length?' hidden':'')+'>No available games match. All active content may already be selected.</p>',()=>{
       for(const input of document.querySelectorAll('[data-d2-plan-add]:checked')){plannerUI.draft.ids.push(input.dataset.d2PlanAdd);plannerUI.draft.targets[input.dataset.d2PlanAdd]=0;delete plannerUI.raw['target:'+input.dataset.d2PlanAdd];plannerUI.draft.days[input.dataset.d2PlanAdd]='Any day';const game=contentEntry(input.dataset.d2PlanAdd);if(game?.playthroughs?.length)plannerUI.draft.playthroughs[game.id]=rotationPreferredRun(game)?.id||'';}renderWeeklyPlanner();
     },'Add selected');
     const selectAll=document.getElementById('planner-select-all'),picker=document.getElementById('planner-picker');
