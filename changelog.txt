@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Filter Games to entries missing a platform, cover, HLTB estimate, or playthrough.
+
 Version 4.0.0
 -------------------
 - Group identical milestone targets under one name with an expandable Multiple badge, and omit the divider after the last target on Today.
