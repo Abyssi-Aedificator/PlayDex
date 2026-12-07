@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 4.1.0
 -------------------
+- Match the Batch update genres button to the red Data maintenance actions.
 - Batch update genres from Settings → Data and optionally limit the picker to Playing and Backlog games.
 - Filter Games and Play order by genre, including games with no genre set.
 - Add an optional Genre field to Edit Game.
