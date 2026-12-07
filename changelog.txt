@@ -5,7 +5,7 @@ Unreleased
 -------------------
 - Add an optional Genre field to Edit Game.
 - Sort the Play after checklist alphabetically in Edit play order.
-- Filter Games to entries missing a platform, cover, HLTB estimate, or playthrough.
+- Use Missing information in the Games Filters panel to show entries missing a platform, cover, HLTB estimate, or playthrough.
 
 Version 4.0.0
 -------------------

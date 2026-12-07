@@ -4098,6 +4098,7 @@ opacity: 0.18;
   .games-filter-heading::before { display:none; }
   #games-filter-toggle { display:none; }
   #games-filter-body { margin-top:16px; }
+  #games-missing-info { width:100%; margin-bottom:16px; }
   .ranking-help { color:var(--text2); font-size:.76rem; margin:8px 0 14px; }
   .ranking-help summary { cursor:pointer; list-style:none; color:var(--accent); display:inline-block; padding:6px 0; }
   .ranking-help summary::-webkit-details-marker { display:none; }
@@ -6540,12 +6541,12 @@ var EXTRA_ACCENT_PRESETS = {
       <button class="btn-ghost btn-accent" id="pick-game-btn" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
       <input type="text" id="game-search-input" placeholder="Search games..." maxlength="50" autocomplete="off" style="margin:0 0 10px;">
       <div class="games-filter-chips" id="games-filter-chips" aria-label="Applied game filters"></div>
-      <button class="btn-ghost" id="games-missing-info" type="button" aria-pressed="false" aria-controls="games-list" style="margin-bottom:10px">Missing information</button>
       <div id="games-list"></div>
     </div>
     <aside class="card games-filter-panel filters-collapsed" aria-label="Game filters">
       <div class="card-header games-filter-heading"><span>Filters</span><button class="btn-ghost" id="games-filter-toggle" type="button" aria-controls="games-filter-body" aria-expanded="false">Filters</button></div>
       <div id="games-filter-body">
+      <button class="btn-ghost" id="games-missing-info" type="button" aria-pressed="false" aria-controls="games-list">Missing information</button>
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div id="games-attribute-filters"></div>
@@ -14416,7 +14417,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(Object.hasOwn(gameAttributeFilters,kind)) delete gameAttributeSelections[kind];
     if(kind==='tag')gamesTagFilter=gamesTagFilter.filter(tag=>tag!==button.dataset.filterValue);
     renderGamesTab();
-    if(kind==='missing-info')document.getElementById('games-missing-info').focus();
+    if(kind==='missing-info'){
+      const toggle=document.getElementById('games-missing-info');
+      (toggle.getClientRects().length?toggle:document.getElementById('games-filter-toggle')).focus();
+    }
   });
 
   function organizeSettings() {
