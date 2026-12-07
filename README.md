@@ -29,7 +29,7 @@ The Games tab includes a **Playthroughs** filter for games with runs, without ru
 
 In Games, select **Missing information** in the **Filters** panel to immediately show entries missing a platform, cover, HLTB estimate, or playthrough. HLTB marked unavailable or not needed counts as filled in.
 
-Use **Edit Game** to add or clear an optional genre, such as Tactical RPG.
+Use **Edit Game** to add or clear an optional genre, such as Tactical RPG. The **Genre** filter in Games and Play order uses saved genres and offers **No genre**.
 
 ### HLTB and playthroughs
 

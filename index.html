@@ -7634,6 +7634,7 @@ var EXTRA_ACCENT_PRESETS = {
   const gameAttributeFilters = {
     pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
     cover: ['Cover', { yes:'Has cover', no:'No cover' }],
+    genre: ['Genre', {}],
     hltb: ['HLTB', { set:'Estimates set', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
     milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
@@ -12066,6 +12067,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['milestone', 'Milestones', [['unfinished','Unfinished milestone'], ['dated','Unfinished dated milestone'], ['overdue','Overdue milestone']]],
     ['rotation', 'Weekly rotation', [['in','In this week’s rotation'], ['out','Outside this week’s rotation']]],
     ['platform', 'Platform', []],
+    ['genre', 'Genre', []],
     ['tags', 'Tags', []],
     ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
   ].map(([key,label,choices])=>({key,label,options:choices.map(([value,label])=>({value,label}))}));
@@ -12074,7 +12076,23 @@ var EXTRA_ACCENT_PRESETS = {
     return {query:'', mode:'timeline', ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
   }
 
+  function gameGenreOptions(library) {
+    const labels = new Map();
+    for (const game of library) {
+      const label = normalizeGameGenre(game.genre);
+      const value = 'value:' + label.toLowerCase();
+      if (label && !labels.has(value)) labels.set(value, label);
+    }
+    const options = Array.from(labels, ([value, label]) => ({value, label}));
+    options.sort((a,b)=>compareAlphabeticalTitles(a.label,b.label,undefined,{sensitivity:'base',numeric:true}));
+    return [{value:'missing',label:'No genre'}, ...options];
+  }
+
   function playOrderFilterGroupOptions(key,nodes) {
+    if(key==='genre'){
+      const mappedIds=new Set(nodes.filter(node=>node.source!=='upcoming').map(node=>node.gameId));
+      return gameGenreOptions(games.filter(game=>mappedIds.has(game.id)));
+    }
     if(key!=='platform' && key!=='tags')return playOrderFilterGroups.find(group=>group.key===key)?.options || [];
     const mappedLibrary=new Set(nodes.filter(node=>node.source!=='upcoming').map(node=>node.gameId));
     const labels=new Map();
@@ -12138,6 +12156,11 @@ var EXTRA_ACCENT_PRESETS = {
         case 'rotation': {
           const included=category==='playing' && rotation.has(node.gameId);
           return selected.includes(included?'in':'out');
+        }
+        case 'genre': {
+          if(!hasLibraryGame)return false;
+          const genre=normalizeGameGenre(game.genre);
+          return selected.includes(genre?'value:'+genre.toLowerCase():'missing');
         }
         case 'platform':
         case 'tags': {
@@ -12859,6 +12882,15 @@ var EXTRA_ACCENT_PRESETS = {
     }));
     allTags.sort((a,b)=>compareAlphabeticalTitles(a,b,undefined,{sensitivity:'base'}));
     gamesTagFilter = gamesTagFilter.filter(sel => allTags.some(t => t.toLowerCase() === sel.toLowerCase()));
+    const genreOptions=gameGenreOptions(games);
+    const genreLabels=new Map(genreOptions.map(({value,label})=>[value,label]));
+    if(!genreLabels.has(gameAttributeSelections.genre))delete gameAttributeSelections.genre;
+    const genreSelect=document.getElementById('games-filter-genre');
+    const genreMarkup='<option value="">Any</option>'+genreOptions.map(({value,label})=>'<option value="'+milestoneAttr(value)+'">'+escHtml(label)+'</option>').join('');
+    if(genreSelect.dataset.options!==genreMarkup){
+      genreSelect.innerHTML=genreMarkup;
+      genreSelect.dataset.options=genreMarkup;
+    }
     renderGameFilterChips();
     const tagMatch = g => !gamesTagFilter.length || (g.tags || []).some(t => gamesTagFilter.some(sel => sel.toLowerCase() === t.toLowerCase()));
     const textMatch = g => !q || g.name.toLowerCase().includes(q) || (g.tags || []).some(t => t.toLowerCase().includes(q));
@@ -12867,7 +12899,9 @@ var EXTRA_ACCENT_PRESETS = {
     const playedIds = new Set(sessions.filter(session=>session.stop!==null).map(session=>session.gameId));
     const attributesMatch = g => {
       const milestones = g.milestones || [];
+      const genre = normalizeGameGenre(g.genre);
       const values = {
+        genre: genre ? 'value:'+genre.toLowerCase() : 'missing',
         pinned: g.pinned ? 'yes' : 'no',
         cover: g.image ? 'yes' : 'no',
         hltb: g.beatNotNeeded ? 'exempt' : g.beatUnavailable ? 'unavailable' : g.mainStoryHours || g.mainExtraHours ? 'set' : 'missing',
@@ -14394,7 +14428,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(gamesSearch.trim()) items.push(['search','Search: '+gamesSearch]);
     if(gamesPlatformFilter) items.push(['platform',gamesPlatformFilter==='missing'?'No platform selected':gamesPlatformFilter]);
     if(gamesArchiveFilter!=='all') items.push(['archive',GAME_STATUS_LABELS[gamesArchiveFilter]]);
-    Object.entries(gameAttributeSelections).forEach(([key, value]) => items.push([key, gameAttributeFilters[key][1][value]]));
+    Object.entries(gameAttributeSelections).forEach(([key, value]) => {
+      const label=key==='genre'?document.getElementById('games-filter-genre').querySelector('option[value="'+CSS.escape(value)+'"]')?.textContent:gameAttributeFilters[key][1][value];
+      if(label)items.push([key,label]);
+    });
     gamesTagFilter.forEach(tag=>items.push(['tag',tag]));
     document.getElementById('games-filter-chips').innerHTML=items.map(([kind,label])=>'<button class="game-tag-filter on" type="button" data-filter-kind="'+kind+'" data-filter-value="'+milestoneAttr(label)+'" aria-label="Remove '+milestoneAttr(label)+' filter">'+escHtml(label)+' <span aria-hidden="true">&#215;</span></button>').join('');
     document.getElementById('games-filter-toggle').textContent='Filters'+(items.length?' \u00b7 '+items.length+' active':'');
