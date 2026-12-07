@@ -31,7 +31,7 @@ In Games, select **Missing information** in the **Filters** panel to immediately
 
 Use **Edit Game** to add or clear an optional genre, such as Tactical RPG. The **Genre** filter in Games and Play order uses saved genres and offers **No genre**.
 
-Use **Settings → Data → Batch update genres** to assign one genre to several games. Search by title, limit the list to games with no genre, or select all shown games before applying.
+Use **Settings → Data → Batch update genres** to assign one genre to several games. Search by title, limit the list to games with no genre or to **Active games only** (Playing and Backlog), or select all shown games before applying.
 
 ### HLTB and playthroughs
 

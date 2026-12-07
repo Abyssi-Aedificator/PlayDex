@@ -14519,6 +14519,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       '<label class="d2-field">Genre<input type="text" id="batch-genre-value" list="batch-genre-options" maxlength="80" autocomplete="off"></label>'+
       '<datalist id="batch-genre-options">'+choices.map(({label})=>'<option value="'+milestoneAttr(label)+'"></option>').join('')+'</datalist>'+
       '<label class="d2-field">Search games<input type="text" id="batch-genre-search" autocomplete="off"></label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-active">Active games only (Playing or Backlog)</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-missing">Only games with no genre</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-all">Select all shown games</label>'+
       '<p id="batch-genre-count" class="backup-hint" role="status"></p>'+
@@ -14542,13 +14543,16 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const list=document.getElementById('batch-genre-games');
     const rows=[...list.children];
     const search=document.getElementById('batch-genre-search');
+    const active=document.getElementById('batch-genre-active');
     const missing=document.getElementById('batch-genre-missing');
     const all=document.getElementById('batch-genre-all');
     function updateSelection(){
       const query=search.value.trim().toLowerCase();
       rows.forEach((row,index)=>{
         const game=library[index];
-        row.hidden=!game.name.toLowerCase().includes(query)||(missing.checked&&!!originalGenres.get(game.id));
+        row.hidden=!game.name.toLowerCase().includes(query)||
+          (active.checked&&gameLibraryStatus(game)==='archived')||
+          (missing.checked&&!!originalGenres.get(game.id));
       });
       const shown=rows.filter(row=>!row.hidden);
       const checked=shown.filter(row=>row.firstElementChild.checked).length;
@@ -14559,6 +14563,12 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       document.getElementById('batch-genre-count').textContent=rows.filter(row=>row.firstElementChild.checked).length+' selected';
     }
     search.oninput=missing.onchange=list.onchange=updateSelection;
+    active.onchange=()=>{
+      if(active.checked)rows.forEach((row,index)=>{
+        if(gameLibraryStatus(library[index])==='archived')row.firstElementChild.checked=false;
+      });
+      updateSelection();
+    };
     all.onchange=()=>{
       for(const row of rows)if(!row.hidden)row.firstElementChild.checked=all.checked;
       updateSelection();
