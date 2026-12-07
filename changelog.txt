@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Batch update genres for selected games from Settings → Data.
 - Filter Games and Play order by genre, including games with no genre set.
 - Add an optional Genre field to Edit Game.
 - Sort the Play after checklist alphabetically in Edit play order.

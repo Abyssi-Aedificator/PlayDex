@@ -31,6 +31,8 @@ In Games, select **Missing information** in the **Filters** panel to immediately
 
 Use **Edit Game** to add or clear an optional genre, such as Tactical RPG. The **Genre** filter in Games and Play order uses saved genres and offers **No genre**.
 
+Use **Settings → Data → Batch update genres** to assign one genre to several games. Search by title, limit the list to games with no genre, or select all shown games before applying.
+
 ### HLTB and playthroughs
 
 Store **Main Story** and **Main + Extra** reference hours in a game's HLTB section. This card has no progress calculation. Games can also be marked as not requiring HLTB or having no available estimate. HLTB progress belongs only to playthroughs: each run combines its assigned recorded time with its own previously played hours. Statistics and tracked-playtime milestones exclude previously played hours. New playthroughs can copy the game's reference estimates; existing runs remain independent.

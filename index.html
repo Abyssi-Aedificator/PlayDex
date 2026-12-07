@@ -14494,10 +14494,77 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const importButton=document.getElementById('btn-import');importButton.textContent='Import a backup';importButton.classList.add('btn-danger');
     const importHint=document.createElement('p');importHint.className='backup-hint';importHint.textContent='Importing replaces your local game library and session history after confirmation.';
     maintenance.insertBefore(importHint,maintenance.children[1]);maintenance.insertBefore(importButton,importHint.nextSibling);
+    const genreHint=document.createElement('p');
+    genreHint.className='backup-hint';
+    genreHint.textContent='Assign the same genre to several games at once.';
+    const genreButton=document.createElement('button');
+    genreButton.type='button';
+    genreButton.className='btn-ghost';
+    genreButton.id='batch-genres';
+    genreButton.textContent='Batch update genres';
+    genreButton.setAttribute('aria-haspopup','dialog');
+    genreButton.onclick=openBatchGenres;
+    maintenance.append(genreHint,genreButton);
     const risk=document.createElement('div');risk.className='settings-risk-actions';
     risk.append(document.getElementById('dbxDisconnectBtn'));document.getElementById('dbx-connected').append(risk);
   }
   organizeSettings();
+
+  function openBatchGenres(){
+    if(!games.length){toast('Add a game before updating genres.');return;}
+    const library=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true}));
+    const originalGenres=new Map(library.map(game=>[game.id,normalizeGameGenre(game.genre)]));
+    const choices=gameGenreOptions(library).filter(option=>option.value!=='missing');
+    d2Edit('Batch update genres',
+      '<label class="d2-field">Genre<input type="text" id="batch-genre-value" list="batch-genre-options" maxlength="80" autocomplete="off"></label>'+
+      '<datalist id="batch-genre-options">'+choices.map(({label})=>'<option value="'+milestoneAttr(label)+'"></option>').join('')+'</datalist>'+
+      '<label class="d2-field">Search games<input type="text" id="batch-genre-search" autocomplete="off"></label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-missing">Only games with no genre</label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-all">Select all shown games</label>'+
+      '<p id="batch-genre-count" class="backup-hint" role="status"></p>'+
+      '<div class="play-order-choices" id="batch-genre-games">'+library.map(game=>
+        '<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(game.id)+'"><span>'+
+        escHtml(game.name)+' · '+escHtml(originalGenres.get(game.id)||'No genre')+'</span></label>').join('')+'</div>'+
+      '<p class="backup-hint" id="batch-genre-empty" hidden>No matching games.</p>'+
+      '<p class="backup-hint">Saving replaces the current genre for every selected game.</p>',()=>{
+        const genre=normalizeGameGenre(document.getElementById('batch-genre-value').value);
+        if(!genre)throw Error('Enter a genre.');
+        const selected=new Set(rows.filter(row=>row.firstElementChild.checked).map(row=>row.firstElementChild.value));
+        if(!selected.size)throw Error('Select at least one game.');
+        const current=games.filter(game=>selected.has(game.id));
+        if(current.length!==selected.size||current.some(game=>normalizeGameGenre(game.genre)!==originalGenres.get(game.id))){
+          throw Error('A selected game changed. Reopen Batch update genres to review it.');
+        }
+        if(current.some(game=>game.genre!==genre))d2SaveLibrary(games.map(game=>selected.has(game.id)?{...game,genre}:game));
+        toast('Genre saved for '+selected.size+(selected.size===1?' game':' games'));
+      },'Apply genre');
+
+    const list=document.getElementById('batch-genre-games');
+    const rows=[...list.children];
+    const search=document.getElementById('batch-genre-search');
+    const missing=document.getElementById('batch-genre-missing');
+    const all=document.getElementById('batch-genre-all');
+    function updateSelection(){
+      const query=search.value.trim().toLowerCase();
+      rows.forEach((row,index)=>{
+        const game=library[index];
+        row.hidden=!game.name.toLowerCase().includes(query)||(missing.checked&&!!originalGenres.get(game.id));
+      });
+      const shown=rows.filter(row=>!row.hidden);
+      const checked=shown.filter(row=>row.firstElementChild.checked).length;
+      all.disabled=!shown.length;
+      all.checked=!!shown.length&&checked===shown.length;
+      all.indeterminate=checked>0&&checked<shown.length;
+      document.getElementById('batch-genre-empty').hidden=!!shown.length;
+      document.getElementById('batch-genre-count').textContent=rows.filter(row=>row.firstElementChild.checked).length+' selected';
+    }
+    search.oninput=missing.onchange=list.onchange=updateSelection;
+    all.onchange=()=>{
+      for(const row of rows)if(!row.hidden)row.firstElementChild.checked=all.checked;
+      updateSelection();
+    };
+    updateSelection();
+  }
 
   // Read-only analysis: recorded durations remain authoritative, including legacy sessions.
   function sessionHistoryIssues(history, library) {
