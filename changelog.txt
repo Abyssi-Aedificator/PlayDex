@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Include games with no genre in the Missing information filter.
+
 Version 4.1.0
 -------------------
 - Match the Batch update genres button to the red Data maintenance actions.

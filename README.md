@@ -27,7 +27,7 @@ Browser storage belongs to the browser profile and origin you use. Export a back
 
 The Games tab includes a **Playthroughs** filter for games with runs, without runs, with open runs, or with finished runs. It combines with other filters and supports removable filter chips and Clear filters. Games without runs also show a **No playthrough** badge. Platform badges appear only as **No platform** when a platform is missing.
 
-In Games, select **Missing information** in the **Filters** panel to immediately show entries missing a platform, cover, HLTB estimate, or playthrough. HLTB marked unavailable or not needed counts as filled in.
+In Games, select **Missing information** in the **Filters** panel to immediately show entries missing a platform, cover, genre, HLTB estimate, or playthrough. HLTB marked unavailable or not needed counts as filled in.
 
 Use **Edit Game** to add or clear an optional genre, such as Tactical RPG. The **Genre** filter in Games and Play order uses saved genres and offers **No genre**.
 

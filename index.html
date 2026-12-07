@@ -12909,7 +12909,7 @@ var EXTRA_ACCENT_PRESETS = {
         rotation: rotationIds.has(g.id) ? 'yes' : 'no',
         played: playedIds.has(g.id) ? 'yes' : 'no'
       };
-      if (gamesMissingInfoOnly && normalizePlatform(g.platform) && values.cover === 'yes' &&
+      if (gamesMissingInfoOnly && genre && normalizePlatform(g.platform) && values.cover === 'yes' &&
           values.hltb !== 'missing' && !matchesPlaythroughFilter(g, 'no')) return false;
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
