@@ -29,6 +29,8 @@ The Games tab includes a **Playthroughs** filter for games with runs, without ru
 
 Use **Missing information** in Games to find entries missing a platform, cover, HLTB estimate, or playthrough. HLTB marked unavailable or not needed counts as filled in.
 
+Use **Edit Game** to add or clear an optional genre, such as Tactical RPG.
+
 ### HLTB and playthroughs
 
 Store **Main Story** and **Main + Extra** reference hours in a game's HLTB section. This card has no progress calculation. Games can also be marked as not requiring HLTB or having no available estimate. HLTB progress belongs only to playthroughs: each run combines its assigned recorded time with its own previously played hours. Statistics and tracked-playtime milestones exclude previously played hours. New playthroughs can copy the game's reference estimates; existing runs remain independent.

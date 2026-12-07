@@ -6904,6 +6904,10 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="text" id="rename-tags" placeholder="Tags, comma separated (e.g. PC, Co-op)" maxlength="180" autocomplete="off">
       <label for="rename-tags">Tags, comma separated</label>
     </div>
+    <div class="field-group">
+      <label for="rename-genre">Genre (optional)</label>
+      <input type="text" id="rename-genre" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
+    </div>
     <p class="backup-hint">Exclude this game from weekly rotation. Existing sessions and statistics are kept.</p>
     <div class="field-group"><label for="rename-status">Status</label><select id="rename-status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
     <div class="modal-actions">
@@ -7488,9 +7492,15 @@ var EXTRA_ACCENT_PRESETS = {
     persistLibraryReplacement(converted.games,converted.sessions,Object.assign(defaultSettings(),converted.settings));
     document.getElementById('dbx-recovery-export').style.display='';
   }
+  function normalizeGameGenre(value) {
+    return typeof value === 'string' ? value.trim().slice(0, 80) : '';
+  }
+
   function normalizeGames(arr) {
     return (Array.isArray(arr) ? arr : []).map(g => {
       const o = { id: g.id, name: g.name, archived: !!g.archived, image: null, pinned: !!g.pinned, tags: normalizeTags(g.tags), platform: normalizePlatform(g.platform), milestones: normalizeGameMilestones(g.milestones) };
+      const genre = normalizeGameGenre(g.genre);
+      if (genre) o.genre = genre;
       if (g.backlog === true) o.backlog = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
@@ -13361,6 +13371,7 @@ var EXTRA_ACCENT_PRESETS = {
     advanceCoverRevision(document.getElementById('rename-modal'));
     document.getElementById('rename-input').value = game.name;
     document.getElementById('rename-tags').value = (game.tags || []).join(', ');
+    document.getElementById('rename-genre').value = game.genre || '';
     gamePlatformField.value = game.platform || '';
     document.getElementById('rename-status').value = gameLibraryStatus(game);
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
@@ -13387,6 +13398,9 @@ var EXTRA_ACCENT_PRESETS = {
       if(status==='backlog')next.backlog=true;
       else if(status!=='archived')delete next.backlog;
       next.name=name;next.tags=normalizeTags(document.getElementById('rename-tags').value.split(','));next.platform=gamePlatformField.value;
+      const genre = normalizeGameGenre(document.getElementById('rename-genre').value);
+      if (genre) next.genre = genre;
+      else delete next.genre;
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
       toast('Game updated');
     }
