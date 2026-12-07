@@ -6046,7 +6046,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.1.0</span>
+    <span class="version-badge">4.2.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6907,7 +6907,8 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="field-group">
       <label for="rename-genre">Genre (optional)</label>
-      <input type="text" id="rename-genre" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
+      <input type="text" id="rename-genre" list="rename-genre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
+      <datalist id="rename-genre-options"></datalist>
     </div>
     <p class="backup-hint">Exclude this game from weekly rotation. Existing sessions and statistics are kept.</p>
     <div class="field-group"><label for="rename-status">Status</label><select id="rename-status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
@@ -12088,6 +12089,11 @@ var EXTRA_ACCENT_PRESETS = {
     return [{value:'missing',label:'No genre'}, ...options];
   }
 
+  function gameGenreSuggestionsHtml() {
+    return gameGenreOptions(games).filter(option=>option.value!=='missing')
+      .map(({label})=>'<option value="'+milestoneAttr(label)+'"></option>').join('');
+  }
+
   function playOrderFilterGroupOptions(key,nodes) {
     if(key==='genre'){
       const mappedIds=new Set(nodes.filter(node=>node.source!=='upcoming').map(node=>node.gameId));
@@ -13407,6 +13413,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-input').value = game.name;
     document.getElementById('rename-tags').value = (game.tags || []).join(', ');
     document.getElementById('rename-genre').value = game.genre || '';
+    document.getElementById('rename-genre-options').innerHTML = gameGenreSuggestionsHtml();
     gamePlatformField.value = game.platform || '';
     document.getElementById('rename-status').value = gameLibraryStatus(game);
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
@@ -14514,10 +14521,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(!games.length){toast('Add a game before updating genres.');return;}
     const library=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true}));
     const originalGenres=new Map(library.map(game=>[game.id,normalizeGameGenre(game.genre)]));
-    const choices=gameGenreOptions(library).filter(option=>option.value!=='missing');
     d2Edit('Batch update genres',
       '<label class="d2-field">Genre<input type="text" id="batch-genre-value" list="batch-genre-options" maxlength="80" autocomplete="off"></label>'+
-      '<datalist id="batch-genre-options">'+choices.map(({label})=>'<option value="'+milestoneAttr(label)+'"></option>').join('')+'</datalist>'+
+      '<datalist id="batch-genre-options">'+gameGenreSuggestionsHtml()+'</datalist>'+
       '<label class="d2-field">Search games<input type="text" id="batch-genre-search" autocomplete="off"></label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-active">Active games only (Playing or Backlog)</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-missing">Only games with no genre</label>'+
@@ -16612,7 +16618,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.1.0';
+    const APP_VERSION = '4.2.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

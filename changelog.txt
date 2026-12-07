@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 4.2.0
 -------------------
+- Suggest existing genres in Edit Game while allowing new ones.
 - Include games with no genre in the Missing information filter.
 
 Version 4.1.0
