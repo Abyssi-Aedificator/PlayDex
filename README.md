@@ -41,6 +41,12 @@ The **Play order** tab after Upcoming shows a map of the games you plan to play.
 
 Play order follows the Games library. Playing games show **Playing now**, Backlog games show **Planned**, and Archived games show **Completed**. Upcoming and unavailable games show **Planned**. Running and paused sessions are highlighted automatically and can be added directly to the map.
 
+Open **Find & filter** beside the zoom controls to search titles or filter by status, timeline position, milestones, weekly rotation, platform, tags, or upcoming release date. **Ready to play** finds backlog games whose earlier games are all completed, including backlog games with no earlier game. Choose several values within a filter to match any of them. Selections in different filters must all match.
+
+**Matches with timeline** shows each match with its predecessors and successors. Direct matches have a **Match** badge. Use **Previous match** and **Next match** to move between them at the current zoom, or choose **Matches only** for a shorter map. Step numbers always refer to the full map. While filtering, bulk removal applies only to completed games marked **Match**.
+
+Save a named view to reuse its filters and display choice on this device. Returning to Play order opens the full map. Open **Find & filter** to apply, rename, or delete a saved view.
+
 Upcoming nodes show their release date and cover when available. Add to Games keeps the node and its connections. Use **Remove completed** to clear completed cards and their connections from the map. Removing cards keeps the games in your library. Archived and deleted library games remain visible in saved maps, with unavailable entries labelled. Play order is separate from weekly rotation budgets and is preserved in JSON backups, Dropbox sync, and recovery history.
 
 ## Upcoming games

@@ -1,178 +1,31 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 4.0.0
 -------------------
-- Show the full Play order map without the Filters panel.
-- Show a Milestone badge in the Weekly rotation game picker.
-- Hide the section navigation rail in Play order.
-- Use slightly smaller, regular-weight game names in the release-day popup.
-- Add zoom controls to the Play order map.
-
-Version 3.5.12
--------------------
-- Show the release-day popup at startup for games still in Upcoming, even if it was dismissed on a previous launch.
-
-Version 3.5.11
--------------------
-- Show a release-day popup with Add to Games and Delete actions for Upcoming entries.
-
-Version 3.5.10
--------------------
-- Give the desktop Play order panel equal margins on all four sides.
-- Expand the Play order map to use the available width and height on desktop.
-- Add space between Play order games when needed to align their follow-up branches.
-
-Version 3.5.9
--------------------
-- Remove the divider below the last Milestone Targets entry on Today.
-
-Version 3.5.8
--------------------
-- Add space between the game name and Play after in the Play order editor.
-
-Version 3.5.7
--------------------
-- Play order automatically follows library status and removes manual status editing.
-
-Version 3.5.6
--------------------
-- Play order places follow-up games beside their predecessors and sorts siblings alphabetically.
-
-Version 3.5.5
--------------------
-- Alphabetical title sorting throughout PlayDex ignores a leading “The” while displaying full titles.
-- Center neighboring Play order cards around their shared predecessor when space allows.
-
-Version 3.5.4
--------------------
-- Sort game cards alphabetically within each Play order step.
-- Sort the Play after choices alphabetically in the Play order Add games dialog.
-
-Version 3.5.3
--------------------
-- Play order aligns connected games with their predecessors when there is room.
-
-Version 3.5.2
--------------------
-- Play order’s Add games picker can filter for Backlog games separately from Playing games.
-- Moved Edit to the left of the other actions in Games rows.
-- Backlog games are hidden from Today’s game lists and weekly rotation until moved to Playing.
-- Removed the Start session button from Games library rows.
-- Games groups your library into Playing, Backlog, and Archived, with a status filter and an Edit Game status selector.
-- Filter the Play order game picker by active library, archived, or upcoming games while keeping your selections.
-
-Version 3.5.1
--------------------
-- Upcoming displays Add to Games as a text button.
-- Removed the Convert to milestone action from Upcoming games.
-
-Version 3.5.0
--------------------
-- Remove all completed games and their connections from the Play order map in one action.
-- Completed games appear at half opacity on the Play order map.
-- Play order groups the game count with the heading and gives the map a shorter editing hint.
-- Play order lets you add archived games and labels them in the picker and on the map.
-- Moved Play order after Upcoming in the tab bar.
-- Add Upcoming games to Play order with their release dates and covers. Moving an entry to Games keeps its map connections.
-- Add or remove cover images by URL in Upcoming and keep the cover when converting an entry to Games.
-- Drag a Play order game onto another to add a Play after connection using a mouse or touch.
-- Removed the Start button from Play order game cards.
-- Removed the Playing now summary banner from Play order. Individual game cards still show their status.
-- Play order adds a library-linked map for planning game sequences and parallel branches, with editable playing/completed states, automatic live-session highlights, and backup/Dropbox support.
-- Upcoming entries offer separate milestone and Games conversion icons at any release date, with descriptive tooltips and accessible labels.
-
-Version 3.4.3
--------------------
-- Clear filters in Sessions resets both From and To to today while clearing game and sync filters.
-
-Version 3.4.2
--------------------
-- Compare play is visibly disabled when fewer than two playthroughs exist, and its action cannot open a single-run comparison.
-- Playthrough actions put the default action first, remove Start run, and use Finish play, Compare play and Remove play labels.
-- Playthrough action buttons are always visible instead of hidden inside Run actions, keeping existing availability rules.
-
-Version 3.4.1
--------------------
-- Today release reminders support a minimum priority: all priorities, Medium and above, or High only, saved with backups and Dropbox settings.
-
-Version 3.4.0
--------------------
-- Upcoming no longer shows covers or platforms in entries, editors, filters or Today reminders; Add to Games creates a name-only library entry.
-- Every Theme Colour group now offers 15 choices: Classic, Duotone, Three colours and Animated gradients, preserving all existing selections.
-- Theme Colour adds three-colour palettes and animated gradients, with grouped swatches in every interface, stable text colours and reduced-motion support.
-- Session tracking settings stack independently in desktop columns so shorter cards no longer leave gaps beneath them.
-- Redesigned Settings with compact icon navigation, clearer category descriptions, quieter cards, spaced preference rows and responsive desktop columns while preserving every existing control and sync workflow.
-
-Version 3.3.0
--------------------
-- Optional Upcoming release reminders on Today show releases within 7 or 30 days; Settings can turn them off, and reminders stay hidden while tracking a session.
-- Upcoming entries support optional cover URLs and uploads with previews, removal and image fallbacks; Add to Games carries artwork into the library.
-
-Version 3.2.0
--------------------
-- Release summary keeps compact counts without the separate released-games list.
-- Upcoming adds a responsive Release summary column with this/next-month counts, high-priority totals and released entries ready to add to Games; summary totals ignore list filters.
-- Upcoming can be filtered by priority, with distinct red High, amber Medium and blue Low badges adapted for light and dark themes.
-- Upcoming entries support High, Medium and Low priority, with a visible label and Medium as the default for new and existing entries.
-- The header Sync button remains visible when Dropbox is disconnected and opens Dropbox settings to reconnect instead of disappearing.
-- Added consistent spacing between Upcoming filter labels and their input fields.
-- Released Upcoming entries show Add to Games instead of Convert to milestone; milestone conversion remains available before release.
-- Upcoming supports name search, platform filters, upcoming/released and 7/30-day release windows, with matching counts and Clear filters.
-- Released Upcoming entries can be added to Games with their name and platform, with duplicate-name protection and atomic removal from Upcoming after saving.
-- Upcoming uses a 750px desktop layout with more room for release details and actions.
-- Upcoming entries can be converted into personal milestones assigned to an active game, using their release date as the target date and removing the source entry only after a successful save.
-- Upcoming release calendars use the compact themed grid and expand within the editor so dates and Today/Clear controls remain accessible.
-- Upcoming tab after Games tracks game names, platforms and release dates with local-day countdowns, editing and deletion, and backup/Dropbox support.
-
-Version 3.1.6
--------------------
-- Weekly rotation automatically gives high priority to games with unfinished dated milestones in the game or any open playthrough; manual priority buttons are removed and completed milestones or finished runs no longer confer priority.
-
-Version 3.1.5
--------------------
-- Start a Game shows a right-side Weekly target reached badge for games that have completed their current rotation target.
-- Start a Game starts the default open playthrough automatically, falling back to the alphabetically first open run, without offering Unassigned / lifetime only; explicit rotation run choices remain respected.
-
-Version 3.1.4
--------------------
-- Raised the playthrough Edit estimates button slightly to give it clearance above the HLTB divider.
-
-Version 3.1.3
--------------------
-- Games return to Start a Game after reaching their weekly rotation target; unfinished rotation games remain excluded.
-
-Version 3.1.2
--------------------
-- Check session history flags completed sessions whose recorded active playtime ends in :00 seconds, with existing review, edit and delete actions.
-- Weekly rotation removes Any playthrough and selects a valid saved run, the default open run, or the alphabetically first open run; reused plans resolve old combined selections when opened.
-
-Version 3.1.1
--------------------
-- Weekly rotation editor milestone names stay bold when no target is set, and the redundant Set target hours to see completion dates hint is removed.
-
-Version 3.1.0
--------------------
-- Compact milestone names use bold primary text while preserving their existing HLTB-sized inline layout.
-- Fixed milestone target dates and status breaking into oversized separate lines; compact summaries now inherit the HLTB text size in every interface.
-- Compact milestone summaries use a regular-weight themed name followed by the HLTB source, target date and target timing on one line.
-- Compact rotation milestone summaries stay on one horizontally scrollable line and use the theme colour for the milestone name.
-- Selected-playthrough HLTB milestones show a compact target date, target timing and estimate source instead of repeating the HLTB completion projection.
-- Game rows show a No platform badge only when no platform is assigned; assigned platform badges are hidden.
-- Games without any playthroughs display a No playthrough badge alongside their platform and HLTB badges.
-- Games filters include Playthroughs: has playthroughs, none, open runs or finished runs, alongside existing library filters.
-- Game HLTB stores reference hours only; progress, remaining time and completion estimates use playthrough settings and assigned sessions, with Any playthrough combining open runs and no game-level fallback.
-- Marking a session synced in the Session saved popup now queues Dropbox change detection with the updated sync status instead of the previous session snapshot.
-- Weekly rotation milestone projections match the HLTB completion format, with target details on a separate line.
-
-Version 3.0.1
--------------------
-- Weekly rotation shows milestone calculations directly without repeating the playthrough heading.
-- Selecting a specific open playthrough displays milestone sections from all open runs of that game; Any playthrough hides those extra sections.
-- Extra playthrough milestone sections appear only for the specifically selected open run and are hidden for Any playthrough.
-- Selecting a specific playthrough in Weekly rotation hides other runs' milestone sections; Any playthrough continues to show all open runs.
-- Rotation milestone projections now add the current playthrough and milestone playthrough remaining time using the saved estimate source, show the two-part breakdown, and include other open-run milestones alongside a selected run without double-counting the same run.
-- Grouped milestone targets show the milestone name first, followed by Multiple and its expand arrow.
+- Group identical milestone targets under one name with an expandable Multiple badge, and omit the divider after the last target on Today.
+- Show compact rotation milestone summaries with the saved estimate source, target date, and timing. Include open playthrough milestones and combine the relevant runs for projections.
+- Store game-level HLTB estimates as reference values. Calculate progress and completion projections from playthrough settings and assigned sessions.
+- Queue Dropbox change detection when a session is marked synced from the Session saved popup.
+- Filter Games by playthrough availability or status and show badges for missing playthroughs and platforms.
+- Preselect the saved, default, or alphabetically first open playthrough in Weekly rotation. Start a Game uses the default or first open run.
+- Flag sessions whose recorded active playtime ends in :00 seconds in Check session history.
+- Return games to Start a Game with a Weekly target reached badge once they meet their current rotation target.
+- Automatically prioritize weekly rotation games with unfinished dated milestones and show a Milestone badge in the Add games picker.
+- Track Upcoming games with local release countdowns, themed calendars, cover URLs, name search, release and priority filters, and a compact release summary.
+- Add Upcoming titles and artwork to Games while preserving Play order connections. A release-day popup offers Add to Games and Delete.
+- Show optional Upcoming reminders on Today within 7 or 30 days at a chosen minimum priority, and hide them while a timer runs.
+- Keep the header Sync button available when Dropbox is disconnected and open settings to reconnect.
+- Redesign Settings with compact icon navigation and responsive columns that stack independently.
+- Offer 15 choices in each Theme Colour group, including three-colour palettes and animated gradients with reduced-motion support.
+- Keep playthrough actions visible, place the default action first, and enable Compare play when at least two playthroughs exist.
+- Reset both Sessions date filters to today when clearing filters.
+- Plan sequences, branches, and joins in the Play order map. Add library and Upcoming games, drag cards to connect them, and use Edit to manage links.
+- Group the library into Playing, Backlog, and Archived. Keep Backlog games out of Today and weekly rotation.
+- Derive Play order status from the library, highlight live sessions, and dim completed cards with an option to remove them in bulk.
+- Ignore a leading The in alphabetical title sorting. Align follow-up games near their predecessors and sort siblings alphabetically.
+- Use the available desktop area for the Play order map and zoom from 50% to 150%.
+- Find games in Play order by title, status, timeline position, readiness, milestones, weekly rotation, platform, tags, or release date. Show connected timelines, jump between matches, and save views on this device.
 
 Version 3.0.0
 -------------------

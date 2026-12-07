@@ -1792,6 +1792,12 @@ opacity: 0.18;
   .play-order-node[data-state="playing"], .play-order-node[data-live="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
   .play-order-node[data-state="completed"] { border-style:dashed; }
   .play-order-node[data-state="completed"]:not([data-live="true"], :hover, :focus-within, .is-drop-target) { opacity:.50; }
+  .play-order-node[data-order-match="true"] { outline:1px solid var(--accent); outline-offset:2px; }
+  .play-order-node[data-order-match="true"][data-state="completed"] { opacity:1; }
+  .play-order-node[data-order-match="true"][aria-current="true"] { outline-width:3px; }
+  .play-order-match-label { display:inline-block; margin-inline-start:8px; padding:2px 7px; border:1px solid var(--border); border-radius:999px; color:var(--text); background:var(--surface2); font-size:.72rem; font-weight:600; }
+  .play-order-match-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .play-order-empty p { margin:0 0 12px; }
   .play-order-drag { margin-left:auto; flex-shrink:0; cursor:grab; touch-action:none; user-select:none; padding:8px; }
   .play-order-node.is-dragging { opacity:.65; }
   .play-order-node.is-drop-target { outline:2px solid var(--accent); outline-offset:3px; }
@@ -1809,6 +1815,41 @@ opacity: 0.18;
   .play-order-choice input { flex-shrink:0; }
   .play-order-choice[hidden] { display:none; }
   .play-order-empty { padding:28px 8px; text-align:center; color:var(--text2); }
+  #play-order-filter-workspace { display:grid; grid-template-columns:minmax(0,1fr); min-height:0; min-width:0; }
+  #play-order-filter-panel { min-height:0; min-width:0; color:var(--text); }
+  .order-filter-heading, .order-filter-results, .order-saved-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  .order-filter-heading { justify-content:space-between; margin-bottom:14px; }
+  .order-filter-heading h3 { margin:0; font-size:1rem; }
+  .order-filter-heading button, .order-filter-results button, .order-saved-row button { padding:6px 10px; }
+  .order-filter-field { display:grid; gap:6px; margin:0 0 12px; font-size:.8rem; font-weight:600; }
+  #play-order-filter-query { min-width:0; }
+  #play-order-filter-groups details, #play-order-saved { padding:9px 0; border-top:1px solid var(--border); }
+  #play-order-filter-panel summary { cursor:pointer; color:var(--text); font-size:.82rem; font-weight:600; padding:3px 0; }
+  .order-filter-options { display:grid; gap:4px; margin-top:6px; }
+  .order-filter-option { display:flex; gap:8px; align-items:center; padding:5px 2px; font-size:.8rem; color:var(--text2); overflow-wrap:anywhere; cursor:pointer; }
+  .order-filter-option input { flex-shrink:0; margin:0; }
+  .order-filter-count, #play-order-filter-panel-count { color:var(--text2); font-size:.78rem; }
+  #play-order-filter-panel-count { margin:0 0 10px; }
+  .order-filter-mode { border:0; margin:0 0 12px; padding:0; }
+  .order-filter-mode legend { padding:0 0 3px; font-size:.8rem; font-weight:600; }
+  .order-filter-mode input { accent-color:var(--accent); }
+  #play-order-filter-bar:not([hidden]) { display:grid; gap:6px; margin:0 0 12px; }
+  #play-order-filter-chips { margin:0; }
+  #play-order-filter-chips button { max-width:100%; }
+  #play-order-find[aria-expanded="true"] { border-color:var(--accent); color:var(--accent); }
+  #play-order-view-list { display:grid; gap:7px; }
+  .order-saved-row { flex-wrap:nowrap; }
+  .order-saved-row button { font-size:.75rem; }
+  .order-saved-row button:first-child { flex:1; overflow-wrap:anywhere; min-width:0; text-align:left; }
+  #play-order-view-form { margin:12px 0 0; }
+  #play-order-view-feedback { margin:6px 0 0; color:var(--text2); font-size:.78rem; }
+  #play-order-view-feedback:empty { display:none; }
+  #play-order-filter-sheet { padding:18px 18px max(18px,env(safe-area-inset-bottom)); inset:auto 0 0; width:min(100%,540px); max-width:none; max-height:88dvh; margin:0 auto; border:1px solid var(--border); border-bottom:0; border-radius:20px 20px 0 0; background:var(--surface); color:var(--text); box-shadow:var(--shadow); box-sizing:border-box; overscroll-behavior:contain; }
+  #play-order-filter-sheet::backdrop { background:rgb(0 0 0 / 55%); }
+  @media(min-width:900px) {
+    #play-order-filter-workspace:has(> #play-order-filter-panel:not([hidden])) { grid-template-columns:minmax(0,1fr) minmax(260px,300px); gap:16px; }
+    #play-order-filter-panel { overflow:auto; overscroll-behavior:contain; padding:14px; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface); }
+  }
   @media(min-width:768px) {
     html:has(#tab-playorder.active) { overflow-y:auto; scrollbar-gutter:auto; }
     .app-content:has(#tab-playorder.active) { max-width:none; padding:28px; scrollbar-gutter:auto; }
@@ -6004,7 +6045,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">3.5.12</span>
+    <span class="version-badge">4.0.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6438,13 +6479,49 @@ var EXTRA_ACCENT_PRESETS = {
             <button class="btn-ghost" type="button" data-order-zoom="reset" aria-label="Reset zoom to 100%">100%</button>
             <button class="btn-ghost" type="button" data-order-zoom="in" aria-label="Zoom in">+</button>
           </div>
+          <button class="btn-ghost" id="play-order-find" type="button" aria-expanded="false" aria-controls="play-order-filter-panel">Find &amp; filter</button>
           <button class="btn-ghost" id="play-order-remove-completed" type="button" disabled>Remove completed</button>
           <button class="btn-primary" id="play-order-add" type="button">+ Add games</button>
         </div>
       </div>
       <div id="play-order-now" aria-live="polite"></div>
-      <p id="play-order-help">Drag a game by its handle onto another to connect them. Use <strong>Edit</strong> to change links.</p>
-      <div id="play-order-board"></div>
+      <div>
+        <p id="play-order-help">Drag a game by its handle onto another to connect them. Use <strong>Edit</strong> to change links.</p>
+        <div id="play-order-filter-bar" hidden>
+          <div class="games-filter-chips" id="play-order-filter-chips" aria-label="Applied filters"></div>
+          <div class="order-filter-results">
+            <span id="play-order-filter-count" class="order-filter-count" role="status"></span>
+            <button type="button" class="btn-ghost" id="play-order-prev-match" aria-label="Previous match">Previous match</button>
+            <button type="button" class="btn-ghost" id="play-order-next-match" aria-label="Next match">Next match</button>
+            <button type="button" class="btn-ghost" id="play-order-clear-filters">Clear all</button>
+          </div>
+        </div>
+      </div>
+      <div id="play-order-filter-workspace">
+        <div id="play-order-board"></div>
+        <aside id="play-order-filter-panel" aria-labelledby="play-order-filter-title" hidden>
+          <div class="order-filter-heading"><h3 id="play-order-filter-title">Find &amp; filter</h3><button id="play-order-filter-done" class="btn-ghost" type="button">Done</button></div>
+          <label class="order-filter-field" for="play-order-filter-query">Game title<input id="play-order-filter-query" type="text" placeholder="Search the map" autocomplete="off"></label>
+          <p id="play-order-filter-panel-count" role="status"></p>
+          <fieldset class="order-filter-mode"><legend>Show on map</legend>
+            <label class="order-filter-option"><input type="radio" name="play-order-filter-mode" value="timeline" checked>Matches with timeline</label>
+            <label class="order-filter-option"><input type="radio" name="play-order-filter-mode" value="matches">Matches only</label>
+          </fieldset>
+          <div id="play-order-filter-groups"></div>
+          <button id="play-order-panel-clear" class="btn-ghost" type="button" hidden>Clear all</button>
+          <details id="play-order-saved">
+            <summary>Saved views</summary>
+            <div id="play-order-view-list"></div>
+            <form id="play-order-view-form">
+              <label class="order-filter-field" for="play-order-view-name">View name<input id="play-order-view-name" type="text" maxlength="80" autocomplete="off" required></label>
+              <button id="play-order-view-save" type="submit" class="btn-ghost">Save view</button>
+              <button id="play-order-view-cancel" type="button" class="btn-ghost" hidden>Cancel rename</button>
+            </form>
+            <p id="play-order-view-feedback" role="status"></p>
+          </details>
+        </aside>
+      </div>
+      <dialog id="play-order-filter-sheet" aria-labelledby="play-order-filter-title"></dialog>
     </section>
   </div>
   <div id="tab-upcoming" class="tab-panel">
@@ -8812,6 +8889,10 @@ var EXTRA_ACCENT_PRESETS = {
 
   // --- Tab switching ---
   function goTab(name) {
+    if(currentTab==='playorder'&&name!==currentTab){
+      resetPlayOrderFilterVisit();
+      currentPlayOrderMatch=null;
+    }
     currentTab = name;
     document.querySelectorAll('.tab-btn').forEach(b => {
       const selected=b.dataset.tab===name;
@@ -8845,6 +8926,7 @@ var EXTRA_ACCENT_PRESETS = {
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
+    if(document.getElementById('play-order-filter-sheet').open||t.closest?.('#play-order-filter-panel'))return;
     const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     const openModals = document.querySelectorAll('.modal-overlay.open');
     if (e.key === 'Escape') {
@@ -11962,8 +12044,125 @@ var EXTRA_ACCENT_PRESETS = {
       ids.add(node.id);gameIds.add(playOrderKey(node));
     }
     for(const node of plan.nodes)if(node.after.some(id=>id===node.id||!ids.has(id)))throw Error('Play order connections must reference other games in the map.');
-    playOrderLayers(plan.nodes);
+    return playOrderLayers(plan.nodes);
   }
+  const playOrderFilterGroups = [
+    ['status', 'Status', [['playing','Playing'], ['backlog','Backlog'], ['archived','Archived'], ['upcoming','Upcoming'], ['unavailable','Unavailable']]],
+    ['position', 'Timeline position', [['start','Start'], ['middle','Middle'], ['end','End'], ['standalone','Standalone'], ['branch','Branch'], ['merge','Merge']]],
+    ['ready', 'Ready to play', [['ready','Ready to play']]],
+    ['milestone', 'Milestones', [['unfinished','Unfinished milestone'], ['dated','Unfinished dated milestone'], ['overdue','Overdue milestone']]],
+    ['rotation', 'Weekly rotation', [['in','In this week’s rotation'], ['out','Outside this week’s rotation']]],
+    ['platform', 'Platform', []],
+    ['tags', 'Tags', []],
+    ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
+  ].map(([key,label,choices])=>({key,label,options:choices.map(([value,label])=>({value,label}))}));
+
+  function newPlayOrderFilters() {
+    return {query:'', mode:'timeline', ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
+  }
+
+  function playOrderFilterGroupOptions(key,nodes) {
+    if(key!=='platform' && key!=='tags')return playOrderFilterGroups.find(group=>group.key===key)?.options || [];
+    const mappedLibrary=new Set(nodes.filter(node=>node.source!=='upcoming').map(node=>node.gameId));
+    const labels=new Map();
+    for(const game of games) {
+      if(!mappedLibrary.has(game.id))continue;
+      const values=key==='platform' ? [normalizePlatform(game.platform)] : (game.tags || []);
+      for(const label of values) {
+        const value='value:'+label.toLowerCase();
+        if(label && !labels.has(value))labels.set(value,label);
+      }
+    }
+    const options=Array.from(labels,([value,label])=>({value,label}));
+    options.sort((a,b)=>compareAlphabeticalTitles(a.label,b.label,undefined,{sensitivity:'base',numeric:true}));
+    return [{value:'missing',label:key==='platform'?'No platform':'No tags'}, ...options];
+  }
+
+  function playOrderFilterResult(nodes,filters) {
+    const words=filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const groups=playOrderFilterGroups.filter(group=>filters[group.key].length);
+    if(!words.length && !groups.length) {
+      const all=new Set(nodes.map(node=>node.id));
+      return {active:false,matches:all,visible:all};
+    }
+    const library=new Map(games.map(game=>[game.id,game]));
+    const upcoming=new Map((settings.upcomingGames || []).map(game=>[game.id,game]));
+    const records=new Map(), categories=new Map(), earlier=new Map(), later=new Map();
+    for(const node of nodes) {
+      const isUpcoming=node.source==='upcoming';
+      const game=(isUpcoming ? upcoming : library).get(node.gameId);
+      records.set(node.id,game);
+      categories.set(node.id,!game?'unavailable':isUpcoming?'upcoming':gameLibraryStatus(game));
+      earlier.set(node.id,node.after);
+      later.set(node.id,[]);
+    }
+    for(const node of nodes)for(const id of node.after)later.get(id)?.push(node.id);
+
+    const today=todayStr();
+    let rotation;
+    if(filters.rotation.length) {
+      // Preview rollover on a copy so inspecting the map never saves a plan.
+      const plan={...settings};
+      rollWeeklyRotation(plan);
+      rotation=new Set(plan.weeklyRotation || []);
+    }
+    function matchesGroup(key,selected,node,game,category) {
+      const hasLibraryGame=!!game && node.source!=='upcoming';
+      switch(key) {
+        case 'status': return selected.includes(category);
+        case 'position': {
+          const parents=node.after.length, children=later.get(node.id).length;
+          const position=parents ? (children?'middle':'end') : (children?'start':'standalone');
+          return selected.includes(position) || (children>1 && selected.includes('branch')) || (parents>1 && selected.includes('merge'));
+        }
+        case 'ready': return category==='backlog' && node.after.every(id=>categories.get(id)==='archived');
+        case 'milestone': {
+          if(!hasLibraryGame)return false;
+          const pending=item=>!item.completedAt && (selected.includes('unfinished') ||
+            (milestoneValidDate(item.targetDate) && (selected.includes('dated') || (selected.includes('overdue') && item.targetDate<today))));
+          return (game.milestones || []).some(pending) || (game.playthroughs || []).some(run=>!run.finishedAt && (run.content?.base?.milestones || []).some(pending));
+        }
+        case 'rotation': {
+          const included=category==='playing' && rotation.has(node.gameId);
+          return selected.includes(included?'in':'out');
+        }
+        case 'platform':
+        case 'tags': {
+          if(!hasLibraryGame)return false;
+          const values=key==='tags' ? (game.tags || []) : [normalizePlatform(game.platform)].filter(Boolean);
+          return values.length ? values.some(value=>selected.includes('value:'+value.toLowerCase())) : selected.includes('missing');
+        }
+        case 'release': {
+          if(category!=='upcoming')return false;
+          const days=upcomingDays(game.releaseDate,today);
+          return selected.some(value=>value==='released' ? days<=0 : value==='today' ? days===0 : days>=0 && days<=Number(value));
+        }
+      }
+    }
+    const matches=new Set();
+    for(const node of nodes) {
+      const game=records.get(node.id), name=(game?.name || node.name).toLowerCase();
+      if(words.every(word=>name.includes(word)) && groups.every(({key})=>matchesGroup(key,filters[key],node,game,categories.get(node.id))))matches.add(node.id);
+    }
+    const visible=new Set(matches);
+    if(filters.mode==='timeline') {
+      // Expand each direction only from direct matches. Turning around at a
+      // shared parent or child would pull unrelated branches into the result.
+      for(const edges of [earlier,later]) {
+        const seen=new Set(matches), queue=[...matches];
+        for(let index=0;index<queue.length;index++) {
+          for(const id of edges.get(queue[index]) || []) {
+            if(seen.has(id))continue;
+            seen.add(id);
+            visible.add(id);
+            queue.push(id);
+          }
+        }
+      }
+    }
+    return {active:true,matches,visible};
+  }
+
   function playOrderLayers(nodes){
     const remaining=new Map(nodes.map(node=>[node.id,node])),depths=new Map(),layers=[];
     while(remaining.size){
@@ -11974,6 +12173,9 @@ var EXTRA_ACCENT_PRESETS = {
     return layers;
   }
   let playOrderSignature='';
+  let playOrderCovers=[];
+  let unfilteredPlayOrderScroll=null;
+  let currentPlayOrderMatch=null;
   let playOrderZoom=100;
   document.getElementById('play-order-zoom').addEventListener('click',event=>{
     const action=event.target.closest('[data-order-zoom]')?.dataset.orderZoom;
@@ -12022,22 +12224,62 @@ var EXTRA_ACCENT_PRESETS = {
   function comparePlayOrderNames(a,b){
     return compareAlphabeticalTitles(playOrderName(a),playOrderName(b),undefined,{sensitivity:'base',numeric:true});
   }
-  function playOrderCard(node,nodes){
-    const game=playOrderGame(node),upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
+  function playOrderCard(node,game,names,isMatch){
+    const upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
     const status=playOrderStatus(node,game);
     const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[status]);
-    const after=node.after.map(id=>nodes.find(other=>other.id===id)).filter(Boolean).map(playOrderName);
+    const after=node.after.map(id=>names.get(id));
     const cover=game?.image?'<img class="play-order-cover" src="'+milestoneAttr(game.image)+'" alt="">':'<span class="play-order-cover" aria-hidden="true">🎮</span>';
-    return '<article class="play-order-node" data-order-node="'+milestoneAttr(node.id)+'" data-state="'+status+'" data-live="'+live+'"><div class="play-order-node-head">'+cover+'<h3>'+escHtml(playOrderName(node))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div><span class="play-order-state">'+escHtml(state)+'</span>'+(upcoming?(game?'<p>Upcoming · Release: '+escHtml(game.releaseDate)+'</p>':'<p>Upcoming entry removed</p>'):!game?'<p>Game removed from library</p>':game.archived?'<p>Archived game</p>':'')+'<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p><div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+milestoneAttr(node.id)+'" aria-label="Edit play order for '+milestoneAttr(playOrderName(node))+'">Edit</button><button type="button" class="btn-ghost" data-order-remove="'+milestoneAttr(node.id)+'" aria-label="Remove '+milestoneAttr(playOrderName(node))+' from play order">Remove</button></div></article>';
+    const match=isMatch?' data-order-match="true"'+(currentPlayOrderMatch===node.id?' aria-current="true"':''):'';
+    const badge=isMatch?'<span class="play-order-match-label">Match</span>':'';
+    const id=milestoneAttr(node.id),name=names.get(node.id);
+    const detail=upcoming?(game?'Upcoming · Release: '+game.releaseDate:'Upcoming entry removed'):!game?'Game removed from library':game.archived?'Archived game':'';
+    return '<article class="play-order-node" data-order-node="'+id+'" data-state="'+status+'" data-live="'+live+'"'+match+'>'+
+      '<div class="play-order-node-head">'+cover+'<h3>'+escHtml(name)+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div>'+
+      '<span class="play-order-state">'+escHtml(state)+'</span>'+badge+(detail?'<p>'+escHtml(detail)+'</p>':'')+
+      '<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p>'+
+      '<div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+id+'" aria-label="Edit play order for '+milestoneAttr(name)+'">Edit</button>'+
+      '<button type="button" class="btn-ghost" data-order-remove="'+id+'" aria-label="Remove '+milestoneAttr(name)+' from play order">Remove</button></div></article>';
+  }
+  function focusPlayOrderMatch(direction){
+    const board=document.getElementById('play-order-board');
+    const cards=[...board.querySelectorAll('[data-order-match="true"]')];
+    if(!cards.length)return;
+    const current=cards.findIndex(card=>card.dataset.orderNode===currentPlayOrderMatch);
+    const index=current<0?(direction<0?cards.length-1:0):(current+direction+cards.length)%cards.length;
+    const card=cards[index], scroll=board.querySelector('.play-order-scroll');
+    if(current>=0)cards[current].removeAttribute('aria-current');
+    currentPlayOrderMatch=card.dataset.orderNode;
+    card.setAttribute('aria-current','true');
+    const target=card.getBoundingClientRect(), viewport=scroll.getBoundingClientRect();
+    scroll.scrollBy({left:target.left-viewport.left+(target.width-scroll.clientWidth)/2,top:target.top-viewport.top+(target.height-scroll.clientHeight)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    board.querySelector('[role="status"]').textContent='Match '+(index+1)+' of '+cards.length+' · '+card.querySelector('h3').textContent;
   }
   function renderPlayOrder(){
-    const board=document.getElementById('play-order-board');if(!board)return;
-    // Avoid rebuilding controls on unrelated renders or disturbing map scroll/focus.
-    const nodes=playOrderNodes(),signature=JSON.stringify([nodes,settings.upcomingGames,games.map(game=>[game.id,game.name,game.image,gameLibraryStatus(game)]),activeSession&&[activeSession.id,activeSession.gameId,!!activeSession.pausedAt]]);
-    if(signature===playOrderSignature){if(currentTab==='playorder')requestAnimationFrame(drawPlayOrderLinks);return;}
+    if(currentTab!=='playorder')return;
+    const board=document.getElementById('play-order-board'),nodes=playOrderNodes();
+    const result=playOrderFilterResult(nodes,playOrderFilters);
+    renderPlayOrderFilters(nodes,result);
+    if(!result.active||!result.matches.has(currentPlayOrderMatch))currentPlayOrderMatch=null;
+    // Compare cover references separately so typing never serializes image data.
+    const library=new Map(games.map(game=>[game.id,game]));
+    const upcoming=new Map((settings.upcomingGames||[]).map(game=>[game.id,game]));
+    const linked=new Map(nodes.map(node=>[node.id,(node.source==='upcoming'?upcoming:library).get(node.gameId)]));
+    const records=[...linked.values()],covers=records.map(game=>game?.image);
+    const liveGame=activeSession&&library.get(activeSession.gameId);
+    const signature=JSON.stringify([nodes,records.map(game=>game&&[game.name,gameLibraryStatus(game),game.releaseDate]),activeSession&&[activeSession.id,activeSession.gameId,activeSession.gameName,!!activeSession.pausedAt,liveGame?.name,liveGame?.archived],result.active,[...result.matches],[...result.visible]]);
+    if(signature===playOrderSignature&&covers.every((cover,index)=>cover===playOrderCovers[index]))return;
     playOrderSignature=signature;
+    playOrderCovers=covers;
+    const oldScroll=board.querySelector('.play-order-scroll');
+    let viewport={left:oldScroll?.scrollLeft||0,top:oldScroll?.scrollTop||0};
+    if(result.active)unfilteredPlayOrderScroll??=viewport;
+    else if(unfilteredPlayOrderScroll){viewport=unfilteredPlayOrderScroll;unfilteredPlayOrderScroll=null;}
     const completed=nodes.filter(node=>playOrderStatus(node)==='completed').length;
-    document.getElementById('play-order-remove-completed').disabled=completed===0;
+    const removable=completedPlayOrderMatches(nodes,result).size;
+    const remove=document.getElementById('play-order-remove-completed');
+    remove.disabled=!removable;
+    remove.textContent=result.active?'Remove matched completed ('+removable+')':'Remove completed';
     document.getElementById('play-order-summary').textContent=nodes.length+' game'+(nodes.length===1?'':'s')+' · '+completed+' completed';
     document.getElementById('play-order-help').hidden=!nodes.length;
     const now=document.getElementById('play-order-now');
@@ -12045,20 +12287,30 @@ var EXTRA_ACCENT_PRESETS = {
       const game=games.find(item=>item.id===activeSession.gameId),mapped=nodes.some(node=>node.source!=='upcoming'&&node.gameId===activeSession.gameId);
       now.innerHTML='<div class="play-order-now"><div><span class="play-order-state">'+(activeSession.pausedAt?'Live session · paused':'Live session')+'</span><p>'+escHtml(game?.name||activeSession.gameName)+'</p></div><button type="button" class="btn-ghost" data-order-live="'+(game&&!game.archived&&!mapped?'add':'view')+'">'+(game&&!game.archived&&!mapped?'Add to map':'View timer')+'</button></div>';
     }else now.replaceChildren();
-    document.getElementById('play-order-zoom').hidden=!nodes.length;
+    document.getElementById('play-order-zoom').hidden=!result.visible.size;
     if(!nodes.length){board.innerHTML='<div class="play-order-empty">Add games from your library, then connect them with “Play after” to build your map.</div>';return;}
-    let layers;try{validatePlayOrder(settings.playOrder);layers=playOrderLayers(nodes);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
-    const columns=layers.map((layer,index)=>'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+layer.map(node=>playOrderCard(node,nodes)).join('')+'</div>').join('');
-    const oldScroll=board.querySelector('.play-order-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
-    board.innerHTML='<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div>';
-    const scroll=board.querySelector('.play-order-scroll');if(scroll){scroll.scrollLeft=left;scroll.scrollTop=top;}
-    requestAnimationFrame(drawPlayOrderLinks);
+    if(!result.visible.size){board.innerHTML='<div class="play-order-empty"><p>No matching games</p><button type="button" class="btn-ghost" data-order-clear>Clear filters</button></div>';return;}
+    let layers;try{layers=validatePlayOrder(settings.playOrder);}catch(error){board.innerHTML='<p role="alert">'+escHtml(error.message)+'</p>';return;}
+    const names=new Map(nodes.map(node=>[node.id,linked.get(node.id)?.name||node.name]));
+    const columns=layers.map((layer,index)=>{
+      const visible=layer.filter(node=>result.visible.has(node.id));
+      return visible.length?'<div class="play-order-column"><p class="play-order-step">Step '+(index+1)+'</p>'+visible.map(node=>playOrderCard(node,linked.get(node.id),names,result.active&&result.matches.has(node.id))).join('')+'</div>':'';
+    }).join('');
+    board.innerHTML='<div class="play-order-scroll" tabindex="0" role="region" aria-label="Play order map, scroll to explore"><div class="play-order-canvas"><svg class="play-order-links" aria-hidden="true"></svg>'+columns+'</div></div><span class="play-order-match-announcement" role="status"></span>';
+    const scroll=board.querySelector('.play-order-scroll');
+    requestAnimationFrame(()=>{
+      if(!scroll.isConnected)return;
+      drawPlayOrderLinks();
+      scroll.scrollLeft=viewport.left;scroll.scrollTop=viewport.top;
+    });
   }
   function drawPlayOrderLinks(){
     const canvas=document.querySelector('#tab-playorder.active .play-order-canvas'),svg=canvas?.querySelector('svg');if(!svg)return;
     const scale=parseFloat(getComputedStyle(canvas).zoom)||1;
     const centers=new Map();
     const nodes=new Map(playOrderNodes().map(node=>[node.id,node]));
+    const visibleIds=new Set([...canvas.querySelectorAll('[data-order-node]')].map(card=>card.dataset.orderNode));
+    const visibleParents=new Map([...visibleIds].map(id=>[id,nodes.get(id).after.filter(parent=>visibleIds.has(parent)).sort()]));
     const columns=[...canvas.querySelectorAll('.play-order-column')];
     const gap=parseFloat(getComputedStyle(columns[0]).rowGap);
     const heights=new Map(),branchHeights=new Map(),childSpace=new Map();
@@ -12070,7 +12322,7 @@ var EXTRA_ACCENT_PRESETS = {
         const branchHeight=Math.max(height,childSpace.get(id)??0);
         heights.set(id,height);
         branchHeights.set(id,branchHeight);
-        const {after}=nodes.get(id);
+        const after=visibleParents.get(id);
         if(after.length===1){
           const parent=after[0];
           childSpace.set(parent,(childSpace.has(parent)?childSpace.get(parent)+gap:0)+branchHeight);
@@ -12084,7 +12336,7 @@ var EXTRA_ACCENT_PRESETS = {
       // Keep siblings together and place branches in their predecessors' visual order.
       const groups=new Map();
       for(const card of cards){
-        const predecessors=nodes.get(card.dataset.orderNode).after.slice().sort();
+        const predecessors=visibleParents.get(card.dataset.orderNode);
         const key=JSON.stringify(predecessors);
         if(!groups.has(key)){
           const center=predecessors.length?predecessors.reduce((sum,id)=>sum+centers.get(id),0)/predecessors.length:null;
@@ -12119,13 +12371,200 @@ var EXTRA_ACCENT_PRESETS = {
     const base=canvas.getBoundingClientRect(),cards=new Map([...canvas.querySelectorAll('[data-order-node]')].map(card=>[card.dataset.orderNode,card.getBoundingClientRect()]));
     svg.setAttribute('width',canvas.offsetWidth);svg.setAttribute('height',canvas.offsetHeight);
     svg.innerHTML='<defs><marker id="play-order-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 7 4 1 7" style="stroke:currentColor;fill:none;opacity:1"/></marker></defs>';
-    for(const node of playOrderNodes())for(const previous of node.after){
-      const from=cards.get(previous),to=cards.get(node.id);if(!from||!to)continue;
+    for(const [id,parents] of visibleParents)for(const previous of parents){
+      const from=cards.get(previous),to=cards.get(id);
       const x1=(from.right-base.left)/scale,y1=(from.top-base.top+from.height/2)/scale;
       const x2=(to.left-base.left)/scale,y2=(to.top-base.top+to.height/2)/scale;
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M'+x1+' '+y1+' C'+(x1+32)+' '+y1+' '+(x2-32)+' '+y2+' '+(x2-4)+' '+y2);path.setAttribute('marker-end','url(#play-order-arrow)');svg.append(path);
     }
   }
+  let playOrderFilters=newPlayOrderFilters();
+  const orderFilterElement=id=>document.getElementById('play-order-'+id);
+  const orderFilterPanel=orderFilterElement('filter-panel'), orderFilterSheet=orderFilterElement('filter-sheet');
+  const orderFilterQuery=orderFilterElement('filter-query'), orderFilterGroups=orderFilterElement('filter-groups');
+  const orderFilterTrigger=orderFilterElement('find'), orderFilterChips=orderFilterElement('filter-chips');
+  const orderFilterDesktop=matchMedia('(min-width:900px)');
+  const orderViewsKey='playdex.play-order.filter-views';
+  let renamingOrderView=null;
+  for(const group of playOrderFilterGroups){
+    const details=document.createElement('details');
+    details.dataset.group=group.key;
+    details.innerHTML='<summary>'+escHtml(group.label)+'<span class="order-filter-count"></span></summary><div class="order-filter-options"></div>';
+    orderFilterGroups.append(details);
+  }
+  function setOrderFilterPanel(open,focus=true){
+    const workspace=orderFilterElement('filter-workspace'),mobile=!orderFilterDesktop.matches;
+    if(orderFilterSheet.open&&(!open||!mobile))orderFilterSheet.close();
+    const host=open&&mobile?orderFilterSheet:workspace;
+    if(orderFilterPanel.parentElement!==host)host.append(orderFilterPanel);
+    orderFilterPanel.hidden=!open;
+    orderFilterTrigger.setAttribute('aria-expanded',String(open));
+    if(open){
+      if(mobile&&!orderFilterSheet.open)orderFilterSheet.showModal();
+      renderPlayOrder();
+      if(focus)orderFilterQuery.focus({preventScroll:true});
+    }else if(focus)orderFilterTrigger.focus({preventScroll:true});
+  }
+  orderFilterTrigger.onclick=()=>setOrderFilterPanel(orderFilterPanel.hidden);
+  orderFilterElement('filter-done').onclick=()=>setOrderFilterPanel(false);
+  orderFilterSheet.addEventListener('cancel',event=>{event.preventDefault();setOrderFilterPanel(false);});
+  orderFilterSheet.addEventListener('click',event=>{
+    if(event.target!==orderFilterSheet)return;
+    const rect=orderFilterSheet.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)setOrderFilterPanel(false);
+  });
+  orderFilterPanel.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setOrderFilterPanel(false);}
+    else if(orderFilterSheet.open)event.stopPropagation();
+  });
+  orderFilterDesktop.addEventListener('change',()=>{
+    if(!orderFilterPanel.hidden)setOrderFilterPanel(true);
+  });
+  function resetPlayOrderFilterVisit(){
+    setOrderFilterPanel(false,false);
+    playOrderFilters=newPlayOrderFilters();
+    for(const group of orderFilterPanel.querySelectorAll('details[open]'))group.open=false;
+    editOrderViewName(null);
+  }
+  function clearPlayOrderFilters(){
+    playOrderFilters=newPlayOrderFilters();
+    renderPlayOrder();
+    if(orderFilterPanel.hidden)orderFilterTrigger.focus({preventScroll:true});
+    else orderFilterQuery.focus({preventScroll:true});
+  }
+  orderFilterElement('clear-filters').onclick=clearPlayOrderFilters;
+  orderFilterElement('panel-clear').onclick=clearPlayOrderFilters;
+  orderFilterElement('prev-match').onclick=()=>focusPlayOrderMatch(-1);
+  orderFilterElement('next-match').onclick=()=>focusPlayOrderMatch(1);
+  orderFilterQuery.oninput=()=>{playOrderFilters.query=orderFilterQuery.value;renderPlayOrder();};
+  orderFilterPanel.addEventListener('change',event=>{
+    const input=event.target;
+    if(input.name==='play-order-filter-mode')playOrderFilters.mode=input.value;
+    else if(input.dataset.group){
+      const selected=playOrderFilters[input.dataset.group];
+      playOrderFilters[input.dataset.group]=input.checked?[...selected,input.value]:selected.filter(value=>value!==input.value);
+    }else return;
+    renderPlayOrder();
+  });
+  orderFilterChips.onclick=event=>{
+    const button=event.target.closest('button');
+    if(!button)return;
+    const index=Array.from(orderFilterChips.children).indexOf(button),key=button.dataset.group;
+    if(key==='query')playOrderFilters.query='';
+    else playOrderFilters[key]=playOrderFilters[key].filter(value=>value!==button.value);
+    renderPlayOrder();
+    (orderFilterChips.children[index]||orderFilterChips.lastElementChild||orderFilterTrigger).focus();
+  };
+  function renderPlayOrderFilters(nodes,result){
+    const bar=orderFilterElement('filter-bar');
+    bar.hidden=!result.active;
+    orderFilterElement('panel-clear').hidden=!result.active;
+    orderFilterElement('prev-match').disabled=orderFilterElement('next-match').disabled=!result.matches.size;
+    const count=result.matches.size, connected=result.visible.size-count;
+    const message=result.active?count+(count===1?' match':' matches')+(connected?' · '+connected+' connected '+(connected===1?'game':'games'):''):nodes.length+(nodes.length===1?' game':' games');
+    for(const id of ['filter-count','filter-panel-count']){
+      const label=orderFilterElement(id);
+      if(label.textContent!==message)label.textContent=message;
+    }
+    if(orderFilterQuery.value!==playOrderFilters.query)orderFilterQuery.value=playOrderFilters.query;
+    for(const radio of orderFilterPanel.querySelectorAll('[name="play-order-filter-mode"]'))radio.checked=radio.value===playOrderFilters.mode;
+    const criteria=[];
+    if(playOrderFilters.query.trim())criteria.push({key:'query',value:'',label:'“'+playOrderFilters.query.trim()+'”'});
+    for(const details of orderFilterGroups.children){
+      const key=details.dataset.group,selected=playOrderFilters[key];
+      if(orderFilterPanel.hidden&&!selected.length)continue;
+      const options=playOrderFilterGroupOptions(key,nodes).slice(),optionsByValue=new Map(options.map(option=>[option.value,option.label]));
+      for(const value of selected){
+        const label=optionsByValue.get(value)??value.replace(/^value:/,'');
+        if(!optionsByValue.has(value))options.push({value,label});
+        criteria.push({key,value,label});
+      }
+      if(orderFilterPanel.hidden)continue;
+      const summary=details.querySelector('summary span');
+      summary.textContent=selected.length?' · '+selected.length:'';
+      const list=details.lastElementChild,signature=JSON.stringify(options);
+      if(list.dataset.options!==signature){
+        list.innerHTML=options.map(option=>'<label class="order-filter-option"><input type="checkbox" data-group="'+key+'" value="'+milestoneAttr(option.value)+'">'+escHtml(option.label)+'</label>').join('');
+        list.dataset.options=signature;
+      }
+      for(const input of list.querySelectorAll('input'))input.checked=selected.includes(input.value);
+    }
+    const chipSignature=JSON.stringify(criteria);
+    if(orderFilterChips.dataset.criteria!==chipSignature){
+      orderFilterChips.innerHTML=criteria.map(({key,value,label})=>'<button type="button" class="btn-ghost" data-group="'+key+'" value="'+milestoneAttr(value)+'" aria-label="'+milestoneAttr('Remove '+label+' filter')+'">'+escHtml(label)+' <span aria-hidden="true">×</span></button>').join('');
+      orderFilterChips.dataset.criteria=chipSignature;
+    }
+    orderFilterTrigger.textContent='Find & filter'+(criteria.length?' ('+criteria.length+')':'');
+    orderFilterElement('view-save').disabled=renamingOrderView===null&&!result.active;
+  }
+  function readOrderViews(){
+    const parsed=JSON.parse(localStorage.getItem(orderViewsKey)||'[]');
+    if(!Array.isArray(parsed))throw Error('Saved views could not be read.');
+    return parsed.filter(view=>typeof view?.name==='string'&&view.name.trim()&&view.filters&&typeof view.filters==='object');
+  }
+  function applyOrderViewFilters(raw){
+    const filters=newPlayOrderFilters();
+    filters.query=typeof raw.query==='string'?raw.query:'';
+    filters.mode=raw.mode==='matches'?'matches':'timeline';
+    for(const {key} of playOrderFilterGroups){
+      if(Array.isArray(raw[key]))filters[key]=[...new Set(raw[key].filter(value=>typeof value==='string'))];
+    }
+    return filters;
+  }
+  function orderViewFeedback(message){orderFilterElement('view-feedback').textContent=message;}
+  function renderOrderViews(){
+    const list=orderFilterElement('view-list');
+    try{
+      list.innerHTML=readOrderViews().map(({name})=>'<div class="order-saved-row" data-view="'+milestoneAttr(name)+'"><button type="button" class="btn-ghost" data-view-action="apply" aria-label="'+milestoneAttr('Apply '+name)+'">'+escHtml(name)+'</button><button type="button" class="btn-ghost" data-view-action="rename" aria-label="'+milestoneAttr('Rename '+name)+'">Rename</button><button type="button" class="btn-ghost" data-view-action="delete" aria-label="'+milestoneAttr('Delete '+name)+'">Delete</button></div>').join('');
+    }catch{list.replaceChildren();orderViewFeedback('Saved views could not be read on this device.');}
+  }
+  function editOrderViewName(name){
+    renamingOrderView=name;
+    orderFilterElement('view-name').value=name??'';
+    orderFilterElement('view-save').textContent=name===null?'Save view':'Save name';
+    orderFilterElement('view-save').disabled=name===null&&orderFilterElement('filter-bar').hidden;
+    orderFilterElement('view-cancel').hidden=name===null;
+    orderViewFeedback('');
+  }
+  orderFilterElement('saved').addEventListener('toggle',event=>{if(event.target.open)renderOrderViews();});
+  orderFilterElement('view-cancel').onclick=()=>{editOrderViewName(null);orderFilterElement('view-name').focus();};
+  orderFilterElement('view-form').onsubmit=event=>{
+    event.preventDefault();
+    const input=orderFilterElement('view-name'),name=input.value.trim();
+    if(!name){orderViewFeedback('Enter a name for this view.');input.focus();return;}
+    try{
+      const views=readOrderViews();
+      if(views.some(view=>view.name!==renamingOrderView&&view.name.toLowerCase()===name.toLowerCase())){
+        orderViewFeedback('A view with this name already exists.');input.select();return;
+      }
+      if(renamingOrderView!==null){
+        const view=views.find(view=>view.name===renamingOrderView);
+        if(!view){editOrderViewName(null);renderOrderViews();orderViewFeedback('This view was removed.');return;}
+        view.name=name;
+      }else views.push({name,filters:playOrderFilters});
+      localStorage.setItem(orderViewsKey,JSON.stringify(views));
+      editOrderViewName(null);renderOrderViews();orderViewFeedback('Saved on this device.');
+    }catch{orderViewFeedback('This view could not be saved on this device.');}
+  };
+  orderFilterElement('view-list').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-view-action]');
+    if(!button)return;
+    const name=button.closest('[data-view]').dataset.view;
+    try{
+      const views=readOrderViews(),view=views.find(item=>item.name===name);
+      if(!view){renderOrderViews();orderViewFeedback('This view was removed.');return;}
+      if(button.dataset.viewAction==='rename'){
+        editOrderViewName(name);orderFilterElement('view-name').focus();orderFilterElement('view-name').select();return;
+      }
+      if(button.dataset.viewAction==='apply'){
+        playOrderFilters=applyOrderViewFilters(view.filters);
+        editOrderViewName(null);renderPlayOrder();orderViewFeedback('Applied '+name+'.');return;
+      }
+      localStorage.setItem(orderViewsKey,JSON.stringify(views.filter(item=>item!==view)));
+      if(renamingOrderView===name)editOrderViewName(null);
+      renderOrderViews();orderFilterElement('view-name').focus();orderViewFeedback('View deleted.');
+    }catch{orderViewFeedback('Saved views could not be updated on this device.');}
+  });
   function openPlayOrderAdd(){
     const original=JSON.stringify(playOrderNodes()),added=new Set(playOrderNodes().map(playOrderKey));
     const choices=[
@@ -12227,14 +12666,19 @@ var EXTRA_ACCENT_PRESETS = {
     const remaining=playOrderNodes().filter(node=>!ids.has(node.id));
     savePlayOrder(remaining.map(node=>({...node,after:node.after.filter(previous=>!ids.has(previous))})));
   }
+  function completedPlayOrderMatches(nodes,result){
+    return new Set(nodes.filter(node=>result.matches.has(node.id)&&playOrderStatus(node)==='completed').map(node=>node.id));
+  }
   document.getElementById('play-order-remove-completed').onclick=()=>{
-    const nodes=playOrderNodes(),ids=new Set(nodes.filter(node=>playOrderStatus(node)==='completed').map(node=>node.id));
+    const nodes=playOrderNodes(),result=playOrderFilterResult(nodes,playOrderFilters),ids=completedPlayOrderMatches(nodes,result);
     if(!ids.size)return;
     const original=JSON.stringify(nodes);
-    const label=ids.size===1?'1 completed game':ids.size+' completed games';
-    d2Edit('Remove completed games?','<p>Remove '+label+' and their connections from the map? The games stay in your library.</p>',()=>{
-      if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen this action.');
-      if(nodes.some(node=>ids.has(node.id)&&playOrderStatus(node)!=='completed'))throw Error('A game status changed. Reopen this action.');
+    const label=ids.size+(result.active?' matching completed game':' completed game')+(ids.size===1?'':'s');
+    d2Edit(result.active?'Remove matching completed games?':'Remove completed games?','<p>Remove '+label+' from the map, including all links to '+(ids.size===1?'this game':'these games')+'? The games stay in your library.</p>',()=>{
+      const latest=playOrderNodes();
+      if(original!==JSON.stringify(latest))throw Error('Your map changed. Reopen this action.');
+      const eligible=completedPlayOrderMatches(latest,playOrderFilterResult(latest,playOrderFilters));
+      if(ids.size!==eligible.size||[...ids].some(id=>!eligible.has(id)))throw Error('The matching completed games changed. Reopen this action.');
       removePlayOrderNodes(ids);
     },'Remove completed',null,{destructive:true,onClose:()=>{
       if(document.getElementById('play-order-remove-completed').disabled)document.getElementById('play-order-add').focus();
@@ -12242,6 +12686,7 @@ var EXTRA_ACCENT_PRESETS = {
   };
   document.getElementById('play-order-add').onclick=openPlayOrderAdd;
   document.getElementById('tab-playorder').addEventListener('click',event=>{
+    if(event.target.closest('[data-order-clear]')){clearPlayOrderFilters();document.getElementById('play-order-find').focus();return;}
     const edit=event.target.closest('[data-order-edit]');if(edit){editPlayOrderNode(edit.dataset.orderEdit);return;}
     const remove=event.target.closest('[data-order-remove]');if(remove){
       const id=remove.dataset.orderRemove,node=playOrderNodes().find(item=>item.id===id);if(!node)return;
@@ -13618,6 +14063,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         renderTodayMilestones();
         renderTodayUpcoming();
         if(ensureRotationWeek()){renderTodayTab();renderGamesTab();}
+        renderPlayOrder();
         renderWeeklyRotation();
         renderAchievementsTab();
         renderGoal();
@@ -15112,7 +15558,11 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     showWhenReady();
   }
 
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ensureRotationWeek()){renderTodayTab();renderGamesTab();}});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible')return;
+    if(ensureRotationWeek()){renderTodayTab();renderGamesTab();}
+    renderPlayOrder();
+  });
 
   // Progression, weekly planning, and Dropbox review tools.
   const playthroughUI={gameId:null,runId:null,selection:new Map()};
@@ -16015,7 +16465,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '3.5.12';
+    const APP_VERSION = '4.0.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
