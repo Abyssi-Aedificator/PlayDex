@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Use game titles for Completion Timeline entries in Profile.
+
 Version 4.2.1
 -------------------
 - Show finished playthroughs with dates and game artwork in the Profile Completion timeline.
