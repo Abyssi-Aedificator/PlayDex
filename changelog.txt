@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 4.2.3
+-------------------
+- Add a Partial estimates HLTB status and Games filter.
+
 Version 4.2.2
 -------------------
 - Plot individual playthrough finish dates in the Profile Completion Timeline, with markers that open each finished playthrough.

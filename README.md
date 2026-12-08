@@ -35,6 +35,8 @@ Use **Settings → Data → Batch update genres** to assign one genre to several
 
 ### HLTB and playthroughs
 
+Use **Partial estimates** in the game’s HLTB editor when the available estimates are incomplete. Games with just one estimate also appear under **Partial estimates** in Games filters.
+
 Store **Main Story** and **Main + Extra** reference hours in a game's HLTB section. This card has no progress calculation. Games can also be marked as not requiring HLTB or having no available estimate. HLTB progress belongs only to playthroughs: each run combines its assigned recorded time with its own previously played hours. Statistics and tracked-playtime milestones exclude previously played hours. New playthroughs can copy the game's reference estimates; existing runs remain independent.
 
 Create named playthroughs from the game's dashboard. Each run has independent HLTB and milestone progress, while lifetime totals continue to include all sessions. Assign older sessions to a run, compare runs, or finish and reopen them using the always-visible playthrough action buttons. Unassigned sessions remain part of lifetime history.

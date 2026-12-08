@@ -6058,7 +6058,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.2.2</span>
+    <span class="version-badge">4.2.3</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7201,7 +7201,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="beat-time-title">
     <h3 id="beat-time-title">HLTB</h3>
     <form id="beat-time-form">
-      <div class="field-group"><label for="beat-status">HLTB status</label><select id="beat-status"><option value="estimates">Use estimates</option><option value="not-needed">Not needed for this game</option><option value="unavailable">Not available</option></select></div>
+      <div class="field-group"><label for="beat-status">HLTB status</label><select id="beat-status"><option value="estimates">Use estimates</option><option value="partial">Partial estimates</option><option value="not-needed">Not needed for this game</option><option value="unavailable">Not available</option></select></div>
       <p class="backup-hint">Store reference estimates in hours. Progress is calculated only within playthroughs. Leave a field blank to clear it.</p>
       <div class="beat-time-fields">
         <div class="field-group"><label for="beat-main">Main Story (hours)</label><input id="beat-main" type="number" min="0.01" step="any" placeholder="Optional"></div>
@@ -7524,6 +7524,7 @@ var EXTRA_ACCENT_PRESETS = {
       }
       if (g.beatNotNeeded === true) o.beatNotNeeded = true;
       else if (g.beatUnavailable === true) o.beatUnavailable = true;
+      else if (g.beatPartial === true) o.beatPartial = true;
       if (typeof g.image === 'string' && /^(data:image\/(jpeg|png|webp);base64,|https?:\/\/)/i.test(g.image)) {
         o.image = g.image;
       }
@@ -7648,7 +7649,7 @@ var EXTRA_ACCENT_PRESETS = {
     pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
     cover: ['Cover', { yes:'Has cover', no:'No cover' }],
     genre: ['Genre', {}],
-    hltb: ['HLTB', { set:'Estimates set', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
+    hltb: ['HLTB', { set:'Estimates set', partial:'Partial estimates', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
     milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
     rotation: ['Weekly rotation', { yes:'In rotation', no:'Not in rotation' }],
@@ -12972,7 +12973,7 @@ var EXTRA_ACCENT_PRESETS = {
         genre: genre ? 'value:'+genre.toLowerCase() : 'missing',
         pinned: g.pinned ? 'yes' : 'no',
         cover: g.image ? 'yes' : 'no',
-        hltb: g.beatNotNeeded ? 'exempt' : g.beatUnavailable ? 'unavailable' : g.mainStoryHours || g.mainExtraHours ? 'set' : 'missing',
+        hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
         rotation: rotationIds.has(g.id) ? 'yes' : 'no',
         played: playedIds.has(g.id) ? 'yes' : 'no'
@@ -15229,6 +15230,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     return game.playthroughs?.length?'':' <span class="game-platform-badge">No playthrough</span>';
   }
   function missingBeatTimeBadge(game) {
+    if (gameHltbStatus(game)==='partial') return ' <span class="game-platform-badge">Partial estimates</span>';
     if (game.beatUnavailable) return ' <span class="game-platform-badge">HLTB not available</span>';
     return !game.beatNotNeeded && !game.mainStoryHours && !game.mainExtraHours
       ? ' <span class="game-platform-badge">HLTB not set</span>' : '';
@@ -15239,9 +15241,22 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     ['mainExtraHours', document.getElementById('beat-extra')]
   ];
   const beatStatus = document.getElementById('beat-status');
-  function updateBeatTimeFields() {
-    beatTimeFields.forEach(([, field]) => { field.disabled = beatStatus.value !== 'estimates'; });
+  function gameHltbStatus(game) {
+    if (game.beatNotNeeded) return 'exempt';
+    if (game.beatUnavailable) return 'unavailable';
+    if (!game.mainStoryHours && !game.mainExtraHours) return 'missing';
+    if (game.beatPartial || !game.mainStoryHours || !game.mainExtraHours) return 'partial';
+    return 'set';
   }
+  function updateBeatTimeFields() {
+    beatTimeFields.forEach(([, field]) => {
+      field.disabled = !['estimates','partial'].includes(beatStatus.value);
+      field.setCustomValidity('');
+    });
+  }
+  for (const [, field] of beatTimeFields) field.addEventListener('input',()=>{
+    beatTimeFields[0][1].setCustomValidity('');
+  });
   beatStatus.addEventListener('change', updateBeatTimeFields);
   function closeBeatTimeEditor() {
     beatTimeModal.classList.remove('open');
@@ -15258,11 +15273,18 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     checkStorageFresh();
     const game = contentData(beatTimeModal.dataset.gameId);
     if (!game) return;
+    if (beatStatus.value === 'partial' && !beatTimeFields.some(([, field])=>field.value)) {
+      beatTimeFields[0][1].setCustomValidity('Enter at least one estimate.');
+      beatTimeFields[0][1].reportValidity();
+      return;
+    }
     delete game.beatNotNeeded;
     delete game.beatUnavailable;
+    delete game.beatPartial;
     if (beatStatus.value === 'not-needed') game.beatNotNeeded = true;
     else if (beatStatus.value === 'unavailable') game.beatUnavailable = true;
     else {
+      if (beatStatus.value === 'partial') game.beatPartial = true;
       for (const [key, field] of beatTimeFields) {
         if (field.value) game[key] = field.valueAsNumber;
         else delete game[key];
@@ -15399,10 +15421,11 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       if (!game) return;
       beatTimeModal.dataset.gameId = game.id;
       for (const [key, field] of beatTimeFields) field.value = game[key] ?? '';
-      beatStatus.value = game.beatNotNeeded ? 'not-needed' : game.beatUnavailable ? 'unavailable' : 'estimates';
+      const status=gameHltbStatus(game);
+      beatStatus.value = status==='exempt'?'not-needed':status==='unavailable'||status==='partial'?status:'estimates';
       updateBeatTimeFields();
       beatTimeModal.classList.add('open');
-      if (beatStatus.value === 'estimates') beatTimeFields[0][1].focus();
+      if (!beatTimeFields[0][1].disabled) beatTimeFields[0][1].focus();
       return;
     }
     const control=event.target.closest('[data-milestone-action]');if(!control)return;
@@ -16680,7 +16703,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.2.2';
+    const APP_VERSION = '4.2.3';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
