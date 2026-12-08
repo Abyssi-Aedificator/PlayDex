@@ -6046,7 +6046,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.2.0</span>
+    <span class="version-badge">4.2.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -11578,28 +11578,35 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   var profileCompletionLimit=5;
-  function completedMilestoneTimeline() {
-    return statsMilestoneData().filter(row=>milestoneValidDate(row.item.completedAt)).sort((a,b)=>b.item.completedAt.localeCompare(a.item.completedAt)||compareAlphabeticalTitles(a.scope,b.scope)||compareAlphabeticalTitles(a.item.name,b.item.name));
+  function completedPlaythroughTimeline(library) {
+    return library.flatMap(game=>(game.playthroughs||[])
+      .filter(run=>run.finishedAt&&Number.isFinite(Date.parse(run.finishedAt)))
+      .map(run=>({game,run})))
+      .sort((a,b)=>Date.parse(b.run.finishedAt)-Date.parse(a.run.finishedAt)||
+        compareAlphabeticalTitles(a.game.name,b.game.name)||compareAlphabeticalTitles(a.run.name,b.run.name));
   }
   function renderCompletionTimeline() {
-    const rows=completedMilestoneTimeline(),host=document.getElementById('profile-completion-timeline');
-    if(!rows.length){host.innerHTML='<p class="backup-hint">No completed personal milestones yet. Completed objectives from active games will appear here.</p>';return;}
+    const rows=completedPlaythroughTimeline(games),host=document.getElementById('profile-completion-timeline');
+    if(!rows.length){host.innerHTML='<p class="backup-hint">No finished playthroughs yet.</p>';return;}
     const visible=rows.slice(0,profileCompletionLimit);
-    host.innerHTML='<p class="backup-hint">Newest first / '+visible.length+' of '+rows.length+' completed objectives. Archived content is excluded.</p><ol class="completion-timeline">'+visible.map(row=>{
-      const entry=contentEntry(row.key),parent=games.find(game=>game.id===row.parentId),cover={...entry,image:entry?.image||parent?.image};
-      return '<li>'+gameCoverHtml(cover)+'<div class="completion-timeline-info"><a class="stats-objective-link" href="#milestones" data-stats-objective="'+milestoneAttr(row.key)+'" data-parent="'+milestoneAttr(row.parentId)+'" data-completed-milestone="'+milestoneAttr(row.item.id)+'"'+(row.runId?' data-run="'+milestoneAttr(row.runId)+'"':'')+'>'+escHtml(row.item.name)+'</a><small>'+escHtml(row.scope)+'</small><time datetime="'+row.item.completedAt+'">Completed '+escHtml(fmtDateShort(row.item.completedAt+'T12:00:00'))+'</time></div></li>';
-    }).join('')+'</ol>'+(rows.length>visible.length?'<button class="btn-ghost completion-timeline-more" type="button" data-completion-more>Show '+Math.min(5,rows.length-visible.length)+' more</button>':'');
+    host.innerHTML='<p class="backup-hint">'+visible.length+' of '+rows.length+' finished playthroughs, newest first.</p><ol class="completion-timeline">'+visible.map(({game,run})=>
+      '<li>'+gameCoverHtml(game)+'<div class="completion-timeline-info"><button type="button" class="stats-objective-link" data-completed-run="'+milestoneAttr(run.id)+'" data-game="'+milestoneAttr(game.id)+'">'+escHtml(run.name)+'</button>'+
+      '<small>'+escHtml(game.name)+'</small><time datetime="'+milestoneAttr(run.finishedAt)+'">Finished '+escHtml(fmtDateShort(run.finishedAt))+'</time></div></li>'
+    ).join('')+'</ol>'+(rows.length>visible.length?'<button class="btn-ghost completion-timeline-more" type="button" data-completion-more>Show '+Math.min(5,rows.length-visible.length)+' more</button>':'');
   }
   document.getElementById('profile-completion-timeline').addEventListener('click',event=>{
-    if(event.target.closest('[data-completion-more]')){const previousCount=document.querySelectorAll('#profile-completion-timeline li').length;profileCompletionLimit+=5;renderCompletionTimeline();document.querySelectorAll('#profile-completion-timeline [data-completed-milestone]')[previousCount]?.focus();return;}
-    const link=event.target.closest('[data-completed-milestone]');if(!link)return;
-    if(!link.dataset.run)milestoneViews.set(link.dataset.statsObjective,'completed');
-    openDatedMilestoneDashboard(event);
-    requestAnimationFrame(()=>{
-      const controls=[...document.querySelectorAll(link.dataset.run?'#dashboard-playthroughs [data-item]':'#dashboard-body [data-milestone-id]')],control=controls.find(control=>(control.dataset.item||control.dataset.milestoneId)===link.dataset.completedMilestone);
-      if(!control)return;let details=control.closest('details');while(details){details.open=true;details=details.parentElement?.closest('details');}
-      control.closest('.milestone-objective,.d2-objective')?.scrollIntoView({block:'nearest'});
-    });
+    const host=event.currentTarget;
+    if(event.target.closest('[data-completion-more]')){
+      const previousCount=host.querySelectorAll('li').length;
+      profileCompletionLimit+=5;
+      renderCompletionTimeline();
+      host.querySelectorAll('[data-completed-run]')[previousCount]?.focus();
+      return;
+    }
+    const button=event.target.closest('[data-completed-run]');
+    if(!button)return;
+    playthroughUI.selection.set(button.dataset.game,button.dataset.completedRun);
+    openDashboard(button.dataset.game);
   });
 
   function renderGeneralMilestones(){
@@ -16618,7 +16625,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.2.0';
+    const APP_VERSION = '4.2.1';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

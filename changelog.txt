@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 4.2.1
+-------------------
+- Show finished playthroughs with dates and game artwork in the Profile Completion timeline.
+
 Version 4.2.0
 -------------------
 - Suggest existing genres in Edit Game while allowing new ones.
