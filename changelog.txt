@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 4.2.2
 -------------------
+- Plot individual playthrough finish dates in the Profile Completion Timeline, with markers that open each finished playthrough.
 - Use game titles for Completion Timeline entries in Profile.
 
 Version 4.2.1

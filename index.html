@@ -2736,6 +2736,17 @@ opacity: 0.18;
   .completion-timeline-info button.stats-objective-link { padding:0; border:0; background:none; font-family:inherit; text-align:start; }
   .completion-timeline-info small { display:block; color:var(--text2); font-size:12px; line-height:1.6; margin-top:4px; }
   .completion-timeline-info time { display:block; color:var(--text2); font-size:12px; margin-top:4px; }
+  .completion-graph-scroll { overflow-x:auto; padding:6px 2px; }
+  .completion-graph-axis { display:flex; align-items:flex-end; min-width:max-content; padding:6px 12px 0; border-bottom:1px solid var(--border); }
+  .completion-graph-axis.is-single { justify-content:center; }
+  .completion-graph-day { display:grid; justify-items:center; flex:0 0 36px; }
+  .completion-graph-gap { min-width:8px; }
+  .completion-graph-marker { display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:50%; color:var(--accent); background:none; cursor:pointer; }
+  .completion-graph-marker::before { content:''; width:12px; height:12px; border-radius:50%; background:currentColor; }
+  .completion-graph-marker:hover, .completion-graph-marker:focus-visible { background:var(--accent-dim); }
+  .completion-graph-dates { display:flex; justify-content:space-between; gap:12px; padding:6px 12px 0; font-size:.75rem; color:var(--text2); }
+  .completion-graph-dates.is-single { justify-content:center; }
+  .completion-graph-readout { min-height:1.5em; margin-bottom:4px; }
   #general-milestones .completion-timeline > li { flex-wrap:wrap; }
   #general-milestones .completion-timeline-info { flex-basis:220px; }
   #general-milestones .milestone-toolbar { flex-wrap:wrap; }
@@ -6047,7 +6058,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.2.1</span>
+    <span class="version-badge">4.2.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -11579,6 +11590,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   var profileCompletionLimit=5;
+  var profileCompletionDateLimit=10;
   function completedPlaythroughTimeline(library) {
     return library.flatMap(game=>(game.playthroughs||[])
       .filter(run=>run.finishedAt&&Number.isFinite(Date.parse(run.finishedAt)))
@@ -11586,22 +11598,58 @@ var EXTRA_ACCENT_PRESETS = {
       .sort((a,b)=>Date.parse(b.run.finishedAt)-Date.parse(a.run.finishedAt)||
         compareAlphabeticalTitles(a.game.name,b.game.name)||compareAlphabeticalTitles(a.run.name,b.run.name));
   }
+  function completionGraphDates(rows) {
+    const dates=new Map();
+    for(const row of rows){
+      const date=dateKey(row.run.finishedAt);
+      if(!dates.has(date))dates.set(date,[]);
+      dates.get(date).push(row);
+    }
+    return [...dates].sort(([a],[b])=>b.localeCompare(a));
+  }
+  function completionGraphHtml(rows) {
+    const dates=completionGraphDates(rows);
+    const visible=dates.slice(0,profileCompletionDateLimit).reverse();
+    const single=visible.length===1?' is-single':'';
+    const axis=visible.map(([date,runs],index)=>{
+      const gap=index?'<span class="completion-graph-gap" aria-hidden="true" style="flex-grow:'+upcomingDays(date,visible[index-1][0])+'"></span>':'';
+      const markers=runs.map(({game,run})=>{
+        const label=milestoneAttr(game.name+' · Finished '+fmtDateShort(run.finishedAt));
+        return '<button type="button" class="completion-graph-marker" aria-label="'+label+'" title="'+label+'" data-completed-run="'+milestoneAttr(run.id)+'" data-game="'+milestoneAttr(game.id)+'"></button>';
+      }).join('');
+      return gap+'<div class="completion-graph-day" data-completion-date="'+milestoneAttr(date)+'">'+markers+'</div>';
+    }).join('');
+    const endpoints=visible.length===1?visible:[visible[0],visible.at(-1)];
+    return '<div role="group" aria-label="Playthrough finish dates"><p class="backup-hint completion-graph-readout" role="status">Playthrough finish dates</p>'+
+      '<div class="completion-graph-scroll"><div style="min-width:'+visible.length*52+'px"><div class="completion-graph-axis'+single+'">'+axis+'</div>'+
+      '<div class="completion-graph-dates'+single+'">'+endpoints.map(([date])=>'<time datetime="'+milestoneAttr(date)+'">'+escHtml(fmtDateShort(date+'T12:00:00'))+'</time>').join('')+'</div></div></div>'+
+      (dates.length>visible.length?'<button type="button" class="btn-ghost completion-timeline-more" data-completion-earlier>Show earlier dates</button>':'')+'</div>';
+  }
   function renderCompletionTimeline() {
     const rows=completedPlaythroughTimeline(games),host=document.getElementById('profile-completion-timeline');
     if(!rows.length){host.innerHTML='<p class="backup-hint">No finished playthroughs yet.</p>';return;}
     const visible=rows.slice(0,profileCompletionLimit);
-    host.innerHTML='<p class="backup-hint">'+visible.length+' of '+rows.length+' finished playthroughs, newest first.</p><ol class="completion-timeline">'+visible.map(({game,run})=>
+    host.innerHTML=completionGraphHtml(rows)+'<p class="backup-hint">'+visible.length+' of '+rows.length+' finished playthroughs, newest first.</p><ol class="completion-timeline">'+visible.map(({game,run})=>
       '<li>'+gameCoverHtml(game)+'<div class="completion-timeline-info"><button type="button" class="stats-objective-link" data-completed-run="'+milestoneAttr(run.id)+'" data-game="'+milestoneAttr(game.id)+'">'+escHtml(game.name)+'</button>'+
       '<time datetime="'+milestoneAttr(run.finishedAt)+'">Finished '+escHtml(fmtDateShort(run.finishedAt))+'</time></div></li>'
     ).join('')+'</ol>'+(rows.length>visible.length?'<button class="btn-ghost completion-timeline-more" type="button" data-completion-more>Show '+Math.min(5,rows.length-visible.length)+' more</button>':'');
   }
   document.getElementById('profile-completion-timeline').addEventListener('click',event=>{
     const host=event.currentTarget;
+    if(event.target.closest('[data-completion-earlier]')){
+      const boundary=host.querySelector('[data-completion-date]').dataset.completionDate;
+      profileCompletionDateLimit+=10;
+      renderCompletionTimeline();
+      const days=[...host.querySelectorAll('[data-completion-date]')];
+      const firstAdded=days[days.findIndex(day=>day.dataset.completionDate===boundary)-1];
+      firstAdded?.querySelector('button').focus();
+      return;
+    }
     if(event.target.closest('[data-completion-more]')){
       const previousCount=host.querySelectorAll('li').length;
       profileCompletionLimit+=5;
       renderCompletionTimeline();
-      host.querySelectorAll('[data-completed-run]')[previousCount]?.focus();
+      host.querySelectorAll('li [data-completed-run]')[previousCount]?.focus();
       return;
     }
     const button=event.target.closest('[data-completed-run]');
@@ -11609,6 +11657,12 @@ var EXTRA_ACCENT_PRESETS = {
     playthroughUI.selection.set(button.dataset.game,button.dataset.completedRun);
     openDashboard(button.dataset.game);
   });
+  for(const type of ['focusin','pointerover']){
+    document.getElementById('profile-completion-timeline').addEventListener(type,event=>{
+      const marker=event.target.closest('.completion-graph-marker');
+      if(marker)event.currentTarget.querySelector('.completion-graph-readout').textContent=marker.getAttribute('aria-label');
+    });
+  }
 
   function renderGeneralMilestones(){
     const items=(settings.generalMilestones||[]).slice().sort(milestoneTargetOrder),host=document.getElementById('general-milestones');
@@ -16626,7 +16680,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.2.1';
+    const APP_VERSION = '4.2.2';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
