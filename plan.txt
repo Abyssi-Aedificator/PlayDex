@@ -1,0 +1,30 @@
+PlayDex feature ideas
+====================
+
+1. Plan backward from a milestone date (build first)
+   In Weekly rotation, show the weekly hours needed to finish a dated milestone
+   by its target date. For example, 24 hours left with four weeks to go requires
+   6 hours per week. A "Use this target" action updates the draft and shows how
+   much capacity remains for other games.
+
+2. Compare finished playthroughs with HLTB
+   Let players mark a finished run as Main Story or Main + Extra. In the Profile
+   completion timeline, compare the run's actual time with the matching HLTB
+   estimate. Across comparable runs, show trends by genre and the sample size,
+   such as "Your last 5 RPG playthroughs took about 20% longer than HLTB."
+
+3. Plan this week from Play order
+   When a game's predecessors are complete, offer "Plan this week" on its map
+   card. Open the weekly draft with the game and its default playthrough
+   selected. For a backlog game, offer to move it to Playing when the player
+   saves the plan.
+
+4. Show releases and milestone deadlines on one calendar
+   Give upcoming releases and personal milestone targets distinct markers in a
+   month view. Selecting a date shows the games, deadlines and any weekly hours
+   already allocated to those games, so players can spot crowded weeks.
+
+5. Find games that fit the time available
+   In Games, let players enter a time budget and choose Main Story or
+   Main + Extra. Show open playthroughs whose remaining estimate fits, with
+   the run name and remaining time beside each result.
