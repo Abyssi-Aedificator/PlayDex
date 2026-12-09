@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 4.3.0
+-------------------
+- Weekly rotation shows the whole hours per week needed for a dated milestone and can apply that target to the draft.
+
 Version 4.2.3
 -------------------
 - Add a Partial estimates HLTB status and Games filter.

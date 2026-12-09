@@ -35,6 +35,8 @@ Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. 
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.
 
+For a dated milestone with a remaining-time estimate, **Needed by target** rounds the required weekly pace up to whole hours. For example, 24 hours remaining with 28 days to go requires 6h/week. **Use this target** replaces that game’s draft allocation and updates the remaining budget.
+
 The weekly capacity is seven times the daily goal, which can use the rounded daily average from the previous calendar week. Game targets and optional weekday targets each have their own allocation against that capacity. A zero-hour weekday is a rest day. The remaining game budget is displayed in whole hours rounded down, while validation uses exact values.
 
 Unfinished dated milestones on the game or an open playthrough give the game high priority automatically. Today shows planned-day entries on their scheduled day. Eligible recorded sessions still count toward weekly targets regardless of the planned day. A game that reaches its target leaves Today’s rotation list and returns to **Start a Game** with **Weekly target reached**. The planner keeps the reached entry visible. Where playthrough HLTB estimates are available, the rotation can project a completion date from the allocated weekly hours.

@@ -5652,6 +5652,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .planner-estimates { margin-top:14px; padding-top:12px; border-top:1px solid var(--border); overflow-wrap:anywhere; }
 .planner-estimates small { display:block; font-size:12px; line-height:1.7; color:var(--text2); }
 .planner-estimates .planner-estimate-hint { margin-top:4px; }
+.planner-deadline { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:4px 0 8px; }
 .planner-estimates[hidden] { display:none; }
 input[data-d2-target] { padding:11px 32px 11px 10px; }
 .planner-hour-control { position:relative; display:block; }
@@ -6058,7 +6059,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.2.3</span>
+    <span class="version-badge">4.3.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -9836,13 +9837,21 @@ var EXTRA_ACCENT_PRESETS = {
   function rotationTargetTimingHtml(text) {
     return rotationEstimateNumbers(text).replace(/\b(before target|after target)\b/g,phrase=>'<span class="rotation-timing-'+(phrase==='before target'?'before':'after')+'">'+phrase+'</span>');
   }
-  function rotationMilestoneEstimateHtml(item,compactHltb=false,showName=true){
-    return compactHltb&&item.hltbFallback&&item.targetTiming?'<small class="rotation-milestone-summary" tabindex="0">'+(showName?'<span class="rotation-milestone-name">'+escHtml(item.name)+'</span>: ':'')+(item.estimateLabel?'Based on '+escHtml(item.estimateLabel)+' HLTB, target: ':'Target: ')+'<strong>'+rotationEstimateNumbers(item.targetDate)+'</strong> / <strong>'+rotationTargetTimingHtml(item.targetTiming)+'</strong>.'+(item.blocked?' Prerequisites must also be completed.':'')+'</small>':'<small>'+(showName?'<span class="rotation-milestone-name">'+escHtml(item.name)+'</span>: ':'')+(item.projection?rotationEstimateNumbers(item.projection)+'<br>':'')+rotationTargetTimingHtml(item.text+' Target: '+item.targetDate)+'</small>';
+  function plannerDeadlineHtml(item,key){
+    if(!key||!Number.isFinite(item.remaining)||item.remaining<=0)return '';
+    const days=upcomingDays(item.targetDate);
+    if(days<=0)return '<small>'+ (days===0?'Due today.':'Target date has passed.')+' No future days remain for a weekly pace.</small>';
+    const hours=Math.ceil(Math.round(item.remaining*3600000)*7/(days*3600000));
+    const action=hours>168?'Exceeds the 168h weekly target limit.':d2Button('Use this target','planner-deadline','data-entry="'+d2Attr(key)+'" data-hours="'+hours+'" aria-label="Use '+hours+' hours per week for '+d2Attr(item.name)+'"');
+    return '<div class="planner-deadline"><small>Needed by target: <strong>'+hours+'h/week</strong></small>'+action+'</div>';
+  }
+  function rotationMilestoneEstimateHtml(item,compactHltb=false,showName=true,plannerKey=null){
+    return (compactHltb&&item.hltbFallback&&item.targetTiming?'<small class="rotation-milestone-summary" tabindex="0">'+(showName?'<span class="rotation-milestone-name">'+escHtml(item.name)+'</span>: ':'')+(item.estimateLabel?'Based on '+escHtml(item.estimateLabel)+' HLTB, target: ':'Target: ')+'<strong>'+rotationEstimateNumbers(item.targetDate)+'</strong> / <strong>'+rotationTargetTimingHtml(item.targetTiming)+'</strong>.'+(item.blocked?' Prerequisites must also be completed.':'')+'</small>':'<small>'+(showName?'<span class="rotation-milestone-name">'+escHtml(item.name)+'</span>: ':'')+(item.projection?rotationEstimateNumbers(item.projection)+'<br>':'')+rotationTargetTimingHtml(item.text+' Target: '+item.targetDate)+'</small>')+plannerDeadlineHtml(item,plannerKey);
   }
   function rotationMilestoneEstimatesHtml(key,targetMinutes,live=false,compactHltb=false,selection=settings.weeklyRotationPlaythroughs||{}) {
     return rotationMilestoneEstimates(key,targetMinutes,live,selection).map(item=>rotationMilestoneEstimateHtml(item,compactHltb)).join('');
   }
-  function rotationOpenRunMilestonesHtml(key,targetMinutes,live=false,selection=settings.weeklyRotationPlaythroughs||{}){
+  function rotationOpenRunMilestonesHtml(key,targetMinutes,live=false,selection=settings.weeklyRotationPlaythroughs||{},plannerKey=null){
     const game=contentEntry(key);if(!game||game.archived||(selection[key]&&(!rotationRun(key,selection)||rotationRun(key,selection).finishedAt)))return '';
     if(!selection[key]){
       const runs=(game.playthroughs||[]).filter(run=>!run.finishedAt);if(!runs.length)return '';
@@ -9850,7 +9859,7 @@ var EXTRA_ACCENT_PRESETS = {
         const scoped={...selection,[key]:run.id};
         return '<div class="rotation-run-objectives"><small class="rotation-run-heading">'+escHtml(run.name)+'</small>'+(rotationHltbHtml(key,scoped)||'<small>No HLTB estimate available.</small>')+rotationHltbCompletionEstimates(key,targetMinutes,scoped).map(item=>'<small>'+escHtml(item.label)+': '+rotationEstimateNumbers(item.text)+'</small>').join('')+'</div>';
       }).join('');
-      const milestones=runs.map(run=>rotationMilestoneEstimates(key,targetMinutes,live,{...selection,[key]:run.id},selection).map(item=>'<div class="rotation-run-objectives"><div class="rotation-milestone-heading"><small class="rotation-run-heading">'+escHtml(item.name)+'</small><small class="rotation-milestone-run">'+escHtml(run.name)+'</small></div>'+rotationMilestoneEstimateHtml(item,false,false)+'</div>').join('')).join('');
+      const milestones=runs.map(run=>rotationMilestoneEstimates(key,targetMinutes,live,{...selection,[key]:run.id},selection).map(item=>'<div class="rotation-run-objectives"><div class="rotation-milestone-heading"><small class="rotation-run-heading">'+escHtml(item.name)+'</small><small class="rotation-milestone-run">'+escHtml(run.name)+'</small></div>'+rotationMilestoneEstimateHtml(item,false,false,plannerKey)+'</div>').join('')).join('');
       return '<details class="rotation-run-breakdown"><summary>'+runs.length+' open playthrough'+(runs.length===1?'':'s')+'</summary>'+breakdown+'</details>'+milestones;
     }
     return (game.playthroughs||[]).filter(run=>!run.finishedAt).map(run=>{
@@ -9858,7 +9867,7 @@ var EXTRA_ACCENT_PRESETS = {
       const scoped={...selection,[key]:run.id},history=sessions.filter(session=>session.playthroughId===run.id&&session.gameId===key);
       const estimates=new Map(rotationMilestoneEstimates(key,targetMinutes,live,scoped,selection).map(item=>[item.id,item]));
       return '<div class="rotation-run-objectives">'+items.map(item=>{
-        if(estimates.has(item.id))return rotationMilestoneEstimateHtml(estimates.get(item.id),run.id===selection[key]);
+        if(estimates.has(item.id))return rotationMilestoneEstimateHtml(estimates.get(item.id),run.id===selection[key],true,plannerKey);
         const progress=milestoneProgress(item,key,history,live),blocked=milestoneBlocked(item,items);
         const text=item.completedAt?'Completed '+item.completedAt:progress.text+(milestoneValidDate(item.targetDate)?' / Target: '+item.targetDate:'')+(blocked.length?' / Blocked: '+blocked.join(', '):'');
         return '<small>'+escHtml(item.name)+': '+rotationEstimateNumbers(text)+'</small>';
@@ -15959,6 +15968,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       field.value=String(Math.max(0,Math.min(24,(Number.isFinite(current)?Math.floor(current):0)+step)));
       field.dispatchEvent(new Event('input',{bubbles:true}));return;
     }
+    if(action==='planner-deadline'){
+      const field=document.getElementById('planner-hours-'+button.dataset.entry);
+      if(!field)return;
+      field.value=button.dataset.hours;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      field.focus({preventScroll:true});
+      return;
+    }
     if(action==='planner-hour'){
       const field=document.getElementById('planner-hours-'+button.dataset.entry);if(!field)return;
       const current=Number(field.value),step=Number(button.dataset.step);
@@ -16156,9 +16173,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       const id=row.dataset.plannerRow,target=Number(draft.targets[id])||0,ms=progress.games[id]?.ms||0;
       row.querySelector('.planner-recorded').innerHTML=rotationEstimateNumbers(fmtDurationMinutes(ms)+' played this week'+(target>0?' / '+fmt(target)+' target':''))+(target>0&&ms>=target*60000?'<span class="planner-target-reached">Target reached</span>':'');
       const hltb=rotationHltbHtml(id,draft.playthroughs),validTarget=Number.isInteger(target/60)&&target>=60&&target<=10080;
-      const pending=draft.playthroughs[id]?[]:normalizeGameMilestones(rotationContentData(id,draft.playthroughs)?.milestones).filter(item=>!item.completedAt&&milestoneValidDate(item.targetDate));
-      const openRuns=validTarget?'':rotationOpenRunMilestonesHtml(id,target,false,draft.playthroughs);
-      const estimates=validTarget?rotationCompletionEstimatesHtml(id,target,false,draft.playthroughs):pending.map(item=>'<small>'+escHtml(item.name)+': '+rotationEstimateNumbers('Target: '+item.targetDate)+'</small>').join('')+openRuns;
+      const gameMilestones=rotationMilestoneEstimates(id,target,false,{}).map(item=>rotationMilestoneEstimateHtml(item,false,true,id)).join('');
+      const projections=validTarget?rotationHltbCompletionEstimates(id,target,draft.playthroughs).map(item=>'<small>'+escHtml(item.label)+': '+rotationEstimateNumbers(item.text)+'</small>').join(''):'';
+      const estimates=projections+gameMilestones+rotationOpenRunMilestonesHtml(id,target,false,draft.playthroughs,id);
       row.querySelector('[data-planner-hltb]').innerHTML=hltb;
       row.querySelector('[data-planner-milestone-estimates]').innerHTML=estimates;
       row.querySelector('.planner-estimates').hidden=!hltb&&!estimates;
@@ -16703,7 +16720,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.2.3';
+    const APP_VERSION = '4.3.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
