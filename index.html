@@ -1822,7 +1822,17 @@ opacity: 0.18;
   .order-filter-heading h3 { margin:0; font-size:1rem; }
   .order-filter-heading button, .order-filter-results button, .order-saved-row button { padding:6px 10px; }
   .order-filter-field { display:grid; gap:6px; margin:0 0 12px; font-size:.8rem; font-weight:600; }
-  .hltb-limit { width:100%; margin:4px 0; accent-color:var(--accent); }
+  .hltb-limits { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface2); }
+  .hltb-limit-row { display:grid; grid-template-columns:1fr auto; align-items:baseline; column-gap:4px; }
+  .hltb-limit-row label, .hltb-limit-row output { margin:0; font-size:12px; line-height:1.4; color:var(--text2); }
+  .hltb-limit-row output { font-variant-numeric:tabular-nums; }
+  input.hltb-limit { grid-column:1/-1; appearance:none; width:100%; height:22px; margin:0; padding:0; border:0; background:transparent; cursor:pointer; }
+  input.hltb-limit::-webkit-slider-runnable-track { height:4px; border-radius:4px; background:var(--border); }
+  input.hltb-limit::-moz-range-track { height:4px; border-radius:4px; background:var(--border); }
+  input.hltb-limit::-webkit-slider-thumb { appearance:none; width:12px; height:12px; margin-top:-4px; border-radius:50%; background:var(--accent); }
+  input.hltb-limit::-moz-range-thumb { width:12px; height:12px; border:0; border-radius:50%; background:var(--accent); }
+  input.hltb-limit:focus-visible { outline:2px solid var(--accent); outline-offset:1px; border-radius:4px; }
+  @media(forced-colors:active) { input.hltb-limit { appearance:auto; } }
   #play-order-filter-query { min-width:0; }
   #play-order-filter-groups details, #play-order-saved { padding:9px 0; border-top:1px solid var(--border); }
   #play-order-filter-panel summary { cursor:pointer; color:var(--text); font-size:.82rem; font-weight:600; padding:3px 0; }
@@ -7663,10 +7673,10 @@ var EXTRA_ACCENT_PRESETS = {
   const defaultHltbLimits = () => Object.fromEntries(Object.keys(hltbTracks).map(key=>[key,unlimitedHltb]));
   let gamesHltbLimits = defaultHltbLimits();
   function hltbLimitsHtml(prefix){
-    return Object.entries(hltbTracks).map(([key,[label]])=>{
+    return '<div class="hltb-limits">'+Object.entries(hltbTracks).map(([key,[label]])=>{
       const id=prefix+'-'+key;
-      return '<div class="field-group"><label for="'+id+'">'+label+' maximum</label><input id="'+id+'" class="hltb-limit" type="range" min="1" max="'+unlimitedHltb+'" value="'+unlimitedHltb+'" aria-valuetext="Any length"><output for="'+id+'">Any length</output></div>';
-    }).join('');
+      return '<div class="hltb-limit-row"><label for="'+id+'">'+label+' maximum</label><output for="'+id+'">Any length</output><input id="'+id+'" class="hltb-limit" type="range" min="1" max="'+unlimitedHltb+'" value="'+unlimitedHltb+'" aria-valuetext="Any length"></div>';
+    }).join('')+'</div>';
   }
   function matchesHltbLimits(game, limits) {
     return Object.entries(hltbTracks).every(([key,[,field]])=>limits[key]===unlimitedHltb ||
@@ -7676,7 +7686,7 @@ var EXTRA_ACCENT_PRESETS = {
     const label=limit===unlimitedHltb?'Any length':'Up to '+limit+'h';
     input.value=limit;
     input.setAttribute('aria-valuetext',label);
-    input.nextElementSibling.textContent=label;
+    input.previousElementSibling.textContent=label;
   }
   let pendingTargetMin = 0;
   let targetToastShown = false;
