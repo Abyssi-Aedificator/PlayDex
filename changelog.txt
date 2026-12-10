@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Filter Play order by the same HLTB statuses available in Games.
+
 Version 4.3.0
 -------------------
 - Weekly rotation shows the whole hours per week needed for a dated milestone and can apply that target to the draft.

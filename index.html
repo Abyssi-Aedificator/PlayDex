@@ -12141,6 +12141,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['rotation', 'Weekly rotation', [['in','In this week’s rotation'], ['out','Outside this week’s rotation']]],
     ['platform', 'Platform', []],
     ['genre', 'Genre', []],
+    ['hltb', gameAttributeFilters.hltb[0], Object.entries(gameAttributeFilters.hltb[1])],
     ['tags', 'Tags', []],
     ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
   ].map(([key,label,choices])=>({key,label,options:choices.map(([value,label])=>({value,label}))}));
@@ -12235,6 +12236,7 @@ var EXTRA_ACCENT_PRESETS = {
           const included=category==='playing' && rotation.has(node.gameId);
           return selected.includes(included?'in':'out');
         }
+        case 'hltb': return hasLibraryGame && selected.includes(gameHltbStatus(game));
         case 'genre': {
           if(!hasLibraryGame)return false;
           const genre=normalizeGameGenre(game.genre);
