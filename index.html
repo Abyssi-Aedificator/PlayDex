@@ -1003,7 +1003,7 @@ opacity: 0.18;
   }
 
   /* Input */
-  input[type="text"], input[type="number"], input[type="time"] {
+  :is(input[type="text"],input.rawg-key), input[type="number"], input[type="time"] {
     background: var(--surface2);
     border: 1px solid var(--border);
     color: var(--text);
@@ -4146,6 +4146,11 @@ opacity: 0.18;
   #tab-settings .settings-section .dbx-toggle + .dbx-toggle { border-top:1px solid var(--border); }
   #tab-settings .milestone-settings-options { gap:0; }
   #tab-settings .dbx-toggles { gap:0; }
+  .rawg-key-row { align-items:stretch; margin:0; }
+  .rawg-key-row input { min-width:0; }
+  .rawg-key-row button { flex-shrink:0; }
+  .rawg-key-link { color:var(--text2); font-size:.8rem; text-underline-offset:3px; }
+  .rawg-key-link:hover { color:var(--text); }
   #tab-settings .theme-select { padding:4px; border-radius:13px; background:var(--surface2); gap:4px; }
   #tab-settings .theme-opt { min-height:42px; border-radius:10px; }
   #tab-settings .target-row { gap:10px; align-items:flex-start; }
@@ -4536,7 +4541,7 @@ opacity: 0.18;
   :root[data-ui="material"] .tab-btn:hover::after { opacity: var(--md-state-hover); }
 
   /* --- Text fields: M3 outlined fields with a floating label ---------------- */
-  :root[data-ui="material"] input[type="text"],
+  :root[data-ui="material"] :is(input[type="text"],input.rawg-key),
   :root[data-ui="material"] input[type="number"],
   :root[data-ui="material"] .cal-trigger {
     background: transparent;
@@ -4545,7 +4550,7 @@ opacity: 0.18;
     color: var(--md-on-surface);
     padding: 15px 14px;
   }
-  :root[data-ui="material"] input[type="text"]:focus,
+  :root[data-ui="material"] :is(input[type="text"],input.rawg-key):focus,
   :root[data-ui="material"] input[type="number"]:focus,
   :root[data-ui="material"] .cal-trigger:focus-visible,
   :root[data-ui="material"] .cal-field.open .cal-trigger {
@@ -4988,7 +4993,7 @@ opacity: 0.18;
   :root[data-ui="material"] .dbx-toggle input[type="checkbox"] { width:52px; height:32px; margin:8px; border-radius:999px; }
   :root[data-ui="material"] .dbx-toggle input[type="checkbox"]::before { display:none; }
   :root[data-ui="material"] .rotation-choice > label,:root[data-ui="material"] .games-pinned-filter { min-height:48px; }
-  :root[data-ui="material"] input[type="text"],:root[data-ui="material"] input[type="number"],:root[data-ui="material"] select,:root[data-ui="material"] .cal-trigger { min-height:56px; font:400 16px/24px var(--md-font); border-radius:12px; padding:16px; }
+  :root[data-ui="material"] :is(input[type="text"],input.rawg-key),:root[data-ui="material"] input[type="number"],:root[data-ui="material"] select,:root[data-ui="material"] .cal-trigger { min-height:56px; font:400 16px/24px var(--md-font); border-radius:12px; padding:16px; }
   :root[data-ui="material"] input.time-input { min-height:48px; }
   :root[data-ui="material"] .field-group,:root[data-ui="material"] .m3-field { --mx-field-surface:var(--md-surface-container-high); }
   :root[data-ui="material"] .card .field-group { --mx-field-surface:var(--md-surface-container-low); }
@@ -5263,7 +5268,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .session-sync.on { color:var(--green); background:var(--green-dim); border-color:transparent; }
 :root[data-ui="apple"] :is(button,input,select,textarea,[tabindex]):focus-visible { outline:3px solid var(--apple-ink); outline-offset:3px; }
 :root[data-ui="apple"] :is(button,input,select,textarea):disabled { opacity:.45; }
-:root[data-ui="apple"] :is(input[type="text"],input[type="number"],input[type="url"],select,textarea,.cal-trigger) { width:100%; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); color:var(--text); font-size:15px; line-height:1.4; box-shadow:none; }
+:root[data-ui="apple"] :is(:is(input[type="text"],input.rawg-key),input[type="number"],input[type="url"],select,textarea,.cal-trigger) { width:100%; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); color:var(--text); font-size:15px; line-height:1.4; box-shadow:none; }
 :root[data-ui="apple"] input.time-input { width:58px; min-height:44px; padding:8px; text-align:center; }
 :root[data-ui="apple"] :is(input,textarea)::placeholder { color:var(--text3); opacity:1; }
 :root[data-ui="apple"] :is(.field-group > label,.m3-field > label) { color:var(--text2); font-size:13px; font-weight:500; }
@@ -6772,9 +6777,15 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card">
       <div class="card-header">API access</div>
-      <label class="field-group">Personal RAWG API key<input type="password" id="rawg-key" autocomplete="off" spellcheck="false"></label>
-      <p class="backup-hint">Stored on this device. Save an empty field to remove the key. <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key</a></p>
-      <button type="button" class="btn-ghost" id="rawg-save">Save key</button>
+      <div class="field-group">
+        <label for="rawg-key">Personal RAWG API key</label>
+        <div class="add-game-form rawg-key-row">
+          <input class="rawg-key" type="password" id="rawg-key" autocomplete="off" spellcheck="false" aria-describedby="rawg-key-hint">
+          <button type="button" class="btn btn-start" id="rawg-save">Save key</button>
+        </div>
+      </div>
+      <p class="backup-hint" id="rawg-key-hint">Stored on this device. Clear the field and save to remove the key.</p>
+      <a class="rawg-key-link" href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key ↗</a>
     </div>
     <div class="card">
       <div class="card-header">Dropbox Sync</div>

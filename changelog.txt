@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Style the RAWG API key field and save button to match the selected interface.
 - Remove the Settings shortcut strip and its introductory caption.
 - See platform-specific RAWG Metascores in game profiles using a personal API key saved in the RAWG Metascores settings section above Dropbox.
 
