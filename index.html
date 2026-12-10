@@ -1822,6 +1822,7 @@ opacity: 0.18;
   .order-filter-heading h3 { margin:0; font-size:1rem; }
   .order-filter-heading button, .order-filter-results button, .order-saved-row button { padding:6px 10px; }
   .order-filter-field { display:grid; gap:6px; margin:0 0 12px; font-size:.8rem; font-weight:600; }
+  .hltb-limit { width:100%; margin:4px 0; accent-color:var(--accent); }
   #play-order-filter-query { min-width:0; }
   #play-order-filter-groups details, #play-order-saved { padding:9px 0; border-top:1px solid var(--border); }
   #play-order-filter-panel summary { cursor:pointer; color:var(--text); font-size:.82rem; font-weight:600; padding:3px 0; }
@@ -6516,6 +6517,7 @@ var EXTRA_ACCENT_PRESETS = {
         <aside id="play-order-filter-panel" aria-labelledby="play-order-filter-title" hidden>
           <div class="order-filter-heading"><h3 id="play-order-filter-title">Find &amp; filter</h3><button id="play-order-filter-done" class="btn-ghost" type="button">Done</button></div>
           <label class="order-filter-field" for="play-order-filter-query">Game title<input id="play-order-filter-query" type="text" placeholder="Search the map" autocomplete="off"></label>
+          <div class="field-group"><label for="order-hltb-limit">Main Story HLTB maximum</label><input id="order-hltb-limit" class="hltb-limit" type="range" min="1" max="201" value="201" aria-valuetext="Any length"><output for="order-hltb-limit">Any length</output></div>
           <p id="play-order-filter-panel-count" role="status"></p>
           <fieldset class="order-filter-mode"><legend>Show on map</legend>
             <label class="order-filter-option"><input type="radio" name="play-order-filter-mode" value="timeline" checked>Matches with timeline</label>
@@ -6563,6 +6565,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div id="games-attribute-filters"></div>
+      <div class="field-group"><label for="games-hltb-limit">Main Story HLTB maximum</label><input id="games-hltb-limit" class="hltb-limit" type="range" min="1" max="201" value="201" aria-valuetext="Any length"><output for="games-hltb-limit">Any length</output></div>
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
       <p class="backup-hint" id="games-filter-count" aria-live="polite"></p>
@@ -7657,6 +7660,18 @@ var EXTRA_ACCENT_PRESETS = {
     played: ['Play history', { yes:'Played', no:'Never played' }]
   };
   const gameAttributeSelections = {};
+  const unlimitedHltb = 201;
+  let gamesHltbLimit = unlimitedHltb;
+  function matchesHltbLimit(game, limit) {
+    return limit===unlimitedHltb || (!!game && !game.beatNotNeeded && !game.beatUnavailable &&
+      game.mainStoryHours>0 && game.mainStoryHours<=limit);
+  }
+  function showHltbLimit(input, limit) {
+    const label=limit===unlimitedHltb?'Any length':'Up to '+limit+'h';
+    input.value=limit;
+    input.setAttribute('aria-valuetext',label);
+    input.nextElementSibling.textContent=label;
+  }
   let pendingTargetMin = 0;
   let targetToastShown = false;
   let pendingDeleteGameId = null;
@@ -12147,7 +12162,7 @@ var EXTRA_ACCENT_PRESETS = {
   ].map(([key,label,choices])=>({key,label,options:choices.map(([value,label])=>({value,label}))}));
 
   function newPlayOrderFilters() {
-    return {query:'', mode:'timeline', ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
+    return {query:'', mode:'timeline', hltbLimit:unlimitedHltb, ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
   }
 
   function gameGenreOptions(library) {
@@ -12191,7 +12206,7 @@ var EXTRA_ACCENT_PRESETS = {
   function playOrderFilterResult(nodes,filters) {
     const words=filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const groups=playOrderFilterGroups.filter(group=>filters[group.key].length);
-    if(!words.length && !groups.length) {
+    if(!words.length && !groups.length && filters.hltbLimit===unlimitedHltb) {
       const all=new Set(nodes.map(node=>node.id));
       return {active:false,matches:all,visible:all};
     }
@@ -12258,7 +12273,7 @@ var EXTRA_ACCENT_PRESETS = {
     const matches=new Set();
     for(const node of nodes) {
       const game=records.get(node.id), name=(game?.name || node.name).toLowerCase();
-      if(words.every(word=>name.includes(word)) && groups.every(({key})=>matchesGroup(key,filters[key],node,game,categories.get(node.id))))matches.add(node.id);
+      if(matchesHltbLimit(node.source==='upcoming'?null:game,filters.hltbLimit) && words.every(word=>name.includes(word)) && groups.every(({key})=>matchesGroup(key,filters[key],node,game,categories.get(node.id))))matches.add(node.id);
     }
     const visible=new Set(matches);
     if(filters.mode==='timeline') {
@@ -12552,6 +12567,8 @@ var EXTRA_ACCENT_PRESETS = {
   orderFilterElement('panel-clear').onclick=clearPlayOrderFilters;
   orderFilterElement('prev-match').onclick=()=>focusPlayOrderMatch(-1);
   orderFilterElement('next-match').onclick=()=>focusPlayOrderMatch(1);
+  const orderHltbLimit=document.getElementById('order-hltb-limit');
+  orderHltbLimit.oninput=()=>{playOrderFilters.hltbLimit=orderHltbLimit.valueAsNumber;renderPlayOrder();};
   orderFilterQuery.oninput=()=>{playOrderFilters.query=orderFilterQuery.value;renderPlayOrder();};
   orderFilterPanel.addEventListener('change',event=>{
     const input=event.target;
@@ -12567,6 +12584,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(!button)return;
     const index=Array.from(orderFilterChips.children).indexOf(button),key=button.dataset.group;
     if(key==='query')playOrderFilters.query='';
+    else if(key==='hltbLimit')playOrderFilters.hltbLimit=unlimitedHltb;
     else playOrderFilters[key]=playOrderFilters[key].filter(value=>value!==button.value);
     renderPlayOrder();
     (orderFilterChips.children[index]||orderFilterChips.lastElementChild||orderFilterTrigger).focus();
@@ -12585,6 +12603,8 @@ var EXTRA_ACCENT_PRESETS = {
     if(orderFilterQuery.value!==playOrderFilters.query)orderFilterQuery.value=playOrderFilters.query;
     for(const radio of orderFilterPanel.querySelectorAll('[name="play-order-filter-mode"]'))radio.checked=radio.value===playOrderFilters.mode;
     const criteria=[];
+    showHltbLimit(orderHltbLimit,playOrderFilters.hltbLimit);
+    if(playOrderFilters.hltbLimit<unlimitedHltb)criteria.push({key:'hltbLimit',value:'',label:'Main Story up to '+playOrderFilters.hltbLimit+'h'});
     if(playOrderFilters.query.trim())criteria.push({key:'query',value:'',label:'“'+playOrderFilters.query.trim()+'”'});
     for(const details of orderFilterGroups.children){
       const key=details.dataset.group,selected=playOrderFilters[key];
@@ -12621,6 +12641,7 @@ var EXTRA_ACCENT_PRESETS = {
   function applyOrderViewFilters(raw){
     const filters=newPlayOrderFilters();
     filters.query=typeof raw.query==='string'?raw.query:'';
+    if(Number.isInteger(raw.hltbLimit)&&raw.hltbLimit>=1&&raw.hltbLimit<=unlimitedHltb)filters.hltbLimit=raw.hltbLimit;
     filters.mode=raw.mode==='matches'?'matches':'timeline';
     for(const {key} of playOrderFilterGroups){
       if(Array.isArray(raw[key]))filters[key]=[...new Set(raw[key].filter(value=>typeof value==='string'))];
@@ -12994,7 +13015,7 @@ var EXTRA_ACCENT_PRESETS = {
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
     };
-    const matches = g => textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter);
+    const matches = g => matchesHltbLimit(g,gamesHltbLimit) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter);
     const platformFilter=document.getElementById('games-platform-filter');
     const platforms=[...new Set([...PLATFORM_CHOICES,...games.map(g=>normalizePlatform(g.platform)).filter(Boolean)])];
     platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
@@ -13384,6 +13405,7 @@ var EXTRA_ACCENT_PRESETS = {
   });
   document.getElementById('games-platform-filter').addEventListener('change',event=>{gamesPlatformFilter=event.target.value;renderGamesTab();});
   document.getElementById('games-archive-filter').addEventListener('change',event=>{gamesArchiveFilter=event.target.value;renderGamesTab();});
+  document.getElementById('games-hltb-limit').oninput=event=>{gamesHltbLimit=event.target.valueAsNumber;renderGamesTab();};
   const attributeFilters = document.getElementById('games-attribute-filters');
   attributeFilters.innerHTML = Object.entries(gameAttributeFilters).map(([key, [label, options]]) =>
     '<div class="field-group"><label for="games-filter-' + key + '">' + label + '</label><select id="games-filter-' + key + '" data-attribute="' + key +
@@ -13400,7 +13422,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderGamesTab();
   });
   document.getElementById('games-clear-filters').addEventListener('click',()=>{
-    gamesPlatformFilter='';gamesArchiveFilter='all';gamesTagFilter=[];gamesSearch='';
+    gamesPlatformFilter='';gamesArchiveFilter='all';gamesTagFilter=[];gamesSearch='';gamesHltbLimit=unlimitedHltb;
     gamesMissingInfoOnly=false;
     Object.keys(gameAttributeSelections).forEach(key => delete gameAttributeSelections[key]);
     document.getElementById('game-search-input').value='';renderGamesTab();
@@ -14502,6 +14524,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
 
   function renderGameFilterChips() {
     const items=[];
+    showHltbLimit(document.getElementById('games-hltb-limit'),gamesHltbLimit);
+    if(gamesHltbLimit<unlimitedHltb)items.push(['hltb-limit','Main Story up to '+gamesHltbLimit+'h']);
     const missingInfoButton = document.getElementById('games-missing-info');
     missingInfoButton.setAttribute('aria-pressed', String(gamesMissingInfoOnly));
     missingInfoButton.classList.toggle('btn-accent', gamesMissingInfoOnly);
@@ -14532,6 +14556,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(kind==='platform')gamesPlatformFilter='';
     if(kind==='archive')gamesArchiveFilter='all';
     if(kind==='missing-info')gamesMissingInfoOnly=false;
+    if(kind==='hltb-limit')gamesHltbLimit=unlimitedHltb;
     if(Object.hasOwn(gameAttributeFilters,kind)) delete gameAttributeSelections[kind];
     if(kind==='tag')gamesTagFilter=gamesTagFilter.filter(tag=>tag!==button.dataset.filterValue);
     renderGamesTab();

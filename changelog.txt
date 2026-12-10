@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Set a maximum Main Story HLTB estimate with a slider in Games and Play order.
 - Filter Play order by the same HLTB statuses available in Games.
 
 Version 4.3.0
