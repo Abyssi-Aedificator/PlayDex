@@ -5151,11 +5151,11 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 
 #dashboard-modal .milestone-dashboard { width:calc(100vw - 32px); max-width:560px; box-sizing:border-box; }
 .dashboard-title-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
-.dashboard-title-row h3 { margin:0; overflow-wrap:anywhere; }
-#dashboard-backloggd { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600; text-decoration:none; }
-#dashboard-backloggd[hidden] { display:none; }
-#dashboard-backloggd:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
-#dashboard-backloggd:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.dashboard-title-row :is(h3,h4) { margin:0; overflow-wrap:anywhere; }
+.backloggd-link { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600; text-decoration:none; }
+.backloggd-link[hidden] { display:none; }
+.backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
+.backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
  #dashboard-modal .milestone-dashboard { max-width:1000px; }
@@ -6076,7 +6076,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.3.0</span>
+    <span class="version-badge">4.4.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7303,7 +7303,7 @@ var EXTRA_ACCENT_PRESETS = {
 <div class="modal-overlay" id="dashboard-modal">
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
-    <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><a id="dashboard-backloggd" target="_blank" rel="noopener noreferrer" aria-label="View on Backloggd (opens in a new tab)">Backloggd<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-10 10M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></a></div>
+    <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><span id="dashboard-backloggd"></span></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -13186,10 +13186,7 @@ var EXTRA_ACCENT_PRESETS = {
     if (!game) return;
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
-    const slug=game.name.replace(/:/g,'').trim().toLowerCase().replace(/\s+/g,'-');
-    const link=document.getElementById('dashboard-backloggd');
-    link.hidden=!slug || slug==='.' || slug==='..';
-    link.href='https://backloggd.com/games/'+encodeURIComponent(slug)+'/';
+    document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
     document.getElementById('dashboard-modal').classList.add('open');
@@ -15626,6 +15623,11 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     sessions = next;
     scheduleAutoUpload();
   }
+  function backloggdLinkHtml(name) {
+    const slug=(name||'').replace(/:/g,'').trim().toLowerCase().replace(/\s+/g,'-');
+    if(!slug || slug==='.' || slug==='..')return '';
+    return '<a class="backloggd-link" href="https://backloggd.com/games/' + encodeURIComponent(slug) + '/" target="_blank" rel="noopener noreferrer" aria-label="View on Backloggd (opens in a new tab)">Backloggd<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-10 10M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></a>';
+  }
   function showFinishReview(id) {
     const session = sessions.find(entry => entry.id === id && entry.stop !== null);
     if (!session) return;
@@ -15650,7 +15652,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       }
 
     }
-    document.getElementById('session-finish-details').innerHTML = '<h4>' + escHtml(session.gameName) + '</h4>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + pendingMilestones;
+    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + pendingMilestones;
     const button = document.getElementById('session-finish-sync');
     button.disabled = !!session.synced;
     finishReview.classList.add('open');
@@ -16664,7 +16666,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(!run)return;
     const host=document.getElementById('session-finish-details');
     host.querySelectorAll('.finish-beat-progress,.finish-milestones').forEach(section=>section.remove());
-    const context=document.createElement('p');context.className='d2-live-run';context.textContent='Playthrough · '+run.name;host.querySelector('h4')?.after(context);
+    const context=document.createElement('p');context.className='d2-live-run';context.textContent='Playthrough · '+run.name;host.querySelector('.dashboard-title-row')?.after(context);
     const parent=games.find(game=>game.id===session.gameId),entry=run.content?.base;
     if(entry){if(!entry.beatNotNeeded&&!entry.beatUnavailable&&(entry.mainStoryHours||entry.mainExtraHours)){const section=document.createElement('section');section.className='finish-beat-progress';section.innerHTML='<h4>Playthrough HLTB</h4>'+beatProgressRows(entry,d2RunMs(parent.id,run.id));host.append(section);}host.insertAdjacentHTML('beforeend',finishMilestonesHtml(parent.id,entry,d2RunRows(parent.id,run.id),'Playthrough',run.id));}
   };
@@ -16782,7 +16784,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.3.0';
+    const APP_VERSION = '4.4.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

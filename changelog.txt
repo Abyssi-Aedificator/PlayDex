@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 4.4.0
 -------------------
+- Open Backloggd directly from the Session saved popup.
 - Open a game’s Backloggd page using the compact external-link button in its dashboard header.
 - Remove the duplicate Clear all button below the Play order filters.
 - Group HLTB time limits into a compact panel with each value beside its label and extra spacing above and below the panel.
