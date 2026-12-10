@@ -6533,7 +6533,6 @@ var EXTRA_ACCENT_PRESETS = {
             <label class="order-filter-option"><input type="radio" name="play-order-filter-mode" value="matches">Matches only</label>
           </fieldset>
           <div id="play-order-filter-groups"></div>
-          <button id="play-order-panel-clear" class="btn-ghost" type="button" hidden>Clear all</button>
           <details id="play-order-saved">
             <summary>Saved views</summary>
             <div id="play-order-view-list"></div>
@@ -12581,7 +12580,6 @@ var EXTRA_ACCENT_PRESETS = {
     else orderFilterQuery.focus({preventScroll:true});
   }
   orderFilterElement('clear-filters').onclick=clearPlayOrderFilters;
-  orderFilterElement('panel-clear').onclick=clearPlayOrderFilters;
   orderFilterElement('prev-match').onclick=()=>focusPlayOrderMatch(-1);
   orderFilterElement('next-match').onclick=()=>focusPlayOrderMatch(1);
   for(const key of Object.keys(hltbTracks)){
@@ -12610,7 +12608,6 @@ var EXTRA_ACCENT_PRESETS = {
   function renderPlayOrderFilters(nodes,result){
     const bar=orderFilterElement('filter-bar');
     bar.hidden=!result.active;
-    orderFilterElement('panel-clear').hidden=!result.active;
     orderFilterElement('prev-match').disabled=orderFilterElement('next-match').disabled=!result.matches.size;
     const count=result.matches.size, connected=result.visible.size-count;
     const message=result.active?count+(count===1?' match':' matches')+(connected?' · '+connected+' connected '+(connected===1?'game':'games'):''):nodes.length+(nodes.length===1?' game':' games');
