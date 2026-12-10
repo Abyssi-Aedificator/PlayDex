@@ -1003,7 +1003,7 @@ opacity: 0.18;
   }
 
   /* Input */
-  :is(input[type="text"],input.rawg-key), input[type="number"], input[type="time"] {
+  input[type="text"], input[type="number"], input[type="time"] {
     background: var(--surface2);
     border: 1px solid var(--border);
     color: var(--text);
@@ -4146,9 +4146,6 @@ opacity: 0.18;
   #tab-settings .settings-section .dbx-toggle + .dbx-toggle { border-top:1px solid var(--border); }
   #tab-settings .milestone-settings-options { gap:0; }
   #tab-settings .dbx-toggles { gap:0; }
-  .rawg-key-row { align-items:stretch; margin:0; }
-  .rawg-key-row input { min-width:0; }
-  .rawg-key-row button { flex-shrink:0; }
   .settings-key-link { color:var(--text2); font-size:.8rem; text-underline-offset:3px; }
   .settings-key-link:hover { color:var(--text); }
   #tab-settings .theme-select { padding:4px; border-radius:13px; background:var(--surface2); gap:4px; }
@@ -4541,7 +4538,7 @@ opacity: 0.18;
   :root[data-ui="material"] .tab-btn:hover::after { opacity: var(--md-state-hover); }
 
   /* --- Text fields: M3 outlined fields with a floating label ---------------- */
-  :root[data-ui="material"] :is(input[type="text"],input.rawg-key),
+  :root[data-ui="material"] input[type="text"],
   :root[data-ui="material"] input[type="number"],
   :root[data-ui="material"] .cal-trigger {
     background: transparent;
@@ -4550,7 +4547,7 @@ opacity: 0.18;
     color: var(--md-on-surface);
     padding: 15px 14px;
   }
-  :root[data-ui="material"] :is(input[type="text"],input.rawg-key):focus,
+  :root[data-ui="material"] input[type="text"]:focus,
   :root[data-ui="material"] input[type="number"]:focus,
   :root[data-ui="material"] .cal-trigger:focus-visible,
   :root[data-ui="material"] .cal-field.open .cal-trigger {
@@ -4993,7 +4990,7 @@ opacity: 0.18;
   :root[data-ui="material"] .dbx-toggle input[type="checkbox"] { width:52px; height:32px; margin:8px; border-radius:999px; }
   :root[data-ui="material"] .dbx-toggle input[type="checkbox"]::before { display:none; }
   :root[data-ui="material"] .rotation-choice > label,:root[data-ui="material"] .games-pinned-filter { min-height:48px; }
-  :root[data-ui="material"] :is(input[type="text"],input.rawg-key),:root[data-ui="material"] input[type="number"],:root[data-ui="material"] select,:root[data-ui="material"] .cal-trigger { min-height:56px; font:400 16px/24px var(--md-font); border-radius:12px; padding:16px; }
+  :root[data-ui="material"] input[type="text"],:root[data-ui="material"] input[type="number"],:root[data-ui="material"] select,:root[data-ui="material"] .cal-trigger { min-height:56px; font:400 16px/24px var(--md-font); border-radius:12px; padding:16px; }
   :root[data-ui="material"] input.time-input { min-height:48px; }
   :root[data-ui="material"] .field-group,:root[data-ui="material"] .m3-field { --mx-field-surface:var(--md-surface-container-high); }
   :root[data-ui="material"] .card .field-group { --mx-field-surface:var(--md-surface-container-low); }
@@ -5268,7 +5265,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .session-sync.on { color:var(--green); background:var(--green-dim); border-color:transparent; }
 :root[data-ui="apple"] :is(button,input,select,textarea,[tabindex]):focus-visible { outline:3px solid var(--apple-ink); outline-offset:3px; }
 :root[data-ui="apple"] :is(button,input,select,textarea):disabled { opacity:.45; }
-:root[data-ui="apple"] :is(:is(input[type="text"],input.rawg-key),input[type="number"],input[type="url"],select,textarea,.cal-trigger) { width:100%; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); color:var(--text); font-size:15px; line-height:1.4; box-shadow:none; }
+:root[data-ui="apple"] :is(input[type="text"],input[type="number"],input[type="url"],select,textarea,.cal-trigger) { width:100%; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); color:var(--text); font-size:15px; line-height:1.4; box-shadow:none; }
 :root[data-ui="apple"] input.time-input { width:58px; min-height:44px; padding:8px; text-align:center; }
 :root[data-ui="apple"] :is(input,textarea)::placeholder { color:var(--text3); opacity:1; }
 :root[data-ui="apple"] :is(.field-group > label,.m3-field > label) { color:var(--text2); font-size:13px; font-weight:500; }
@@ -6071,7 +6068,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">5.0.0</span>
+    <span class="version-badge">5.0.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6776,18 +6773,6 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
     </div>
     <div class="card">
-      <div class="card-header">API access</div>
-      <div class="field-group">
-        <label for="rawg-key">Personal RAWG API key</label>
-        <div class="add-game-form rawg-key-row">
-          <input class="rawg-key" type="password" id="rawg-key" autocomplete="off" spellcheck="false" aria-describedby="rawg-key-hint">
-          <button type="button" class="btn btn-start" id="rawg-save">Save key</button>
-        </div>
-      </div>
-      <p class="backup-hint" id="rawg-key-hint">Stored on this device. Clear the field and save to remove the key.</p>
-      <a class="settings-key-link" href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key ↗</a>
-    </div>
-    <div class="card">
       <div class="card-header">Dropbox Sync</div>
       <section id="sync-settings-body" aria-label="Sync and recovery"></section>
       <div id="dbx-disconnected">
@@ -7312,7 +7297,6 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
     <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><span id="dashboard-backloggd"></span></div>
-    <div class="field-group" id="rawg-profile"><strong>Metascore</strong><span id="rawg-status" role="status"></span><div id="rawg-actions"></div><small>Game data from <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer">RAWG</a></small></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -13190,84 +13174,12 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const rawgKeyField=document.getElementById('rawg-key');
-  const rawgKeyStore='playdex.rawg.key';
-  rawgKeyField.value=localStorage.getItem(rawgKeyStore)||'';
-  document.getElementById('rawg-save').onclick=()=>{
-    try {
-      const key=rawgKeyField.value.trim();
-      if(key)localStorage.setItem(rawgKeyStore,key);else localStorage.removeItem(rawgKeyStore);
-      toast(key?'RAWG key saved':'RAWG key removed');
-    } catch { toast('Could not save the RAWG key on this device'); }
-  };
-  let rawgRequest;
-  function rawgPlatformMatches(platform,name){
-    const families={PC:/^(PC|Windows)$/i,PlayStation:/^PlayStation|^PS Vita|^PSP/i,Xbox:/^Xbox/i,Nintendo:/Nintendo|Switch|Wii|GameCube|Game Boy|^NES$|^SNES$/i};
-    return families[platform]?.test(name)||platform.toLowerCase()===name.toLowerCase();
-  }
-  function renderRawgProfile(game,refresh=false){
-    rawgRequest?.abort();
-    const controller=new AbortController();
-    rawgRequest=controller;
-    const status=document.getElementById('rawg-status'),actions=document.getElementById('rawg-actions');
-    const platform=normalizePlatform(game.platform),key=localStorage.getItem(rawgKeyStore);
-    const cacheKey='playdex.rawg.score.'+JSON.stringify([game.id,game.name,platform]);
-    function message(text){status.textContent=text;actions.replaceChildren();}
-    function button(label,click){
-      const el=document.createElement('button');el.type='button';el.className='btn-ghost';el.textContent=label;el.onclick=click;actions.append(el);
-    }
-    function retry(){button('Refresh Metascore',()=>renderRawgProfile(game,true));}
-    let cached;
-    try {cached=JSON.parse(localStorage.getItem(cacheKey));} catch {}
-    if(cached&&!refresh){message(cached);if(key)retry();return;}
-    if(!platform){message('Select a platform in Edit Game.');return;}
-    if(!key){message('Add your RAWG key in Settings to look up this score.');return;}
-    async function request(path,params={}){
-      const url=new URL('https://api.rawg.io/api/games'+path);
-      url.search=new URLSearchParams({...params,key});
-      const response=await fetch(url,{signal:controller.signal,credentials:'omit',cache:'no-store'});
-      if(!response.ok)throw Error(response.status===401||response.status===403?'Check your RAWG key in Settings.':response.status===429?'RAWG request limit reached. Try again later.':'RAWG lookup failed. Try again later.');
-      const data=await response.json();controller.signal.throwIfAborted();return data;
-    }
-    function failed(error){
-      if(controller.signal.aborted)return;
-      message((cached?cached+' · ':'')+(error instanceof TypeError?'Could not reach RAWG.':error.message));retry();
-    }
-    async function details(id){
-      message('Looking up the '+platform+' score…');
-      try {
-        const data=await request('/'+Number(id));
-        const scores=(data.metacritic_platforms||[]).map(row=>({name:row.platform?.name||row.platform?.platform||'',score:row.metascore}))
-          .filter(row=>rawgPlatformMatches(platform,row.name)&&Number.isInteger(row.score)&&row.score>0&&row.score<=100);
-        const result=scores.map(row=>row.score+'/100 · '+row.name).join(' / ');
-        message(result||'No Metascore available for '+platform+'.');
-        if(result){try{localStorage.setItem(cacheKey,JSON.stringify(result));}catch{}}
-        else localStorage.removeItem(cacheKey);
-        retry();
-      } catch(error){failed(error);}
-    }
-    async function search(){
-      message('Looking up '+game.name+'…');
-      try {
-        const data=await request('',{search:game.name,page_size:10});
-        const results=(data.results||[]).filter(row=>Number.isInteger(row.id));
-        const exact=results.filter(row=>row.name.trim().toLowerCase()===game.name.trim().toLowerCase());
-        if(exact.length===1){await details(exact[0].id);return;}
-        if(!results.length){message('No matching game found on RAWG.');retry();return;}
-        message('Choose the matching RAWG game.');
-        for(const row of exact.length?exact:results)button(row.name+(row.released?' ('+row.released+')':''),()=>details(row.id));
-      }catch(error){failed(error);}
-    }
-    search();
-  }
-
   function openDashboard(id) {
     const game = contentEntry(id);
     if (!game) return;
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
-    renderRawgProfile(game);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
     document.getElementById('dashboard-modal').classList.add('open');
@@ -14684,10 +14596,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const cards=[...panel.children].filter(element=>element.classList.contains('card'));
     const find=title=>cards.find(card=>card.querySelector('.card-header')?.textContent.trim()===title);
     const appearance=find('Appearance'),live=find('Live session'),library=find('Game list'),dropbox=find('Dropbox Sync'),backup=find('Backup'),maintenance=find('Achievements'),shortcuts=find('Keyboard shortcuts');
-    const sections=[['appearance','Appearance',[appearance]],['tracking','Session tracking',[find('Playtime goal'),find('Personal milestones'),live,library,find('Upcoming releases'),shortcuts]],['rawg','RAWG Metascores',[find('API access')]],['dropbox','Dropbox',[dropbox]],['data','Data',[backup,maintenance,find('About PlayDex')]]];
+    const sections=[['appearance','Appearance',[appearance]],['tracking','Session tracking',[find('Playtime goal'),find('Personal milestones'),live,library,find('Upcoming releases'),shortcuts]],['dropbox','Dropbox',[dropbox]],['data','Data',[backup,maintenance,find('About PlayDex')]]];
     const intro=document.createElement('div');intro.className='settings-intro';intro.innerHTML='<h2>Settings</h2>';
     panel.prepend(intro);
-    const descriptions={appearance:'Theme, interface and colour.',tracking:'Goals, reminders and library preferences.',rawg:'Show platform-specific critic scores in game profiles.',dropbox:'Connection, change review and recovery.',data:'Backups, maintenance and release notes.'};
+    const descriptions={appearance:'Theme, interface and colour.',tracking:'Goals, reminders and library preferences.',dropbox:'Connection, change review and recovery.',data:'Backups, maintenance and release notes.'};
 
     sections.forEach(([id,title,items])=>{
       const section=document.createElement('section');section.className='settings-section';section.id='settings-'+id;
@@ -16861,7 +16773,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '5.0.0';
+    const APP_VERSION = '5.0.1';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

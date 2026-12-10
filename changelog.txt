@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 5.0.1
+-------------------
+- Remove RAWG Metascore lookups and API key settings.
+
 Version 5.0.0
 -------------------
 - Add a Get a Dropbox App key shortcut to Dropbox Sync settings.
