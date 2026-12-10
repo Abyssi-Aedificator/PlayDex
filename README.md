@@ -25,7 +25,7 @@ Browser storage is specific to the browser profile and site address. Export a JS
 
 ## Playthroughs and HLTB
 
-Save a personal RAWG API key in Settings above Dropbox Sync to see platform-specific Metascores in game profiles. Opening a profile looks up its score and caches it on the device. If a platform family has scores for several consoles, each score shows its console name.
+Save a personal RAWG API key under **Settings → RAWG Metascores** to see platform-specific Metascores in game profiles. Opening a profile looks up its score and caches it on the device. If a platform family has scores for several consoles, each score shows its console name.
 
 Use **Backloggd** beside the game title in its dashboard or the Session saved popup to open its page in a new tab. Create a playthrough from a game’s dashboard. You can set an open playthrough as the default, assign existing sessions, compare playthroughs, and finish or reopen a playthrough. **Start a Game** uses the default open playthrough or the alphabetically first open one. Games without an open playthrough record lifetime sessions. Lifetime totals include all recorded sessions for that game.
 

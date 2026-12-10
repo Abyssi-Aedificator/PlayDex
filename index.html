@@ -4138,7 +4138,7 @@ opacity: 0.18;
   #tab-settings .settings-intro { margin:4px 0 22px; }
   #tab-settings .settings-intro h2 { margin:0; font-size:1.65rem; line-height:1.2; color:var(--text); letter-spacing:-.03em; }
   #tab-settings .settings-intro p { margin:8px 0 0; color:var(--text2); font-size:.85rem; }
-  #tab-settings .settings-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:6px; border:1px solid var(--border); background:var(--surface2); border-radius:16px; margin-bottom:32px; }
+  #tab-settings .settings-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding:6px; border:1px solid var(--border); background:var(--surface2); border-radius:16px; margin-bottom:32px; }
   #tab-settings .settings-nav button { display:flex; align-items:center; justify-content:center; gap:8px; min-width:0; min-height:48px; padding:10px 8px; border:0; border-radius:11px; background:var(--surface); color:var(--text2); font-size:.8rem; font-weight:600; box-shadow:none; }
   #tab-settings .settings-nav button:hover { color:var(--accent); background:var(--accent-dim); transform:none; }
   #tab-settings .settings-nav-icon { display:inline-flex; color:var(--accent); flex-shrink:0; }
@@ -6781,7 +6781,7 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
     </div>
     <div class="card">
-      <div class="card-header">RAWG Metascores</div>
+      <div class="card-header">API access</div>
       <label class="field-group">Personal RAWG API key<input type="password" id="rawg-key" autocomplete="off" spellcheck="false"></label>
       <p class="backup-hint">Stored on this device. Save an empty field to remove the key. <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key</a></p>
       <button type="button" class="btn-ghost" id="rawg-save">Save key</button>
@@ -14682,12 +14682,12 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const cards=[...panel.children].filter(element=>element.classList.contains('card'));
     const find=title=>cards.find(card=>card.querySelector('.card-header')?.textContent.trim()===title);
     const appearance=find('Appearance'),live=find('Live session'),library=find('Game list'),dropbox=find('Dropbox Sync'),backup=find('Backup'),maintenance=find('Achievements'),shortcuts=find('Keyboard shortcuts');
-    const sections=[['appearance','Appearance',[appearance]],['tracking','Session tracking',[find('Playtime goal'),find('Personal milestones'),live,library,find('Upcoming releases'),shortcuts]],['dropbox','Dropbox',[find('RAWG Metascores'),dropbox]],['data','Data',[backup,maintenance,find('About PlayDex')]]];
+    const sections=[['appearance','Appearance',[appearance]],['tracking','Session tracking',[find('Playtime goal'),find('Personal milestones'),live,library,find('Upcoming releases'),shortcuts]],['rawg','RAWG Metascores',[find('API access')]],['dropbox','Dropbox',[dropbox]],['data','Data',[backup,maintenance,find('About PlayDex')]]];
     const nav=document.createElement('nav');nav.className='settings-nav';nav.setAttribute('aria-label','Settings sections');
     const intro=document.createElement('div');intro.className='settings-intro';intro.innerHTML='<h2>Settings</h2><p>Appearance, tracking, sync and data.</p>';
     panel.prepend(intro,nav);
-    const descriptions={appearance:'Theme, interface and colour.',tracking:'Goals, reminders and library preferences.',dropbox:'Connection, change review and recovery.',data:'Backups, maintenance and release notes.'};
-    const symbols={appearance:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3Z"/><circle cx="7" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',tracking:'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/>',dropbox:'<path d="m17 3 3 3-3 3M7 21l-3-3 3-3M20 6H9a5 5 0 0 0-5 5m0 7h11a5 5 0 0 0 5-5"/>',data:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M10 12h4"/>'};
+    const descriptions={appearance:'Theme, interface and colour.',tracking:'Goals, reminders and library preferences.',rawg:'Show platform-specific critic scores in game profiles.',dropbox:'Connection, change review and recovery.',data:'Backups, maintenance and release notes.'};
+    const symbols={appearance:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3Z"/><circle cx="7" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',tracking:'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/>',rawg:'<path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1 6.2-5.6-3-5.6 3 1-6.2L3 9.6l6.2-.9Z"/>',dropbox:'<path d="m17 3 3 3-3 3M7 21l-3-3 3-3M20 6H9a5 5 0 0 0-5 5m0 7h11a5 5 0 0 0 5-5"/>',data:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M10 12h4"/>'};
 
     sections.forEach(([id,title,items])=>{
       const section=document.createElement('section');section.className='settings-section';section.id='settings-'+id;
