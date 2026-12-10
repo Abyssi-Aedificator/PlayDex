@@ -3,7 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- See platform-specific RAWG Metascores in game profiles using a personal API key saved in Settings.
+- See platform-specific RAWG Metascores in game profiles using a personal API key saved in Settings above Dropbox Sync.
 
 Version 4.4.0
 -------------------
