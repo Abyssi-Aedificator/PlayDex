@@ -25,7 +25,7 @@ Browser storage is specific to the browser profile and site address. Export a JS
 
 ## Playthroughs and HLTB
 
-Create a playthrough from a game’s dashboard. You can set an open playthrough as the default, assign existing sessions, compare playthroughs, and finish or reopen a playthrough. **Start a Game** uses the default open playthrough or the alphabetically first open one. Games without an open playthrough record lifetime sessions. Lifetime totals include all recorded sessions for that game.
+Use **View on Backloggd** beside the game title to open its page in a new tab. Create a playthrough from a game’s dashboard. You can set an open playthrough as the default, assign existing sessions, compare playthroughs, and finish or reopen a playthrough. **Start a Game** uses the default open playthrough or the alphabetically first open one. Games without an open playthrough record lifetime sessions. Lifetime totals include all recorded sessions for that game.
 
 Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. Its status can indicate partial estimates, unavailable estimates, or that HLTB is unnecessary. A game with only one estimate appears under **Partial estimates**. New playthroughs can copy the reference estimates. Each playthrough calculates HLTB progress from its own estimates, assigned sessions, and optional previously played hours. Previously played hours are excluded from session statistics and tracked-playtime milestones.
 

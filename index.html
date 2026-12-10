@@ -5150,6 +5150,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   @media(max-width:420px){.game-milestone-row{flex-wrap:wrap;}.game-milestone-row > label{flex-basis:100%;}.game-milestone-actions{margin-left:auto;}}
 
 #dashboard-modal .milestone-dashboard { width:calc(100vw - 32px); max-width:560px; box-sizing:border-box; }
+.dashboard-title-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 14px; margin-bottom:14px; }
+.dashboard-title-row h3 { margin:0; overflow-wrap:anywhere; }
+#dashboard-backloggd { color:var(--text2); font-size:13px; text-underline-offset:3px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
  #dashboard-modal .milestone-dashboard { max-width:1000px; }
@@ -7297,7 +7300,7 @@ var EXTRA_ACCENT_PRESETS = {
 <div class="modal-overlay" id="dashboard-modal">
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
-    <h3 id="dashboard-title"></h3>
+    <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><a id="dashboard-backloggd" target="_blank" rel="noopener noreferrer">View on Backloggd</a></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -13180,6 +13183,10 @@ var EXTRA_ACCENT_PRESETS = {
     if (!game) return;
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
+    const slug=game.name.replace(/:/g,'').trim().toLowerCase().replace(/\s+/g,'-');
+    const link=document.getElementById('dashboard-backloggd');
+    link.hidden=!slug || slug==='.' || slug==='..';
+    link.href='https://backloggd.com/games/'+encodeURIComponent(slug)+'/';
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
     document.getElementById('dashboard-modal').classList.add('open');
