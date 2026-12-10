@@ -72,7 +72,7 @@ In **Profile → Completion Timeline**, finished playthroughs appear as markers 
 
 - **Appearance** offers Classic, Material 3, and Liquid Glass, along with System, Light, and Dark themes and four groups of accent palettes.
 - **Data** provides JSON backups, CSV session exports, maintenance tools, and the latest or full changelog under **About PlayDex**. JSON import replaces the local library after confirmation.
-- **Dropbox** is optional. Create an App folder app in the [Dropbox App Console](https://www.dropbox.com/developers/apps), register the exact PlayDex URL as a redirect URI, then enter the app key under **Settings → Dropbox**. Use HTTPS or localhost.
+- **Dropbox** is optional. Choose **Get a Dropbox App key** in Settings to create an App folder app in the [Dropbox App Console](https://www.dropbox.com/developers/apps), register the exact PlayDex URL as a redirect URI, then enter the app key under **Settings → Dropbox**. Use HTTPS or localhost.
 - Use **Review changes** to compare local and remote data, and **Preview download** to review a replacement before applying it. Conflict review asks which version to keep for conflicting records. Unchanged uploads skip rewriting the remote backup. Dropbox settings also provide version history and local recovery. Appearance and saved Play order filter views stay on the device.
 - Older DLC-enabled backups convert to game-level sessions. Recorded active time, pauses, session IDs, sync flags, and playthrough assignments are retained. The local upgrade keeps a pre-conversion recovery copy when applicable.
 

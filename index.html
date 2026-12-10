@@ -4149,8 +4149,8 @@ opacity: 0.18;
   .rawg-key-row { align-items:stretch; margin:0; }
   .rawg-key-row input { min-width:0; }
   .rawg-key-row button { flex-shrink:0; }
-  .rawg-key-link { color:var(--text2); font-size:.8rem; text-underline-offset:3px; }
-  .rawg-key-link:hover { color:var(--text); }
+  .settings-key-link { color:var(--text2); font-size:.8rem; text-underline-offset:3px; }
+  .settings-key-link:hover { color:var(--text); }
   #tab-settings .theme-select { padding:4px; border-radius:13px; background:var(--surface2); gap:4px; }
   #tab-settings .theme-opt { min-height:42px; border-radius:10px; }
   #tab-settings .target-row { gap:10px; align-items:flex-start; }
@@ -6071,7 +6071,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">4.4.0</span>
+    <span class="version-badge">5.0.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6785,7 +6785,7 @@ var EXTRA_ACCENT_PRESETS = {
         </div>
       </div>
       <p class="backup-hint" id="rawg-key-hint">Stored on this device. Clear the field and save to remove the key.</p>
-      <a class="rawg-key-link" href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key ↗</a>
+      <a class="settings-key-link" href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key ↗</a>
     </div>
     <div class="card">
       <div class="card-header">Dropbox Sync</div>
@@ -6797,6 +6797,7 @@ var EXTRA_ACCENT_PRESETS = {
           <button class="btn btn-start" id="dbxConnectBtn" style="flex-shrink:0;">Connect</button>
         </div>
         <div class="backup-hint">Syncing needs HTTPS (or localhost). Register the exact URL of this page as a Redirect URI in your Dropbox App console.</div>
+        <a class="settings-key-link" href="https://www.dropbox.com/developers/apps/create" target="_blank" rel="noopener noreferrer">Get a Dropbox App key ↗</a>
       </div>
       <div id="dbx-connected" style="display:none;">
         <div class="dbx-status-row">
@@ -16860,7 +16861,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '4.4.0';
+    const APP_VERSION = '5.0.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
