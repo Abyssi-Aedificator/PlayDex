@@ -6517,7 +6517,6 @@ var EXTRA_ACCENT_PRESETS = {
         <aside id="play-order-filter-panel" aria-labelledby="play-order-filter-title" hidden>
           <div class="order-filter-heading"><h3 id="play-order-filter-title">Find &amp; filter</h3><button id="play-order-filter-done" class="btn-ghost" type="button">Done</button></div>
           <label class="order-filter-field" for="play-order-filter-query">Game title<input id="play-order-filter-query" type="text" placeholder="Search the map" autocomplete="off"></label>
-          <div class="field-group"><label for="order-hltb-limit">Main Story HLTB maximum</label><input id="order-hltb-limit" class="hltb-limit" type="range" min="1" max="201" value="201" aria-valuetext="Any length"><output for="order-hltb-limit">Any length</output></div>
           <p id="play-order-filter-panel-count" role="status"></p>
           <fieldset class="order-filter-mode"><legend>Show on map</legend>
             <label class="order-filter-option"><input type="radio" name="play-order-filter-mode" value="timeline" checked>Matches with timeline</label>
@@ -6565,7 +6564,6 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div id="games-attribute-filters"></div>
-      <div class="field-group"><label for="games-hltb-limit">Main Story HLTB maximum</label><input id="games-hltb-limit" class="hltb-limit" type="range" min="1" max="201" value="201" aria-valuetext="Any length"><output for="games-hltb-limit">Any length</output></div>
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
       <p class="backup-hint" id="games-filter-count" aria-live="polite"></p>
@@ -7661,10 +7659,18 @@ var EXTRA_ACCENT_PRESETS = {
   };
   const gameAttributeSelections = {};
   const unlimitedHltb = 201;
-  let gamesHltbLimit = unlimitedHltb;
-  function matchesHltbLimit(game, limit) {
-    return limit===unlimitedHltb || (!!game && !game.beatNotNeeded && !game.beatUnavailable &&
-      game.mainStoryHours>0 && game.mainStoryHours<=limit);
+  const hltbTracks = {hltbLimit:['Main Story','mainStoryHours'], hltbExtraLimit:['Main + Extra','mainExtraHours']};
+  const defaultHltbLimits = () => Object.fromEntries(Object.keys(hltbTracks).map(key=>[key,unlimitedHltb]));
+  let gamesHltbLimits = defaultHltbLimits();
+  function hltbLimitsHtml(prefix){
+    return Object.entries(hltbTracks).map(([key,[label]])=>{
+      const id=prefix+'-'+key;
+      return '<div class="field-group"><label for="'+id+'">'+label+' maximum</label><input id="'+id+'" class="hltb-limit" type="range" min="1" max="'+unlimitedHltb+'" value="'+unlimitedHltb+'" aria-valuetext="Any length"><output for="'+id+'">Any length</output></div>';
+    }).join('');
+  }
+  function matchesHltbLimits(game, limits) {
+    return Object.entries(hltbTracks).every(([key,[,field]])=>limits[key]===unlimitedHltb ||
+      (!!game && !game.beatNotNeeded && !game.beatUnavailable && game[field]>0 && game[field]<=limits[key]));
   }
   function showHltbLimit(input, limit) {
     const label=limit===unlimitedHltb?'Any length':'Up to '+limit+'h';
@@ -12162,7 +12168,7 @@ var EXTRA_ACCENT_PRESETS = {
   ].map(([key,label,choices])=>({key,label,options:choices.map(([value,label])=>({value,label}))}));
 
   function newPlayOrderFilters() {
-    return {query:'', mode:'timeline', hltbLimit:unlimitedHltb, ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
+    return {query:'', mode:'timeline', ...defaultHltbLimits(), ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
   }
 
   function gameGenreOptions(library) {
@@ -12206,7 +12212,7 @@ var EXTRA_ACCENT_PRESETS = {
   function playOrderFilterResult(nodes,filters) {
     const words=filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const groups=playOrderFilterGroups.filter(group=>filters[group.key].length);
-    if(!words.length && !groups.length && filters.hltbLimit===unlimitedHltb) {
+    if(!words.length && !groups.length && matchesHltbLimits(null,filters)) {
       const all=new Set(nodes.map(node=>node.id));
       return {active:false,matches:all,visible:all};
     }
@@ -12273,7 +12279,7 @@ var EXTRA_ACCENT_PRESETS = {
     const matches=new Set();
     for(const node of nodes) {
       const game=records.get(node.id), name=(game?.name || node.name).toLowerCase();
-      if(matchesHltbLimit(node.source==='upcoming'?null:game,filters.hltbLimit) && words.every(word=>name.includes(word)) && groups.every(({key})=>matchesGroup(key,filters[key],node,game,categories.get(node.id))))matches.add(node.id);
+      if(matchesHltbLimits(node.source==='upcoming'?null:game,filters) && words.every(word=>name.includes(word)) && groups.every(({key})=>matchesGroup(key,filters[key],node,game,categories.get(node.id))))matches.add(node.id);
     }
     const visible=new Set(matches);
     if(filters.mode==='timeline') {
@@ -12521,6 +12527,7 @@ var EXTRA_ACCENT_PRESETS = {
     const details=document.createElement('details');
     details.dataset.group=group.key;
     details.innerHTML='<summary>'+escHtml(group.label)+'<span class="order-filter-count"></span></summary><div class="order-filter-options"></div>';
+    if(group.key==='hltb')details.insertAdjacentHTML('beforeend',hltbLimitsHtml('order'));
     orderFilterGroups.append(details);
   }
   function setOrderFilterPanel(open,focus=true){
@@ -12567,8 +12574,9 @@ var EXTRA_ACCENT_PRESETS = {
   orderFilterElement('panel-clear').onclick=clearPlayOrderFilters;
   orderFilterElement('prev-match').onclick=()=>focusPlayOrderMatch(-1);
   orderFilterElement('next-match').onclick=()=>focusPlayOrderMatch(1);
-  const orderHltbLimit=document.getElementById('order-hltb-limit');
-  orderHltbLimit.oninput=()=>{playOrderFilters.hltbLimit=orderHltbLimit.valueAsNumber;renderPlayOrder();};
+  for(const key of Object.keys(hltbTracks)){
+    document.getElementById('order-'+key).oninput=event=>{playOrderFilters[key]=event.target.valueAsNumber;renderPlayOrder();};
+  }
   orderFilterQuery.oninput=()=>{playOrderFilters.query=orderFilterQuery.value;renderPlayOrder();};
   orderFilterPanel.addEventListener('change',event=>{
     const input=event.target;
@@ -12584,7 +12592,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(!button)return;
     const index=Array.from(orderFilterChips.children).indexOf(button),key=button.dataset.group;
     if(key==='query')playOrderFilters.query='';
-    else if(key==='hltbLimit')playOrderFilters.hltbLimit=unlimitedHltb;
+    else if(Object.hasOwn(hltbTracks,key))playOrderFilters[key]=unlimitedHltb;
     else playOrderFilters[key]=playOrderFilters[key].filter(value=>value!==button.value);
     renderPlayOrder();
     (orderFilterChips.children[index]||orderFilterChips.lastElementChild||orderFilterTrigger).focus();
@@ -12603,8 +12611,11 @@ var EXTRA_ACCENT_PRESETS = {
     if(orderFilterQuery.value!==playOrderFilters.query)orderFilterQuery.value=playOrderFilters.query;
     for(const radio of orderFilterPanel.querySelectorAll('[name="play-order-filter-mode"]'))radio.checked=radio.value===playOrderFilters.mode;
     const criteria=[];
-    showHltbLimit(orderHltbLimit,playOrderFilters.hltbLimit);
-    if(playOrderFilters.hltbLimit<unlimitedHltb)criteria.push({key:'hltbLimit',value:'',label:'Main Story up to '+playOrderFilters.hltbLimit+'h'});
+    for(const [key,[label]] of Object.entries(hltbTracks)){
+      const limit=playOrderFilters[key];
+      showHltbLimit(document.getElementById('order-'+key),limit);
+      if(limit<unlimitedHltb)criteria.push({key,value:'',label:label+' up to '+limit+'h'});
+    }
     if(playOrderFilters.query.trim())criteria.push({key:'query',value:'',label:'“'+playOrderFilters.query.trim()+'”'});
     for(const details of orderFilterGroups.children){
       const key=details.dataset.group,selected=playOrderFilters[key];
@@ -12618,7 +12629,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(orderFilterPanel.hidden)continue;
       const summary=details.querySelector('summary span');
       summary.textContent=selected.length?' · '+selected.length:'';
-      const list=details.lastElementChild,signature=JSON.stringify(options);
+      const list=details.querySelector('.order-filter-options'),signature=JSON.stringify(options);
       if(list.dataset.options!==signature){
         list.innerHTML=options.map(option=>'<label class="order-filter-option"><input type="checkbox" data-group="'+key+'" value="'+milestoneAttr(option.value)+'">'+escHtml(option.label)+'</label>').join('');
         list.dataset.options=signature;
@@ -12641,7 +12652,9 @@ var EXTRA_ACCENT_PRESETS = {
   function applyOrderViewFilters(raw){
     const filters=newPlayOrderFilters();
     filters.query=typeof raw.query==='string'?raw.query:'';
-    if(Number.isInteger(raw.hltbLimit)&&raw.hltbLimit>=1&&raw.hltbLimit<=unlimitedHltb)filters.hltbLimit=raw.hltbLimit;
+    for(const key of Object.keys(hltbTracks)){
+      if(Number.isInteger(raw[key])&&raw[key]>=1&&raw[key]<=unlimitedHltb)filters[key]=raw[key];
+    }
     filters.mode=raw.mode==='matches'?'matches':'timeline';
     for(const {key} of playOrderFilterGroups){
       if(Array.isArray(raw[key]))filters[key]=[...new Set(raw[key].filter(value=>typeof value==='string'))];
@@ -13015,7 +13028,7 @@ var EXTRA_ACCENT_PRESETS = {
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
     };
-    const matches = g => matchesHltbLimit(g,gamesHltbLimit) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter);
+    const matches = g => matchesHltbLimits(g,gamesHltbLimits) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter);
     const platformFilter=document.getElementById('games-platform-filter');
     const platforms=[...new Set([...PLATFORM_CHOICES,...games.map(g=>normalizePlatform(g.platform)).filter(Boolean)])];
     platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
@@ -13405,11 +13418,13 @@ var EXTRA_ACCENT_PRESETS = {
   });
   document.getElementById('games-platform-filter').addEventListener('change',event=>{gamesPlatformFilter=event.target.value;renderGamesTab();});
   document.getElementById('games-archive-filter').addEventListener('change',event=>{gamesArchiveFilter=event.target.value;renderGamesTab();});
-  document.getElementById('games-hltb-limit').oninput=event=>{gamesHltbLimit=event.target.valueAsNumber;renderGamesTab();};
   const attributeFilters = document.getElementById('games-attribute-filters');
   attributeFilters.innerHTML = Object.entries(gameAttributeFilters).map(([key, [label, options]]) =>
     '<div class="field-group"><label for="games-filter-' + key + '">' + label + '</label><select id="games-filter-' + key + '" data-attribute="' + key +
-    '"><option value="">Any</option>' + Object.entries(options).map(([value, text]) => '<option value="' + value + '">' + text + '</option>').join('') + '</select></div>').join('');
+    '"><option value="">Any</option>' + Object.entries(options).map(([value, text]) => '<option value="' + value + '">' + text + '</option>').join('') + '</select></div>' + (key==='hltb'?hltbLimitsHtml('games'):'')).join('');
+  for(const key of Object.keys(hltbTracks)){
+    document.getElementById('games-'+key).oninput=event=>{gamesHltbLimits[key]=event.target.valueAsNumber;renderGamesTab();};
+  }
   attributeFilters.addEventListener('change', event => {
     const key = event.target.dataset.attribute;
     if (!key) return;
@@ -13422,7 +13437,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderGamesTab();
   });
   document.getElementById('games-clear-filters').addEventListener('click',()=>{
-    gamesPlatformFilter='';gamesArchiveFilter='all';gamesTagFilter=[];gamesSearch='';gamesHltbLimit=unlimitedHltb;
+    gamesPlatformFilter='';gamesArchiveFilter='all';gamesTagFilter=[];gamesSearch='';gamesHltbLimits=defaultHltbLimits();
     gamesMissingInfoOnly=false;
     Object.keys(gameAttributeSelections).forEach(key => delete gameAttributeSelections[key]);
     document.getElementById('game-search-input').value='';renderGamesTab();
@@ -14524,8 +14539,11 @@ document.getElementById('import-confirm').addEventListener('click', () => {
 
   function renderGameFilterChips() {
     const items=[];
-    showHltbLimit(document.getElementById('games-hltb-limit'),gamesHltbLimit);
-    if(gamesHltbLimit<unlimitedHltb)items.push(['hltb-limit','Main Story up to '+gamesHltbLimit+'h']);
+    for(const [key,[label]] of Object.entries(hltbTracks)){
+      const limit=gamesHltbLimits[key];
+      showHltbLimit(document.getElementById('games-'+key),limit);
+      if(limit<unlimitedHltb)items.push([key,label+' up to '+limit+'h']);
+    }
     const missingInfoButton = document.getElementById('games-missing-info');
     missingInfoButton.setAttribute('aria-pressed', String(gamesMissingInfoOnly));
     missingInfoButton.classList.toggle('btn-accent', gamesMissingInfoOnly);
@@ -14556,7 +14574,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(kind==='platform')gamesPlatformFilter='';
     if(kind==='archive')gamesArchiveFilter='all';
     if(kind==='missing-info')gamesMissingInfoOnly=false;
-    if(kind==='hltb-limit')gamesHltbLimit=unlimitedHltb;
+    if(Object.hasOwn(hltbTracks,kind))gamesHltbLimits[kind]=unlimitedHltb;
     if(Object.hasOwn(gameAttributeFilters,kind)) delete gameAttributeSelections[kind];
     if(kind==='tag')gamesTagFilter=gamesTagFilter.filter(tag=>tag!==button.dataset.filterValue);
     renderGamesTab();
