@@ -6818,6 +6818,12 @@ var EXTRA_ACCENT_PRESETS = {
         </div>
       </div>
     </div>
+    <div class="card">
+      <div class="card-header">RAWG Metascores</div>
+      <label class="field-group">Personal RAWG API key<input type="password" id="rawg-key" autocomplete="off" spellcheck="false"></label>
+      <p class="backup-hint">Stored on this device. Save an empty field to remove the key. <a href="https://rawg.io/apidocs" target="_blank" rel="noopener noreferrer">Get a RAWG key</a></p>
+      <button type="button" class="btn-ghost" id="rawg-save">Save key</button>
+    </div>
     <div class="card" id="settings-about-card">
       <div class="card-header">About PlayDex</div>
       <p class="backup-hint">Read what changed in the latest release or browse the full release history.</p>
@@ -7304,6 +7310,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
     <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><span id="dashboard-backloggd"></span></div>
+    <div class="field-group" id="rawg-profile"><strong>Metascore</strong><span id="rawg-status" role="status"></span><div id="rawg-actions"></div><small>Game data from <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer">RAWG</a></small></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -13181,12 +13188,84 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
+  const rawgKeyField=document.getElementById('rawg-key');
+  const rawgKeyStore='playdex.rawg.key';
+  rawgKeyField.value=localStorage.getItem(rawgKeyStore)||'';
+  document.getElementById('rawg-save').onclick=()=>{
+    try {
+      const key=rawgKeyField.value.trim();
+      if(key)localStorage.setItem(rawgKeyStore,key);else localStorage.removeItem(rawgKeyStore);
+      toast(key?'RAWG key saved':'RAWG key removed');
+    } catch { toast('Could not save the RAWG key on this device'); }
+  };
+  let rawgRequest;
+  function rawgPlatformMatches(platform,name){
+    const families={PC:/^(PC|Windows)$/i,PlayStation:/^PlayStation|^PS Vita|^PSP/i,Xbox:/^Xbox/i,Nintendo:/Nintendo|Switch|Wii|GameCube|Game Boy|^NES$|^SNES$/i};
+    return families[platform]?.test(name)||platform.toLowerCase()===name.toLowerCase();
+  }
+  function renderRawgProfile(game,refresh=false){
+    rawgRequest?.abort();
+    const controller=new AbortController();
+    rawgRequest=controller;
+    const status=document.getElementById('rawg-status'),actions=document.getElementById('rawg-actions');
+    const platform=normalizePlatform(game.platform),key=localStorage.getItem(rawgKeyStore);
+    const cacheKey='playdex.rawg.score.'+JSON.stringify([game.id,game.name,platform]);
+    function message(text){status.textContent=text;actions.replaceChildren();}
+    function button(label,click){
+      const el=document.createElement('button');el.type='button';el.className='btn-ghost';el.textContent=label;el.onclick=click;actions.append(el);
+    }
+    function retry(){button('Refresh Metascore',()=>renderRawgProfile(game,true));}
+    let cached;
+    try {cached=JSON.parse(localStorage.getItem(cacheKey));} catch {}
+    if(cached&&!refresh){message(cached);if(key)retry();return;}
+    if(!platform){message('Select a platform in Edit Game.');return;}
+    if(!key){message('Add your RAWG key in Settings to look up this score.');return;}
+    async function request(path,params={}){
+      const url=new URL('https://api.rawg.io/api/games'+path);
+      url.search=new URLSearchParams({...params,key});
+      const response=await fetch(url,{signal:controller.signal,credentials:'omit',cache:'no-store'});
+      if(!response.ok)throw Error(response.status===401||response.status===403?'Check your RAWG key in Settings.':response.status===429?'RAWG request limit reached. Try again later.':'RAWG lookup failed. Try again later.');
+      const data=await response.json();controller.signal.throwIfAborted();return data;
+    }
+    function failed(error){
+      if(controller.signal.aborted)return;
+      message((cached?cached+' · ':'')+(error instanceof TypeError?'Could not reach RAWG.':error.message));retry();
+    }
+    async function details(id){
+      message('Looking up the '+platform+' score…');
+      try {
+        const data=await request('/'+Number(id));
+        const scores=(data.metacritic_platforms||[]).map(row=>({name:row.platform?.name||row.platform?.platform||'',score:row.metascore}))
+          .filter(row=>rawgPlatformMatches(platform,row.name)&&Number.isInteger(row.score)&&row.score>0&&row.score<=100);
+        const result=scores.map(row=>row.score+'/100 · '+row.name).join(' / ');
+        message(result||'No Metascore available for '+platform+'.');
+        if(result){try{localStorage.setItem(cacheKey,JSON.stringify(result));}catch{}}
+        else localStorage.removeItem(cacheKey);
+        retry();
+      } catch(error){failed(error);}
+    }
+    async function search(){
+      message('Looking up '+game.name+'…');
+      try {
+        const data=await request('',{search:game.name,page_size:10});
+        const results=(data.results||[]).filter(row=>Number.isInteger(row.id));
+        const exact=results.filter(row=>row.name.trim().toLowerCase()===game.name.trim().toLowerCase());
+        if(exact.length===1){await details(exact[0].id);return;}
+        if(!results.length){message('No matching game found on RAWG.');retry();return;}
+        message('Choose the matching RAWG game.');
+        for(const row of exact.length?exact:results)button(row.name+(row.released?' ('+row.released+')':''),()=>details(row.id));
+      }catch(error){failed(error);}
+    }
+    search();
+  }
+
   function openDashboard(id) {
     const game = contentEntry(id);
     if (!game) return;
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
+    renderRawgProfile(game);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
     document.getElementById('dashboard-modal').classList.add('open');

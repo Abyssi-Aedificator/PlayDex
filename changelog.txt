@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- See platform-specific RAWG Metascores in game profiles using a personal API key saved in Settings.
+
 Version 4.4.0
 -------------------
 - Open Backloggd directly from the Session saved popup.
