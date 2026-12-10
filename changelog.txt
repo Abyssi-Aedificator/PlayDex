@@ -3,7 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Group HLTB time limits into a compact panel with each value beside its label.
+- Group HLTB time limits into a compact panel with each value beside its label and extra spacing above and below the panel.
 - Set separate Main Story and Main + Extra maximums below the HLTB status filter in Games and Play order.
 - Filter Play order by the same HLTB statuses available in Games.
 
