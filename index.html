@@ -5150,9 +5150,12 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   @media(max-width:420px){.game-milestone-row{flex-wrap:wrap;}.game-milestone-row > label{flex-basis:100%;}.game-milestone-actions{margin-left:auto;}}
 
 #dashboard-modal .milestone-dashboard { width:calc(100vw - 32px); max-width:560px; box-sizing:border-box; }
-.dashboard-title-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 14px; margin-bottom:14px; }
+.dashboard-title-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
 .dashboard-title-row h3 { margin:0; overflow-wrap:anywhere; }
-#dashboard-backloggd { color:var(--text2); font-size:13px; text-underline-offset:3px; }
+#dashboard-backloggd { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600; text-decoration:none; }
+#dashboard-backloggd[hidden] { display:none; }
+#dashboard-backloggd:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
+#dashboard-backloggd:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
  #dashboard-modal .milestone-dashboard { max-width:1000px; }
@@ -7300,7 +7303,7 @@ var EXTRA_ACCENT_PRESETS = {
 <div class="modal-overlay" id="dashboard-modal">
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
-    <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><a id="dashboard-backloggd" target="_blank" rel="noopener noreferrer">View on Backloggd</a></div>
+    <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><a id="dashboard-backloggd" target="_blank" rel="noopener noreferrer" aria-label="View on Backloggd (opens in a new tab)">Backloggd<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-10 10M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></a></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
