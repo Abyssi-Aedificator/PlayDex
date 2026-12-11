@@ -1,9 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 5.0.3
 -------------------
-- Move the individual game status selector from Edit Game to the game profile.
+- Move the individual game status selector from Edit Game to the game profile header beside Backloggd.
 - Redesign the batch game status dialog to match other game pickers.
 
 Version 5.0.2

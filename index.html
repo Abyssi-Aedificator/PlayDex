@@ -5148,7 +5148,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link[hidden] { display:none; }
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.dashboard-status { max-width:240px; margin-bottom:16px; }
+.dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
+.dashboard-header-actions > :empty { display:none; }
+.dashboard-status select,.dashboard-status .mx-select-button { width:auto; min-width:112px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
  #dashboard-modal .milestone-dashboard { max-width:1000px; }
@@ -6074,7 +6076,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">5.0.2</span>
+    <span class="version-badge">5.0.3</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7300,8 +7302,13 @@ var EXTRA_ACCENT_PRESETS = {
 <div class="modal-overlay" id="dashboard-modal">
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
-    <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><span id="dashboard-backloggd"></span></div>
-    <div class="field-group dashboard-status"><label for="dashboard-status">Status</label><select id="dashboard-status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+    <div class="dashboard-title-row">
+      <h3 id="dashboard-title"></h3>
+      <div class="dashboard-header-actions">
+        <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+        <span id="dashboard-backloggd"></span>
+      </div>
+    </div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -16865,7 +16872,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '5.0.2';
+    const APP_VERSION = '5.0.3';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
