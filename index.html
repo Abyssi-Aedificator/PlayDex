@@ -5678,6 +5678,11 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 .planner-empty { padding:24px 12px; text-align:center; color:var(--text2); font-size:13px; line-height:1.7; }
 .planner-pick { display:flex; gap:12px; align-items:center; cursor:pointer; min-width:0; }
 .planner-pick-name { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; overflow-wrap:anywhere; }
+.batch-status-selection { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 12px; margin:4px 0 8px; }
+.batch-status-selection :is(.milestone-step-toggle,.backup-hint) { margin:0; }
+.batch-status-game { min-width:0; overflow-wrap:anywhere; }
+#batch-status-games[hidden] { display:none; }
+.batch-status-destination { margin-top:16px; }
 .planner-pick[hidden],#planner-weekday-fields[hidden] { display:none; }
 #planner-picker-search { width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); color:var(--text); font:inherit; }
 @media(max-width:700px) {
@@ -14650,15 +14655,20 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const originalStatuses=new Map(library.map(game=>[game.id,gameLibraryStatus(game)]));
     const options=Object.entries(GAME_STATUS_LABELS).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
     d2Edit('Batch update game status',
-      '<label class="d2-field">New status<select id="batch-status-value"><option value="">Choose a status</option>'+options+'</select></label>'+
-      '<label class="d2-field">Search games<input type="search" id="batch-status-search"></label>'+
-      '<label class="d2-field">Current status<select id="batch-status-filter"><option value="">All statuses</option>'+options+'</select></label>'+
-      '<label class="order-filter-option"><input type="checkbox" id="batch-status-all">Select all shown games</label>'+
-      '<p class="backup-hint" id="batch-status-count" role="status"></p>'+
-      '<div class="play-order-choices" id="batch-status-games">'+library.map(game=>
-        '<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(game.id)+'"><span>'+
-        escHtml(game.name)+' · '+GAME_STATUS_LABELS[originalStatuses.get(game.id)]+'</span></label>').join('')+'</div>'+
-      '<p id="batch-status-empty" class="backup-hint" hidden>No matching games.</p>',()=>{
+      '<div class="play-order-picker-filters">'+
+        '<label class="d2-field">Search games<input type="text" id="batch-status-search" placeholder="Search by game name" autocomplete="off"></label>'+
+        '<label class="d2-field">Current status<select id="batch-status-filter"><option value="">All statuses</option>'+options+'</select></label>'+
+      '</div>'+
+      '<div class="batch-status-selection">'+
+        '<label class="milestone-step-toggle"><input type="checkbox" id="batch-status-all">Select all shown games</label>'+
+        '<p class="backup-hint" id="batch-status-count" role="status"></p>'+
+      '</div>'+
+      '<div class="d2-assign-list" id="batch-status-games">'+library.map(game=>
+        '<label class="planner-pick"><input type="checkbox" value="'+milestoneAttr(game.id)+'">'+gameCoverHtml(game)+
+        '<span class="batch-status-game"><strong>'+escHtml(game.name)+'</strong><small>'+
+        GAME_STATUS_LABELS[originalStatuses.get(game.id)]+'</small></span></label>').join('')+'</div>'+
+      '<p id="batch-status-empty" class="backup-hint" hidden>No matching games.</p>'+
+      '<label class="d2-field batch-status-destination">Move selected games to<select id="batch-status-value"><option value="">Choose a status</option>'+options+'</select></label>',()=>{
         const status=document.getElementById('batch-status-value').value;
         if(!Object.hasOwn(GAME_STATUS_LABELS,status))throw Error('Choose a new status.');
         const ids=new Set(rows.filter(row=>row.firstElementChild.checked).map(row=>row.firstElementChild.value));
@@ -14692,6 +14702,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         row.hidden=!game.name.toLowerCase().includes(query)||(!!filter.value&&filter.value!==originalStatuses.get(game.id));
       });
       const shown=rows.filter(row=>!row.hidden),checked=shown.filter(row=>row.firstElementChild.checked).length;
+      list.hidden=!shown.length;
       all.disabled=!shown.length;
       all.checked=shown.length>0&&checked===shown.length;
       all.indeterminate=checked>0&&checked<shown.length;

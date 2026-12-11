@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Redesign the batch game status dialog to match other game pickers.
+
 Version 5.0.2
 -------------------
 - Change the status of multiple games at once from Settings → Data maintenance.
