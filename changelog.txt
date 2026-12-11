@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 5.0.4
+-------------------
+- Clear assigned genres for multiple games from Batch update genres.
+
 Version 5.0.3
 -------------------
 - Move the individual game status selector from Edit Game to the game profile header beside Backloggd.

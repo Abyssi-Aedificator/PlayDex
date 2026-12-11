@@ -6076,7 +6076,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">5.0.3</span>
+    <span class="version-badge">5.0.4</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14742,6 +14742,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const originalGenres=new Map(library.map(game=>[game.id,normalizeGameGenre(game.genre)]));
     d2Edit('Batch update genres',
       '<label class="d2-field">Genre<input type="text" id="batch-genre-value" list="batch-genre-options" maxlength="80" autocomplete="off"></label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-clear">Clear genre for selected games</label>'+
       '<datalist id="batch-genre-options">'+gameGenreSuggestionsHtml()+'</datalist>'+
       '<label class="d2-field">Search games<input type="text" id="batch-genre-search" autocomplete="off"></label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-active">Active games only (Playing or Backlog)</label>'+
@@ -14752,19 +14753,31 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         '<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(game.id)+'"><span>'+
         escHtml(game.name)+' · '+escHtml(originalGenres.get(game.id)||'No genre')+'</span></label>').join('')+'</div>'+
       '<p class="backup-hint" id="batch-genre-empty" hidden>No matching games.</p>'+
-      '<p class="backup-hint">Saving replaces the current genre for every selected game.</p>',()=>{
+      '<p class="backup-hint">Apply genre updates every selected game.</p>',()=>{
+        const clear=document.getElementById('batch-genre-clear').checked;
         const genre=normalizeGameGenre(document.getElementById('batch-genre-value').value);
-        if(!genre)throw Error('Enter a genre.');
+        if(!clear&&!genre)throw Error('Enter a genre or select Clear genre.');
         const selected=new Set(rows.filter(row=>row.firstElementChild.checked).map(row=>row.firstElementChild.value));
         if(!selected.size)throw Error('Select at least one game.');
         const current=games.filter(game=>selected.has(game.id));
         if(current.length!==selected.size||current.some(game=>normalizeGameGenre(game.genre)!==originalGenres.get(game.id))){
           throw Error('A selected game changed. Reopen Batch update genres to review it.');
         }
-        if(current.some(game=>game.genre!==genre))d2SaveLibrary(games.map(game=>selected.has(game.id)?{...game,genre}:game));
-        toast('Genre saved for '+selected.size+(selected.size===1?' game':' games'));
+        if(current.some(game=>clear?Object.hasOwn(game,'genre'):game.genre!==genre)){
+          const next=structuredClone(games);
+          for(const game of next){
+            if(!selected.has(game.id))continue;
+            if(clear)delete game.genre;
+            else game.genre=genre;
+          }
+          d2SaveLibrary(next);
+        }
+        toast((clear?'Genre cleared for ':'Genre saved for ')+selected.size+(selected.size===1?' game':' games'));
       },'Apply genre');
 
+    const clear=document.getElementById('batch-genre-clear');
+    const genreField=document.getElementById('batch-genre-value');
+    clear.onchange=()=>{genreField.disabled=clear.checked;};
     const list=document.getElementById('batch-genre-games');
     const rows=[...list.children];
     const search=document.getElementById('batch-genre-search');
@@ -16872,7 +16885,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '5.0.3';
+    const APP_VERSION = '5.0.4';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
