@@ -6068,7 +6068,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">5.0.1</span>
+    <span class="version-badge">5.0.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14632,10 +14632,79 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     genreButton.setAttribute('aria-haspopup','dialog');
     genreButton.onclick=openBatchGenres;
     maintenance.append(genreHint,genreButton);
+    const statusHint=genreHint.cloneNode();
+    statusHint.textContent='Move several games to Playing, Backlog, or Archived at once.';
+    const statusButton=genreButton.cloneNode();
+    statusButton.id='batch-game-status';
+    statusButton.textContent='Batch update game status';
+    statusButton.onclick=openBatchGameStatus;
+    maintenance.append(statusHint,statusButton);
     const risk=document.createElement('div');risk.className='settings-risk-actions';
     risk.append(document.getElementById('dbxDisconnectBtn'));document.getElementById('dbx-connected').append(risk);
   }
   organizeSettings();
+
+  function openBatchGameStatus(){
+    if(!games.length){toast('Add a game before updating statuses.');return;}
+    const library=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true}));
+    const originalStatuses=new Map(library.map(game=>[game.id,gameLibraryStatus(game)]));
+    const options=Object.entries(GAME_STATUS_LABELS).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
+    d2Edit('Batch update game status',
+      '<label class="d2-field">New status<select id="batch-status-value"><option value="">Choose a status</option>'+options+'</select></label>'+
+      '<label class="d2-field">Search games<input type="search" id="batch-status-search"></label>'+
+      '<label class="d2-field">Current status<select id="batch-status-filter"><option value="">All statuses</option>'+options+'</select></label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-status-all">Select all shown games</label>'+
+      '<p class="backup-hint" id="batch-status-count" role="status"></p>'+
+      '<div class="play-order-choices" id="batch-status-games">'+library.map(game=>
+        '<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(game.id)+'"><span>'+
+        escHtml(game.name)+' · '+GAME_STATUS_LABELS[originalStatuses.get(game.id)]+'</span></label>').join('')+'</div>'+
+      '<p id="batch-status-empty" class="backup-hint" hidden>No matching games.</p>',()=>{
+        const status=document.getElementById('batch-status-value').value;
+        if(!Object.hasOwn(GAME_STATUS_LABELS,status))throw Error('Choose a new status.');
+        const ids=new Set(rows.filter(row=>row.firstElementChild.checked).map(row=>row.firstElementChild.value));
+        if(!ids.size)throw Error('Select at least one game.');
+        const current=games.filter(game=>ids.has(game.id));
+        if(current.length!==ids.size||current.some(game=>gameLibraryStatus(game)!==originalStatuses.get(game.id))){
+          throw Error('A selected game changed. Reopen the dialog to review its status.');
+        }
+        const changed=current.filter(game=>gameLibraryStatus(game)!==status);
+        if(!changed.length){toast('The selected games already have that status');return;}
+        if(status!=='playing'&&changed.some(game=>game.id===activeSession?.gameId))throw Error('Stop the current session first.');
+        if(status==='playing'&&!restoredContentFitsBudget(changed.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
+        const changedIds=new Set(changed.map(game=>game.id)),next=structuredClone(games);
+        for(const game of next){
+          if(!changedIds.has(game.id))continue;
+          game.archived=status==='archived';
+          if(status==='backlog')game.backlog=true;
+          else if(status==='playing')delete game.backlog;
+        }
+        d2SaveLibrary(next);
+        toast('Updated status for '+changed.length+(changed.length===1?' game':' games'));
+      },'Apply status');
+
+    const list=document.getElementById('batch-status-games'),rows=[...list.children];
+    const search=document.getElementById('batch-status-search'),filter=document.getElementById('batch-status-filter');
+    const all=document.getElementById('batch-status-all');
+    function updateSelection(){
+      const query=search.value.trim().toLowerCase();
+      rows.forEach((row,index)=>{
+        const game=library[index];
+        row.hidden=!game.name.toLowerCase().includes(query)||(!!filter.value&&filter.value!==originalStatuses.get(game.id));
+      });
+      const shown=rows.filter(row=>!row.hidden),checked=shown.filter(row=>row.firstElementChild.checked).length;
+      all.disabled=!shown.length;
+      all.checked=shown.length>0&&checked===shown.length;
+      all.indeterminate=checked>0&&checked<shown.length;
+      document.getElementById('batch-status-empty').hidden=shown.length>0;
+      document.getElementById('batch-status-count').textContent=rows.filter(row=>row.firstElementChild.checked).length+' selected';
+    }
+    search.oninput=filter.onchange=list.onchange=updateSelection;
+    all.onchange=()=>{
+      for(const row of rows)if(!row.hidden)row.firstElementChild.checked=all.checked;
+      updateSelection();
+    };
+    updateSelection();
+  }
 
   function openBatchGenres(){
     if(!games.length){toast('Add a game before updating genres.');return;}
@@ -16773,7 +16842,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '5.0.1';
+    const APP_VERSION = '5.0.2';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
