@@ -5148,6 +5148,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link[hidden] { display:none; }
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.dashboard-status { max-width:240px; margin-bottom:16px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
  #dashboard-modal .milestone-dashboard { max-width:1000px; }
@@ -6937,8 +6938,6 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="text" id="rename-genre" list="rename-genre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
       <datalist id="rename-genre-options"></datalist>
     </div>
-    <p class="backup-hint">Exclude this game from weekly rotation. Existing sessions and statistics are kept.</p>
-    <div class="field-group"><label for="rename-status">Status</label><select id="rename-status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="rename-cancel">Cancel</button>
       <button class="btn btn-start" id="rename-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
@@ -7302,6 +7301,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal milestone-dashboard">
     <div class="dash-cover" id="dashboard-cover"></div>
     <div class="dashboard-title-row"><h3 id="dashboard-title"></h3><span id="dashboard-backloggd"></span></div>
+    <div class="field-group dashboard-status"><label for="dashboard-status">Status</label><select id="dashboard-status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -13179,11 +13179,26 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
+  const dashboardStatus=document.getElementById('dashboard-status');
+  dashboardStatus.addEventListener('change',()=>{
+    const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
+    if(!game||gameLibraryStatus(game)===dashboardStatus.value)return;
+    try{
+      updateGameStatuses([game],dashboardStatus.value);
+      renderDashboardBody(contentEntry(game.id));
+      toast('Status updated');
+    }catch(error){
+      dashboardStatus.value=gameLibraryStatus(game);
+      toast(error.message);
+    }
+  });
+
   function openDashboard(id) {
     const game = contentEntry(id);
     if (!game) return;
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
+    dashboardStatus.value=gameLibraryStatus(game);
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
@@ -13538,7 +13553,6 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-genre').value = game.genre || '';
     document.getElementById('rename-genre-options').innerHTML = gameGenreSuggestionsHtml();
     gamePlatformField.value = game.platform || '';
-    document.getElementById('rename-status').value = gameLibraryStatus(game);
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
     const urlField = document.getElementById('cover-url');
     urlField.value = (game.image && !/^data:image\//.test(game.image)) ? game.image : '';
@@ -13556,12 +13570,6 @@ var EXTRA_ACCENT_PRESETS = {
     const game = games.find(g => g.id === pendingRenameGameId);
     if (game) {
       const library=structuredClone(games),next=library.find(entry=>entry.id===game.id),preferences=structuredClone(settings);
-      const status=document.getElementById('rename-status').value;
-      if(status!=='playing'&&activeSession?.gameId===game.id){toast('Stop the current session first');return;}
-      if(!rotationEntryEligible(game)&&status==='playing'&&!restoredContentFitsBudget([game.id])){toast('Restoring this game would exceed the weekly rotation budget.');return;}
-      next.archived=status==='archived';
-      if(status==='backlog')next.backlog=true;
-      else if(status!=='archived')delete next.backlog;
       next.name=name;next.tags=normalizeTags(document.getElementById('rename-tags').value.split(','));next.platform=gamePlatformField.value;
       const genre = normalizeGameGenre(document.getElementById('rename-genre').value);
       if (genre) next.genre = genre;
@@ -14649,6 +14657,19 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   organizeSettings();
 
+  function updateGameStatuses(changed,status){
+    if(status!=='playing'&&changed.some(game=>game.id===activeSession?.gameId))throw Error('Stop the current session first.');
+    if(status==='playing'&&!restoredContentFitsBudget(changed.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
+    const changedIds=new Set(changed.map(game=>game.id)),next=structuredClone(games);
+    for(const game of next){
+      if(!changedIds.has(game.id))continue;
+      game.archived=status==='archived';
+      if(status==='backlog')game.backlog=true;
+      else if(status==='playing')delete game.backlog;
+    }
+    d2SaveLibrary(next);
+  }
+
   function openBatchGameStatus(){
     if(!games.length){toast('Add a game before updating statuses.');return;}
     const library=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true}));
@@ -14679,16 +14700,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         }
         const changed=current.filter(game=>gameLibraryStatus(game)!==status);
         if(!changed.length){toast('The selected games already have that status');return;}
-        if(status!=='playing'&&changed.some(game=>game.id===activeSession?.gameId))throw Error('Stop the current session first.');
-        if(status==='playing'&&!restoredContentFitsBudget(changed.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
-        const changedIds=new Set(changed.map(game=>game.id)),next=structuredClone(games);
-        for(const game of next){
-          if(!changedIds.has(game.id))continue;
-          game.archived=status==='archived';
-          if(status==='backlog')game.backlog=true;
-          else if(status==='playing')delete game.backlog;
-        }
-        d2SaveLibrary(next);
+        updateGameStatuses(changed,status);
         toast('Updated status for '+changed.length+(changed.length===1?' game':' games'));
       },'Apply status');
 

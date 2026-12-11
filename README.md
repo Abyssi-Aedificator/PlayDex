@@ -31,7 +31,7 @@ Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. 
 
 ## Planning
 
-Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
+Change an individual game’s status from its profile. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
 
 ### Weekly rotation
 
