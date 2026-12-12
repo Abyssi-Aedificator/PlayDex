@@ -6076,7 +6076,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">5.0.4</span>
+    <span class="version-badge">5.0.5</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -13135,7 +13135,7 @@ var EXTRA_ACCENT_PRESETS = {
         return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
-            missingPlatformBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
+            missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             tagsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) +
           '</div></div>' +
@@ -13158,7 +13158,7 @@ var EXTRA_ACCENT_PRESETS = {
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">Archived</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
-            missingPlatformBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
+            missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             tagsHtml(g) +
             gameMeta(count, e) +
           '</div></div>' +
@@ -15396,6 +15396,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function missingPlatformBadge(game) {
     return normalizePlatform(game.platform)?'':' <span class="game-platform-badge">No platform</span>';
   }
+  function missingGenreBadge(game) {
+    return normalizeGameGenre(game.genre) ? '' : ' <span class="game-platform-badge">No genre</span>';
+  }
   function missingPlaythroughBadge(game) {
     return game.playthroughs?.length?'':' <span class="game-platform-badge">No playthrough</span>';
   }
@@ -16886,7 +16889,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '5.0.4';
+    const APP_VERSION = '5.0.5';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

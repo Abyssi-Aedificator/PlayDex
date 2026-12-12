@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 5.0.5
 -------------------
+- Show a No genre badge on games without an assigned genre.
 - Exclude archived games from the Missing information filter.
 
 Version 5.0.4
