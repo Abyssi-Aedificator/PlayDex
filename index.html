@@ -5150,8 +5150,6 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
 .dashboard-header-actions > :empty { display:none; }
-.dashboard-free-to-play { display:inline-flex; align-items:center; gap:6px; font-size:.8rem; color:var(--text2); cursor:pointer; }
-.dashboard-free-to-play input { margin:0; accent-color:var(--accent); }
 .dashboard-status select,.dashboard-status .mx-select-button { width:auto; min-width:112px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
@@ -7307,7 +7305,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="dashboard-title-row">
       <h3 id="dashboard-title"></h3>
       <div class="dashboard-header-actions">
-        <label class="dashboard-free-to-play"><input type="checkbox" id="dashboard-free-to-play">Free to play</label>
+        <button class="btn-ghost" type="button" id="dashboard-free-to-play" aria-pressed="false">Free to play</button>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
@@ -13196,18 +13194,23 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   const dashboardFreeToPlay=document.getElementById('dashboard-free-to-play');
-  dashboardFreeToPlay.addEventListener('change',()=>{
+  function showDashboardFreeToPlay(game){
+    const marked=game.freeToPlay===true;
+    dashboardFreeToPlay.setAttribute('aria-pressed',String(marked));
+    dashboardFreeToPlay.classList.toggle('btn-accent',marked);
+  }
+  dashboardFreeToPlay.addEventListener('click',()=>{
     const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
     if(!game)return;
     const library=structuredClone(games);
     const next=library.find(entry=>entry.id===game.id);
-    if(dashboardFreeToPlay.checked)next.freeToPlay=true;
+    if(game.freeToPlay!==true)next.freeToPlay=true;
     else delete next.freeToPlay;
     try{
       d2SaveLibrary(library);
+      showDashboardFreeToPlay(next);
       toast('Free-to-play setting saved');
     }catch(error){
-      dashboardFreeToPlay.checked=game.freeToPlay===true;
       toast(error.message);
     }
   });
@@ -13231,7 +13234,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     dashboardStatus.value=gameLibraryStatus(game);
-    dashboardFreeToPlay.checked=game.freeToPlay===true;
+    showDashboardFreeToPlay(game);
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);

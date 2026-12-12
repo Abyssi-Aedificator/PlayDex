@@ -3,7 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Mark games as free to play in their profiles and filter by that label in Games and Play order.
+- Mark games as free to play with a themed toggle in their profiles and filter by that label in Games and Play order.
 
 Version 5.0.6
 -------------------
