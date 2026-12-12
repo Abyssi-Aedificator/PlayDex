@@ -1,35 +1,16 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
--------------------
-- Mark games as free to play with a themed toggle in their profiles and filter by that label in Games and Play order.
-
-Version 5.0.6
--------------------
-- Missing information no longer flags games solely because they have no playthrough.
-
-Version 5.0.5
--------------------
-- Show a No genre badge on games without an assigned genre.
-- Exclude archived games from the Missing information filter.
-
-Version 5.0.4
--------------------
-- Clear assigned genres for multiple games from Batch update genres.
-
-Version 5.0.3
--------------------
-- Move the individual game status selector from Edit Game to the game profile header beside Backloggd.
-- Redesign the batch game status dialog to match other game pickers.
-
-Version 5.0.2
--------------------
-- Change the status of multiple games at once from Settings → Data maintenance.
-
-Version 5.0.1
+Version 5.1.0
 -------------------
 - Remove RAWG Metascore lookups and API key settings.
+- Change the status of multiple games at once from Settings → Data maintenance using the standard game picker layout.
+- Change a game’s status directly from its profile beside Backloggd.
+- Clear assigned genres for multiple games from Batch update genres.
+- Show a No genre badge on games without an assigned genre.
+- Exclude archived games from Missing information and treat playthroughs as optional.
+- Mark games as free to play from the profile header and filter by that label in Games and Play order.
+- Match the heights of the Free to play, Status, and Backloggd controls.
 
 Version 5.0.0
 -------------------
