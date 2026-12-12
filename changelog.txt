@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Exclude archived games from the Missing information filter.
+
 Version 5.0.4
 -------------------
 - Clear assigned genres for multiple games from Batch update genres.
