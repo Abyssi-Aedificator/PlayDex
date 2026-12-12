@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Mark games as free to play in their profiles and filter by that label in Games and Play order.
+
 Version 5.0.6
 -------------------
 - Missing information no longer flags games solely because they have no playthrough.

@@ -5150,6 +5150,8 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
 .dashboard-header-actions > :empty { display:none; }
+.dashboard-free-to-play { display:inline-flex; align-items:center; gap:6px; font-size:.8rem; color:var(--text2); cursor:pointer; }
+.dashboard-free-to-play input { margin:0; accent-color:var(--accent); }
 .dashboard-status select,.dashboard-status .mx-select-button { width:auto; min-width:112px; }
 #dashboard-body > * { min-width:0; }
 @media(min-width:850px) {
@@ -7305,6 +7307,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="dashboard-title-row">
       <h3 id="dashboard-title"></h3>
       <div class="dashboard-header-actions">
+        <label class="dashboard-free-to-play"><input type="checkbox" id="dashboard-free-to-play">Free to play</label>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
@@ -7538,6 +7541,7 @@ var EXTRA_ACCENT_PRESETS = {
       const genre = normalizeGameGenre(g.genre);
       if (genre) o.genre = genre;
       if (g.backlog === true) o.backlog = true;
+      if (g.freeToPlay === true) o.freeToPlay = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
       for(const run of o.playthroughs||[])run.content={base:run.content?.base||{milestones:[]}};
@@ -7668,6 +7672,7 @@ var EXTRA_ACCENT_PRESETS = {
   let gamesArchiveFilter = 'all';
   let gamesMissingInfoOnly = false;
   const gameAttributeFilters = {
+    freeToPlay: ['Free to play', { yes:'Marked free to play', no:'Not marked free to play' }],
     pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
     cover: ['Cover', { yes:'Has cover', no:'No cover' }],
     genre: ['Genre', {}],
@@ -12182,6 +12187,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['rotation', 'Weekly rotation', [['in','In this week’s rotation'], ['out','Outside this week’s rotation']]],
     ['platform', 'Platform', []],
     ['genre', 'Genre', []],
+    ['freeToPlay', gameAttributeFilters.freeToPlay[0], Object.entries(gameAttributeFilters.freeToPlay[1])],
     ['hltb', gameAttributeFilters.hltb[0], Object.entries(gameAttributeFilters.hltb[1])],
     ['tags', 'Tags', []],
     ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
@@ -12277,6 +12283,7 @@ var EXTRA_ACCENT_PRESETS = {
           const included=category==='playing' && rotation.has(node.gameId);
           return selected.includes(included?'in':'out');
         }
+        case 'freeToPlay': return hasLibraryGame && selected.includes(game.freeToPlay===true?'yes':'no');
         case 'hltb': return hasLibraryGame && selected.includes(gameHltbStatus(game));
         case 'genre': {
           if(!hasLibraryGame)return false;
@@ -13035,6 +13042,7 @@ var EXTRA_ACCENT_PRESETS = {
       const values = {
         genre: genre ? 'value:'+genre.toLowerCase() : 'missing',
         pinned: g.pinned ? 'yes' : 'no',
+        freeToPlay: g.freeToPlay===true?'yes':'no',
         cover: g.image ? 'yes' : 'no',
         hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
@@ -13187,6 +13195,22 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
+  const dashboardFreeToPlay=document.getElementById('dashboard-free-to-play');
+  dashboardFreeToPlay.addEventListener('change',()=>{
+    const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
+    if(!game)return;
+    const library=structuredClone(games);
+    const next=library.find(entry=>entry.id===game.id);
+    if(dashboardFreeToPlay.checked)next.freeToPlay=true;
+    else delete next.freeToPlay;
+    try{
+      d2SaveLibrary(library);
+      toast('Free-to-play setting saved');
+    }catch(error){
+      dashboardFreeToPlay.checked=game.freeToPlay===true;
+      toast(error.message);
+    }
+  });
   const dashboardStatus=document.getElementById('dashboard-status');
   dashboardStatus.addEventListener('change',()=>{
     const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
@@ -13207,6 +13231,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     dashboardStatus.value=gameLibraryStatus(game);
+    dashboardFreeToPlay.checked=game.freeToPlay===true;
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
