@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 5.0.6
+-------------------
+- Missing information no longer flags games solely because they have no playthrough.
+
 Version 5.0.5
 -------------------
 - Show a No genre badge on games without an assigned genre.

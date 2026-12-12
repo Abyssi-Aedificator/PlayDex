@@ -18,7 +18,7 @@ Browser storage is specific to the browser profile and site address. Export a JS
 
 - **Games** groups titles into **Playing**, **Backlog**, and **Archived**. Playing games can appear in Today and weekly rotation. Backlog and archived games retain their recorded history.
 - **Edit Game** manages covers, platform, tags, genre, and status. The genre field suggests saved genres as you type and accepts new ones.
-- **Games → Filters → Missing information** finds Playing and Backlog games missing any of these details: platform, cover, genre, HLTB estimate, or playthrough. An HLTB status of unavailable or not needed counts as filled in. The filter panel also offers individual genre, HLTB, and playthrough filters.
+- **Games → Filters → Missing information** finds Playing and Backlog games missing any of these details: platform, cover, genre, or HLTB estimate. An HLTB status of unavailable or not needed counts as filled in. The filter panel also offers individual genre, HLTB, and playthrough filters.
 - **Settings → Data → Batch update genres** assigns one genre to selected games. Search by title, show only games with no genre, or limit the picker to Playing and Backlog games.
 - **Sessions** supports manual entries, corrections, filtering, and CSV export. On larger screens, the session list is part of Today. **Clear filters** resets both date fields to today. The session-level **Synced** flag is a manual record marker.
 - **Settings → Data → Check session history** flags overlapping sessions, sessions under five active minutes, unusually long sessions, active durations ending in `:00` seconds, and missing game references. Each correction or deletion is initiated by the user.
