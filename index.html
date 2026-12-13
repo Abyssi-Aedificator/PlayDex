@@ -6186,7 +6186,7 @@ var EXTRA_ACCENT_PRESETS = {
         <span class="goal-text" id="goal-percent"></span>
       </div>
       <div class="goal-week-budget"><span>Weekly goal (7 days)</span><strong id="goal-week-budget">0:00:00</strong></div>
-      <div class="goal-week-budget" style="grid-row:6"><span>Daily average (last week)</span><strong id="goal-week-average">0s</strong></div>
+      <div class="goal-week-budget" style="grid-row:6"><span id="goal-week-average-label">Daily average (last week)</span><strong id="goal-week-average">0s</strong></div>
     </div>
 
     <div class="card" id="start-game-card">
@@ -6752,8 +6752,15 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card">
       <div class="card-header">Playtime goal</div>
-      <label class="dbx-toggle"><input type="checkbox" id="setAutoDailyGoal"><span class="dbx-toggle-label">Automatically use last week's daily average</span></label>
-      <p class="backup-hint">Uses the previous calendar week's average rounded to whole hours. Manual editing is disabled while enabled. The weekly rotation budget is seven times the daily goal and updates automatically each week.</p>
+      <label class="dbx-toggle"><input type="checkbox" id="setAutoDailyGoal"><span class="dbx-toggle-label">Automatically set the daily goal</span></label>
+      <div class="field-group">
+        <label for="auto-goal-period">Calculation period</label>
+        <select id="auto-goal-period">
+          <option value="7">Previous calendar week (7 days)</option>
+          <option value="30">Last 30 completed days</option>
+        </select>
+      </div>
+      <p class="backup-hint">The previous week rounds to whole hours. The 30-day average includes rest days, rounds to the nearest minute, and updates at midnight. The weekly rotation budget is seven times the daily goal.</p>
       <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red)" hidden></p>
     </div>
     <div class="card"><div class="card-header">Upcoming releases</div><div class="field-group"><label for="upcoming-reminder-days">Show release reminders on Today</label><select id="upcoming-reminder-days"><option value="0">Off</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option></select></div><div class="field-group"><label for="upcoming-reminder-priority">Minimum priority</label><select id="upcoming-reminder-priority"><option value="low">Low and above (all priorities)</option><option value="medium">Medium and above</option><option value="high">High only</option></select></div><p class="backup-hint">Show saved releases arriving within the selected period, including release day. Hidden while a timer is running.</p></div>
@@ -7643,7 +7650,7 @@ var EXTRA_ACCENT_PRESETS = {
     scheduleAutoUpload();
   }
   function defaultSettings() {
-    return { sessionMilestonePrompts:true, showTodayMilestones:true, dailyGoalMinutes: 0, theme: 'system', accent: null, achievementUnlocks: {}, achievementLevel: 0, questView: null, questNotified: null, dailyQuestPicks: null, weeklyQuestPicks: null, dailyFullClear: null, name: '', tabTitle: true, targetNotif: false, idleRemindMin: 0, staleDays: 0, stalePrompt: false, topPeriod: 'week', uiStyle: 'classic', weekStartsOn: 'monday' };
+    return { sessionMilestonePrompts:true, showTodayMilestones:true, autoGoalDays:7, dailyGoalMinutes: 0, theme: 'system', accent: null, achievementUnlocks: {}, achievementLevel: 0, questView: null, questNotified: null, dailyQuestPicks: null, weeklyQuestPicks: null, dailyFullClear: null, name: '', tabTitle: true, targetNotif: false, idleRemindMin: 0, staleDays: 0, stalePrompt: false, topPeriod: 'week', uiStyle: 'classic', weekStartsOn: 'monday' };
   }
 
   function loadSettings() {
@@ -8345,6 +8352,7 @@ var EXTRA_ACCENT_PRESETS = {
     const date=value=>typeof value==='string' && Number.isFinite(Date.parse(value));
     if (!record(data) || !Array.isArray(data.games) || !Array.isArray(data.sessions)) throw new Error('Invalid PlayDex backup');
     if (data.settings !== undefined && !record(data.settings)) throw new Error('Invalid backup settings');
+    if(data.settings?.autoGoalDays!==undefined&&![7,30].includes(data.settings.autoGoalDays))throw Error('Invalid automatic goal period');
     const gameIds=new Set(),sessionIds=new Set();
     data.games.forEach(game=>{
       if (!record(game) || !text(game.id) || !text(game.name) || gameIds.has(game.id)) throw new Error('Invalid or duplicate game');
@@ -9511,8 +9519,20 @@ var EXTRA_ACCENT_PRESETS = {
     return Math.min(24, Math.max(0, Math.round(total / 7 / 3600000)));
   }
 
+  function automaticDailyGoalMinutes(today=todayStr()) {
+    if(settings.autoGoalDays!==30)return lastWeekAverageHours()*60;
+    const firstDay=addDays(today,-30);
+    let total=0;
+    for(const session of sessions){
+      if(session.stop===null)continue;
+      const day=dateKey(session.start);
+      if(day>=firstDay&&day<today)total+=recordedSessionMs(session);
+    }
+    return Math.round(total/30/60000);
+  }
+
   function effectiveDailyGoalMinutes() {
-    return settings.autoDailyGoal ? lastWeekAverageHours()*60 : (Number(settings.dailyGoalMinutes)||0);
+    return settings.autoDailyGoal ? automaticDailyGoalMinutes() : (Number(settings.dailyGoalMinutes)||0);
   }
 
   function renderGoal() {
@@ -9527,7 +9547,10 @@ var EXTRA_ACCENT_PRESETS = {
     const todayTotal = Math.floor((todaySessionsMs()+liveToday)/60000)*60000;
     const weeklyBudget = weeklyRotationBudgetMinutes();
     document.getElementById('goal-week-budget').textContent = (weeklyBudget || automatic) ? fmtDurationMinutes(weeklyBudget*60000) : 'Not set';
-    document.getElementById('goal-week-average').textContent = lastWeekAverageHours() + 'h';
+    document.getElementById('auto-goal-period').value=settings.autoGoalDays===30?'30':'7';
+    document.getElementById('goal-week-average-label').textContent=settings.autoGoalDays===30?'Daily average (last 30 days)':'Daily average (last week)';
+    document.getElementById('goal-week-average').textContent=settings.autoGoalDays===30?
+      fmtDurationMinutes(automaticDailyGoalMinutes()*60000):lastWeekAverageHours()+'h';
     const goalText = document.getElementById('goal-text');
     const track = document.getElementById('goal-track');
     const fill = document.getElementById('goal-fill');
@@ -9765,8 +9788,8 @@ var EXTRA_ACCENT_PRESETS = {
     return rotationGameIds().reduce((sum,id)=>sum+rotationTargetMinutes(id),0);
   }
   function weeklyRotationBudgetMinutes() {
-    const daily=settings.autoDailyGoal?lastWeekAverageHours()*60:Number(settings.dailyGoalMinutes)||0;
-    return Number.isFinite(daily) && daily>0 ? Math.min(10080,Math.floor(daily*7)) : 0;
+    const daily=settings.autoDailyGoal?automaticDailyGoalMinutes():Number(settings.dailyGoalMinutes)||0;
+    return Number.isFinite(daily) && daily>0 ? Math.floor(daily*7) : 0;
   }
   function plannedWeekdayMinutes(hours) {
     return plannedWeekdays.reduce((sum,day)=>sum+(Number(hours?.[day])||0)*60,0);
@@ -14280,7 +14303,7 @@ var EXTRA_ACCENT_PRESETS = {
       try {
         const data = validateBackupData(JSON.parse(reader.result));
         // Restore progression/planning data without replacing this device's appearance preferences.
-        const portable=['playOrder','upcomingReminderPriority','upcomingReminderDays','upcomingGames','generalMilestones','milestoneTemplates','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'];
+        const portable=['playOrder','upcomingReminderPriority','upcomingReminderDays','upcomingGames','generalMilestones','milestoneTemplates','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'];
         importData = { games:data.games, sessions:data.sessions, settings:data.settings?Object.fromEntries(portable.filter(key=>data.settings[key]!==undefined).map(key=>[key,data.settings[key]])):undefined };
         document.getElementById('import-modal').classList.add('open');
       } catch (error) {
@@ -14310,7 +14333,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       if(importData.settings?.upcomingGames!==undefined)localSettings.upcomingGames=structuredClone(importData.settings.upcomingGames);
       if(importData.settings?.generalMilestones!==undefined)localSettings.generalMilestones=structuredClone(importData.settings.generalMilestones);
       if(importData.settings?.milestoneTemplates!==undefined)localSettings.milestoneTemplates=structuredClone(importData.settings.milestoneTemplates);
-      for(const key of ['upcomingReminderPriority','upcomingReminderDays','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'])if(importData.settings?.[key]!==undefined)localSettings[key]=structuredClone(importData.settings[key]);
+      for(const key of ['upcomingReminderPriority','upcomingReminderDays','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'])if(importData.settings?.[key]!==undefined)localSettings[key]=structuredClone(importData.settings[key]);
+      if(importData.settings?.autoGoalDays===undefined)localSettings.autoGoalDays=7;
       if(importData.settings?.weeklyRotationWeek!==undefined&&importData.settings.weeklyRotationWeekAnchor===undefined)delete localSettings.weeklyRotationWeekAnchor;
       try{persistLibraryReplacement(importData.games,importData.sessions,localSettings);}
       catch(error){toast('Backup could not be imported: '+error.message);return;}
@@ -14472,6 +14496,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         renderWeeklyRotation();
         renderAchievementsTab();
         renderGoal();
+        if(document.getElementById('weekly-planner-modal').classList.contains('open'))updatePlannerSummary();
       }
     }
     if (activeSession) {
@@ -14598,7 +14623,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.getElementById('setAutoDailyGoal').addEventListener('change', event => {
     const enabled = event.target.checked;
     const error = document.getElementById('auto-goal-error');
-    const budget = (enabled ? lastWeekAverageHours()*60 : Number(settings.dailyGoalMinutes)||0)*7;
+    const budget = (enabled ? automaticDailyGoalMinutes() : Number(settings.dailyGoalMinutes)||0)*7;
     if (rotationGoalCommitmentMinutes() > budget) {
       event.target.checked = !!settings.autoDailyGoal;
       error.textContent = 'Your rotation exceeds this goal\'s weekly budget of '+fmtDurationShort(budget*60000)+'. Reduce your rotation targets before changing this option.';
@@ -14610,6 +14635,21 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     saveSettings(settings);
     document.getElementById('goal-modal').classList.remove('open');
     render();
+  });
+
+  document.getElementById('auto-goal-period').addEventListener('change',event=>{
+    const previous=settings.autoGoalDays;
+    settings.autoGoalDays=Number(event.target.value);
+    try{saveSettings(settings);}
+    catch(error){
+      settings.autoGoalDays=previous;
+      renderGoal();
+      toast(error.message);
+      return;
+    }
+    document.getElementById('auto-goal-error').hidden=true;
+    renderGoal();
+    renderWeeklyRotation();
   });
 
   const setTabTitleEl = document.getElementById('setTabTitle');
@@ -16183,6 +16223,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState!=='visible')return;
     if(ensureRotationWeek()){renderTodayTab();renderGamesTab();}
+    else if(todayStr()!==lastQuestDay)updateTimer();
     renderPlayOrder();
   });
 

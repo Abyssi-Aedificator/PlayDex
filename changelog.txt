@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Choose the previous week or the last 30 completed days for automatic daily goals and the weekly rotation budget.
 - View finished playthroughs and completed milestones in the game profile’s always-visible activity timeline, spaced below session history.
 - Resume your most recently played open playthrough from the Resume playthrough card above Today’s Goal.
 - Compare planned and recorded playtime over the past four completed weeks in Weekly rotation.
