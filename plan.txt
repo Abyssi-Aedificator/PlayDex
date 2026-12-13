@@ -9,3 +9,9 @@ PlayDex feature ideas
 
 4. Show releases and milestone deadlines on one calendar
    Give upcoming releases and personal milestone targets distinct markers in a month view. Selecting a date shows the games, deadlines and any weekly hours already allocated to those games, so players can spot crowded weeks.
+
+6. Merge duplicate games
+   In Data maintenance, select two records for the same game and preview how sessions, playthroughs, milestones, and Play order links would combine. Choose the cover and metadata, then merge.
+
+7. Reusable game series templates
+   Save a linked branch of Play order as a template with its game titles and dependencies. Match existing Games and Upcoming entries when applying it, and preview missing titles before adding them.
