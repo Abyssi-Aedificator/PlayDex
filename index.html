@@ -6096,7 +6096,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.0.0</span>
+    <span class="version-badge">6.0.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6760,7 +6760,7 @@ var EXTRA_ACCENT_PRESETS = {
           <option value="30">Last 30 completed days</option>
         </select>
       </div>
-      <p class="backup-hint">Both periods round to the nearest whole hour. The 30-day average includes rest days and locks every Sunday at noon local time. The weekly rotation budget is seven times the daily goal.</p>
+      <p class="backup-hint">Both periods round to the nearest whole hour. The 30-day average includes rest days and locks every Sunday at 00:00 local time. The weekly rotation budget is seven times the daily goal.</p>
       <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red)" hidden></p>
     </div>
     <div class="card"><div class="card-header">Upcoming releases</div><div class="field-group"><label for="upcoming-reminder-days">Show release reminders on Today</label><select id="upcoming-reminder-days"><option value="0">Off</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option></select></div><div class="field-group"><label for="upcoming-reminder-priority">Minimum priority</label><select id="upcoming-reminder-priority"><option value="low">Low and above (all priorities)</option><option value="medium">Medium and above</option><option value="high">High only</option></select></div><p class="backup-hint">Show saved releases arriving within the selected period, including release day. Hidden while a timer is running.</p></div>
@@ -9530,8 +9530,7 @@ var EXTRA_ACCENT_PRESETS = {
   function monthlyGoalLockDate(now=new Date()) {
     const lock=new Date(now);
     lock.setDate(lock.getDate()-lock.getDay());
-    lock.setHours(12,0,0,0);
-    if(now<lock)lock.setDate(lock.getDate()-7);
+    lock.setHours(0,0,0,0);
     return dateKey(lock);
   }
 
@@ -17219,7 +17218,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.0.0';
+    const APP_VERSION = '6.0.1';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
