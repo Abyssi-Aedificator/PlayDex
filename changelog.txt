@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Earn ten new Discovery badges for playing different games in a day or calendar month.
 - Keep Play order genres alphabetical when a saved view includes an unavailable genre.
 - Earn 21 more badges across Playtime, Sessions, Streaks, Game Variety, Weekly Rhythm, Discovery, and Game Progress.
 - Earn eight Game Progress badges for finishing playthroughs and completing runs across different games.
