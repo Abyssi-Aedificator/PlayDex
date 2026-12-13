@@ -5143,9 +5143,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 
 #dashboard-modal .milestone-dashboard { width:calc(100vw - 32px); max-width:560px; box-sizing:border-box; }
 #resume-playthrough-card[hidden] { display:none; }
-.resume-playthrough-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.resume-playthrough-heading .card-header { margin:0; }
-.resume-playthrough-row { display:flex; align-items:center; gap:12px; margin-top:12px; }
+.resume-playthrough-actions { display:flex; align-items:flex-end; gap:12px; }
+.resume-playthrough-row { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
+.resume-playthrough-actions button { flex-shrink:0; }
 .resume-playthrough-row .library-game-cover { width:48px; height:48px; flex-shrink:0; }
 #resume-playthrough-details { min-width:0; flex:1; overflow-wrap:anywhere; }
 #resume-playthrough-details p { margin:4px 0 0; }
@@ -6182,11 +6182,11 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
 
     <section class="card" id="resume-playthrough-card" hidden>
-      <div class="resume-playthrough-heading">
-        <div class="card-header">Resume playthrough</div>
+      <div class="card-header">Resume playthrough</div>
+      <div class="resume-playthrough-actions">
+        <div class="resume-playthrough-row" id="resume-playthrough-game"></div>
         <button class="btn-ghost" type="button" id="resume-playthrough-start">Resume</button>
       </div>
-      <div class="resume-playthrough-row" id="resume-playthrough-game"></div>
       <div id="resume-playthrough-milestone"></div>
     </section>
     <div class="card" id="start-game-card">
