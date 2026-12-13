@@ -5142,6 +5142,11 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   @media(max-width:420px){.game-milestone-row{flex-wrap:wrap;}.game-milestone-row > label{flex-basis:100%;}.game-milestone-actions{margin-left:auto;}}
 
 #dashboard-modal .milestone-dashboard { width:calc(100vw - 32px); max-width:560px; box-sizing:border-box; }
+.game-activity { margin-top:16px; }
+.game-activity summary { cursor:pointer; font-weight:600; }
+.game-activity ol { max-height:320px; overflow:auto; margin:8px 0 0; padding:0; list-style:none; }
+.game-activity li { border-top:1px solid var(--border); padding:8px 0; overflow-wrap:anywhere; }
+.game-activity time { display:block; color:var(--text2); font-size:.8rem; }
 .dashboard-title-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
 .dashboard-title-row :is(h3,h4) { margin:0; overflow-wrap:anywhere; }
 .backloggd-link { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600; text-decoration:none; }
@@ -13375,6 +13380,35 @@ var EXTRA_ACCENT_PRESETS = {
     img.src = url;
   }
 
+  function gameActivityHtml(game,completed){
+    const runs=game.playthroughs||[];
+    const names=new Map(runs.map(run=>[run.id,run.name]));
+    const events=[];
+    for(const session of completed){
+      const runName=names.get(session.playthroughId);
+      events.push({date:dateKey(session.start),order:session.start,label:'Session · '+fmtDurationShort(recordedSessionMs(session))+(runName?' · '+runName:'')});
+    }
+    function addMilestones(items,runName){
+      for(const item of items||[]){
+        if(milestoneValidDate(item.completedAt)){
+          events.push({date:item.completedAt,order:item.completedAt,label:'Milestone completed · '+item.name+(runName?' · '+runName:'')});
+        }
+      }
+    }
+    addMilestones(game.milestones);
+    for(const run of runs){
+      if(run.finishedAt&&Number.isFinite(Date.parse(run.finishedAt))){
+        events.push({date:dateKey(run.finishedAt),order:run.finishedAt,label:'Playthrough finished · '+run.name});
+      }
+      addMilestones(run.content?.base?.milestones,run.name);
+    }
+    if(!events.length)return '';
+    events.sort((a,b)=>b.date.localeCompare(a.date)||b.order.localeCompare(a.order));
+    return '<details class="game-activity"><summary>Activity timeline</summary><ol>'+
+      events.map(event=>'<li><time datetime="'+event.date+'">'+fmtDateShort(event.date+'T12:00:00')+'</time>'+escHtml(event.label)+'</li>').join('')+
+      '</ol></details>';
+  }
+
   function renderDashboardBody(game) {
     const gs = contentSessions(game.id);
     const completed = gs.filter(s => s.stop !== null);
@@ -13476,7 +13510,7 @@ var EXTRA_ACCENT_PRESETS = {
       html += '<div class="empty-state" style="padding:20px 10px;"><span class="empty-icon">' + iconSvg('emptySessions') + '</span>No sessions recorded for this game yet.</div>';
     }
 
-    body.innerHTML = html + '</div>';
+    body.innerHTML = html + gameActivityHtml(game,completed) + '</div>';
     appendDashboardPlaythroughs(game);
   }
 

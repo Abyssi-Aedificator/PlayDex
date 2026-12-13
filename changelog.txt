@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- View sessions, finished playthroughs, and completed milestones in the game profile’s activity timeline.
 - Earn ten new Discovery badges for playing different games in a day or calendar month.
 - Keep Play order genres alphabetical when a saved view includes an unavailable genre.
 - Earn 21 more badges across Playtime, Sessions, Streaks, Game Variety, Weekly Rhythm, Discovery, and Game Progress.

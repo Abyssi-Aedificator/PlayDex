@@ -33,6 +33,8 @@ Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. 
 
 Change a game’s status or mark it **Free to play** from its profile. Use the **Free to play** filter in Games or Play order to find marked games. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
 
+Game profiles include an **Activity timeline** for sessions, finished runs, and completed milestones.
+
 ### Weekly rotation
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.
