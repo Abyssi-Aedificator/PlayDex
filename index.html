@@ -1876,7 +1876,7 @@ opacity: 0.18;
   }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
   .games-filter-panel { order:-1; }
-  .games-filter-panel #games-clear-filters { width:100%; }
+  :is(.games-filter-panel,#mx-filter-sheet) #games-clear-filters { width:100%; margin-bottom:12px; }
   .games-filter-label { font-size:.75rem; font-weight:600; color:var(--text2); margin:16px 0 8px; }
   .games-pinned-filter { display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--text2); cursor:pointer; }
   .games-pinned-filter input { width:18px; height:18px; accent-color:var(--accent); }
@@ -6582,6 +6582,7 @@ var EXTRA_ACCENT_PRESETS = {
     <aside class="card games-filter-panel filters-collapsed" aria-label="Game filters">
       <div class="card-header games-filter-heading"><span>Filters</span><button class="btn-ghost" id="games-filter-toggle" type="button" aria-controls="games-filter-body" aria-expanded="false">Filters</button></div>
       <div id="games-filter-body">
+      <button class="btn-ghost" id="games-clear-filters" type="button">Clear filters</button>
       <button class="btn-ghost" id="games-missing-info" type="button" aria-pressed="false" aria-controls="games-list">Missing information</button>
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
@@ -6591,7 +6592,6 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
       <p class="backup-hint" id="games-filter-count" aria-live="polite"></p>
-      <button class="btn-ghost" id="games-clear-filters" type="button">Clear filters</button>
       </div>
     </aside>
     <div class="card" style="grid-column:1 / -1"><div class="card-header">General milestones</div><p class="backup-hint">Keep objectives here until you are ready to assign them to a game.</p><div id="general-milestones"></div></div>

@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Move Clear filters to the top of the Games filter panel.
 - Filter Games by time available and see open playthroughs with Main Story or Main + Extra estimates that fit.
 
 Version 5.1.0
