@@ -6760,7 +6760,7 @@ var EXTRA_ACCENT_PRESETS = {
           <option value="30">Last 30 completed days</option>
         </select>
       </div>
-      <p class="backup-hint">The previous week rounds to whole hours. The 30-day average includes rest days, rounds to the nearest minute, and updates at midnight. The weekly rotation budget is seven times the daily goal.</p>
+      <p class="backup-hint">Both periods round up to whole hours. The 30-day average includes rest days and updates at midnight. The weekly rotation budget is seven times the daily goal.</p>
       <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red)" hidden></p>
     </div>
     <div class="card"><div class="card-header">Upcoming releases</div><div class="field-group"><label for="upcoming-reminder-days">Show release reminders on Today</label><select id="upcoming-reminder-days"><option value="0">Off</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option></select></div><div class="field-group"><label for="upcoming-reminder-priority">Minimum priority</label><select id="upcoming-reminder-priority"><option value="low">Low and above (all priorities)</option><option value="medium">Medium and above</option><option value="high">High only</option></select></div><p class="backup-hint">Show saved releases arriving within the selected period, including release day. Hidden while a timer is running.</p></div>
@@ -9512,11 +9512,15 @@ var EXTRA_ACCENT_PRESETS = {
     renderTop();
   }
 
+  function roundDailyAverageHours(totalMs, days) {
+    return Math.min(24, Math.max(0, Math.ceil(totalMs / days / 3600000)));
+  }
+
   function lastWeekAverageHours() {
     const weekStart = dateKey(getWeekBounds().start);
     let total = 0;
     for (let day = 1; day <= 7; day++) total += totalMsForDate(addDays(weekStart, -day));
-    return Math.min(24, Math.max(0, Math.round(total / 7 / 3600000)));
+    return roundDailyAverageHours(total, 7);
   }
 
   function automaticDailyGoalMinutes(today=todayStr()) {
@@ -9528,7 +9532,7 @@ var EXTRA_ACCENT_PRESETS = {
       const day=dateKey(session.start);
       if(day>=firstDay&&day<today)total+=recordedSessionMs(session);
     }
-    return Math.round(total/30/60000);
+    return roundDailyAverageHours(total, 30)*60;
   }
 
   function effectiveDailyGoalMinutes() {
