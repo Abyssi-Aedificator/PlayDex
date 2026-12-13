@@ -6586,6 +6586,8 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div id="games-attribute-filters"></div>
+      <div class="field-group"><label for="games-time-budget">Time available (hours)</label><input type="number" id="games-time-budget" min="0" step="any" placeholder="Any length"></div>
+      <div class="field-group"><label for="games-time-track">Time budget estimate</label><select id="games-time-track"><option>Main Story</option><option>Main + Extra</option></select></div>
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
       <p class="backup-hint" id="games-filter-count" aria-live="polite"></p>
@@ -9795,14 +9797,11 @@ var EXTRA_ACCENT_PRESETS = {
       return ['Main Story','Main + Extra'].filter(label=>totals.has(label)).map(label=>({label,hoursRemaining:totals.get(label)}));
     }
     const run=rotationRun(key,selection);if(!run||run.finishedAt)return [];
-    const entry=run.content?.base;if(!entry||entry.beatNotNeeded||entry.beatUnavailable)return [];
-    const estimates=[['Main Story',entry.mainStoryHours],['Main + Extra',entry.mainExtraHours]].filter(([,hours])=>Number.isFinite(hours)&&hours>0);
-    if(!estimates.length)return [];
-    const context=contentEntry(key),parentId=context.parentId||context.id,now=Date.now();
-    let played=(entry.beatAlreadyPlayedHours||0)*3600000;
-    for(const session of sessions)if(session.stop!==null&&session.gameId===parentId&&rotationRunMatches(session,key,selection))played+=contentMs(session,key,now);
-    if(activeSession&&activeSession.gameId===parentId&&rotationRunMatches(activeSession,key,selection))played+=contentMs(activeSession,key,now);
-    return estimates.map(([label,hours])=>({label,hoursRemaining:Math.max(0,hours*3600000-played)/3600000}));
+    const now=Date.now();
+    let played=0;
+    for(const session of sessions)if(session.stop!==null&&session.gameId===key&&rotationRunMatches(session,key,selection))played+=contentMs(session,key,now);
+    if(activeSession&&activeSession.gameId===key&&rotationRunMatches(activeSession,key,selection))played+=contentMs(activeSession,key,now);
+    return playthroughHltbRemaining(run,played);
   }
   function rotationHltbRemaining(key,selection=settings.weeklyRotationPlaythroughs||{}) {
     const estimates=rotationHltbEstimates(key,selection);
@@ -13012,6 +13011,15 @@ var EXTRA_ACCENT_PRESETS = {
   function gameLibraryStatus(game) {
     return game.archived ? 'archived' : game.backlog === true ? 'backlog' : 'playing';
   }
+  function playthroughHltbRemaining(run,playedMs){
+    const entry=run.content?.base;
+    if(run.finishedAt||!entry||entry.beatNotNeeded||entry.beatUnavailable)return [];
+    const played=playedMs+(entry.beatAlreadyPlayedHours||0)*3600000;
+    return [['Main Story',entry.mainStoryHours],['Main + Extra',entry.mainExtraHours]]
+      .filter(([,hours])=>Number.isFinite(hours)&&hours>0)
+      .map(([label,hours])=>({label,hoursRemaining:Math.max(0,hours*3600000-played)/3600000}));
+  }
+
   function renderGamesTab() {
     renderGeneralMilestones();
     const container = document.getElementById('games-list');
@@ -13060,7 +13068,25 @@ var EXTRA_ACCENT_PRESETS = {
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
     };
-    const matches = g => matchesHltbLimits(g,gamesHltbLimits) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter);
+    const budgetField=document.getElementById('games-time-budget');
+    const budget=budgetField.validity.valid?budgetField.valueAsNumber:NaN;
+    const track=document.getElementById('games-time-track').value;
+    const budgetMatches=new Map();
+    function fitsBudget(game){
+      if(!Number.isFinite(budget))return true;
+      const matches=[];
+      for(const run of game.playthroughs||[]){
+        if(run.finishedAt)continue;
+        const estimate=playthroughHltbRemaining(run,d2RunMs(game.id,run.id)).find(item=>item.label===track);
+        if(estimate&&estimate.hoursRemaining<=budget)matches.push({name:run.name,hours:estimate.hoursRemaining});
+      }
+      budgetMatches.set(game.id,matches);
+      return matches.length>0;
+    }
+    function budgetResultsHtml(game){
+      return (budgetMatches.get(game.id)||[]).map(run=>'<div class="game-meta">'+escHtml(run.name)+' · '+fmtDurationMinutes(Math.ceil(run.hours*60)*60000)+' remaining</div>').join('');
+    }
+    const matches = g => matchesHltbLimits(g,gamesHltbLimits) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter) && fitsBudget(g);
     const platformFilter=document.getElementById('games-platform-filter');
     const platforms=[...new Set([...PLATFORM_CHOICES,...games.map(g=>normalizePlatform(g.platform)).filter(Boolean)])];
     platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
@@ -13149,7 +13175,7 @@ var EXTRA_ACCENT_PRESETS = {
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
-            tagsHtml(g) +
+            budgetResultsHtml(g) + tagsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) +
           '</div></div>' +
           '<div class="game-item-actions">' +
@@ -13172,7 +13198,7 @@ var EXTRA_ACCENT_PRESETS = {
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">Archived</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
-            tagsHtml(g) +
+            budgetResultsHtml(g) + tagsHtml(g) +
             gameMeta(count, e) +
           '</div></div>' +
           '<div class="game-item-actions">' +
@@ -13488,6 +13514,8 @@ var EXTRA_ACCENT_PRESETS = {
   });
   document.getElementById('games-platform-filter').addEventListener('change',event=>{gamesPlatformFilter=event.target.value;renderGamesTab();});
   document.getElementById('games-archive-filter').addEventListener('change',event=>{gamesArchiveFilter=event.target.value;renderGamesTab();});
+  document.getElementById('games-time-budget').oninput=renderGamesTab;
+  document.getElementById('games-time-track').onchange=renderGamesTab;
   const attributeFilters = document.getElementById('games-attribute-filters');
   attributeFilters.innerHTML = Object.entries(gameAttributeFilters).map(([key, [label, options]]) =>
     '<div class="field-group"><label for="games-filter-' + key + '">' + label + '</label><select id="games-filter-' + key + '" data-attribute="' + key +
@@ -13509,6 +13537,8 @@ var EXTRA_ACCENT_PRESETS = {
   document.getElementById('games-clear-filters').addEventListener('click',()=>{
     gamesPlatformFilter='';gamesArchiveFilter='all';gamesTagFilter=[];gamesSearch='';gamesHltbLimits=defaultHltbLimits();
     gamesMissingInfoOnly=false;
+    document.getElementById('games-time-budget').value='';
+    document.getElementById('games-time-track').selectedIndex=0;
     Object.keys(gameAttributeSelections).forEach(key => delete gameAttributeSelections[key]);
     document.getElementById('game-search-input').value='';renderGamesTab();
   });
@@ -14610,6 +14640,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const missingInfoButton = document.getElementById('games-missing-info');
     missingInfoButton.setAttribute('aria-pressed', String(gamesMissingInfoOnly));
     missingInfoButton.classList.toggle('btn-accent', gamesMissingInfoOnly);
+    const budgetField=document.getElementById('games-time-budget');
+    if(budgetField.validity.valid&&Number.isFinite(budgetField.valueAsNumber)){
+      items.push(['time-budget',document.getElementById('games-time-track').value+' remaining ≤ '+budgetField.value+'h']);
+    }
     if(gamesMissingInfoOnly) items.push(['missing-info','Missing information']);
     if(gamesSearch.trim()) items.push(['search','Search: '+gamesSearch]);
     if(gamesPlatformFilter) items.push(['platform',gamesPlatformFilter==='missing'?'No platform selected':gamesPlatformFilter]);
@@ -14637,6 +14671,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(kind==='platform')gamesPlatformFilter='';
     if(kind==='archive')gamesArchiveFilter='all';
     if(kind==='missing-info')gamesMissingInfoOnly=false;
+    if(kind==='time-budget')document.getElementById('games-time-budget').value='';
     if(Object.hasOwn(hltbTracks,kind))gamesHltbLimits[kind]=unlimitedHltb;
     if(Object.hasOwn(gameAttributeFilters,kind)) delete gameAttributeSelections[kind];
     if(kind==='tag')gamesTagFilter=gamesTagFilter.filter(tag=>tag!==button.dataset.filterValue);

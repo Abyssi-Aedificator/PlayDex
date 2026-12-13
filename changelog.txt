@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Filter Games by time available and see open playthroughs with Main Story or Main + Extra estimates that fit.
+
 Version 5.1.0
 -------------------
 - Remove RAWG Metascore lookups and API key settings.

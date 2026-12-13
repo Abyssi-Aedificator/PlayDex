@@ -9,6 +9,3 @@ PlayDex feature ideas
 
 4. Show releases and milestone deadlines on one calendar
    Give upcoming releases and personal milestone targets distinct markers in a month view. Selecting a date shows the games, deadlines and any weekly hours already allocated to those games, so players can spot crowded weeks.
-
-5. Find games that fit the time available
-   In Games, let players enter a time budget and choose Main Story or Main + Extra. Show open playthroughs whose remaining estimate fits, with the run name and remaining time beside each result.
