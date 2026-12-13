@@ -45,7 +45,7 @@ The weekly capacity is seven times the daily goal, which can use the rounded dai
 
 Unfinished dated milestones on the game or an open playthrough give the game high priority automatically. Today shows planned-day entries on their scheduled day. Eligible recorded sessions still count toward weekly targets regardless of the planned day. A game that reaches its target leaves Today’s rotation list and returns to **Start a Game** with **Weekly target reached**. The planner keeps the reached entry visible. Where playthrough HLTB estimates are available, the rotation can project a completion date from the allocated weekly hours.
 
-The rotation resets according to **Week starts on**. **Load last week** copies available games, targets, planned days, and playthrough choices into the draft while keeping the current weekday hours. Use **More actions** for presets and previous-week review.
+The rotation resets according to **Week starts on**. **Load last week** copies available games, targets, planned days, and playthrough choices into the draft while keeping the current weekday hours. Use **More actions** for presets, previous-week review, and a four-week report comparing saved targets with recorded playtime.
 
 ### Play order and Upcoming
 

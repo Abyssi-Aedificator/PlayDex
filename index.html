@@ -16359,6 +16359,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(action==='planner-preset-load')return d2LoadPreset();
     if(action==='planner-rebalance')return d2Rebalance();
     if(action==='planner-last-week')return d2PreviousWeek();
+    if(action==='planner-four-week')return showFourWeekRotationReport();
     if(action==='planner-load-last')return loadLastWeekIntoPlanner();
     if(action==='planner-remove'){delete plannerUI.draft.targets[button.dataset.entry];delete plannerUI.draft.days[button.dataset.entry];delete plannerUI.draft.playthroughs[button.dataset.entry];delete plannerUI.draft.priorities[button.dataset.entry];delete plannerUI.raw['target:'+button.dataset.entry];plannerUI.draft.ids=plannerUI.draft.ids.filter(id=>id!==button.dataset.entry);renderWeeklyPlanner();document.querySelector('#weekly-planner-body [data-d2="planner-add"]')?.focus();return;}
 
@@ -16560,7 +16561,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const open=host.querySelector('#planner-weekdays');if(open)plannerUI.weekdayOpen=open.open;
     const last=lastWeekRotation(),canLoad=last?.ids?.some(id=>{const entry=contentEntry(id);return rotationEntryEligible(entry);});
     let html='<p class="backup-hint">'+escHtml(draft.week)+' - '+addDays(draft.week,6)+' / Changes stay in this draft until Save plan.</p>';
-    html+='<div class="planner-toolbar"><button type="button" class="btn btn-start" data-d2="planner-add">+ Add games</button>'+d2Button('Load last week','planner-load-last',canLoad?'':'disabled')+'<details class="planner-more"><summary>More actions</summary><div>'+d2Button('Save preset','planner-preset-save')+d2Button('Load preset','planner-preset-load')+d2Button('Review previous week','planner-last-week')+d2Button('Review unfinished targets','planner-rebalance')+'</div></details></div>';
+    html+='<div class="planner-toolbar"><button type="button" class="btn btn-start" data-d2="planner-add">+ Add games</button>'+d2Button('Load last week','planner-load-last',canLoad?'':'disabled')+'<details class="planner-more"><summary>More actions</summary><div>'+d2Button('Save preset','planner-preset-save')+d2Button('Load preset','planner-preset-load')+d2Button('Review previous week','planner-last-week')+d2Button('Four-week report','planner-four-week')+d2Button('Review unfinished targets','planner-rebalance')+'</div></details></div>';
     if(!canLoad)html+='<p class="backup-hint">No available rotation from last week. Add games or load a saved preset.</p>';
     html+='<p id="d2-planner-error" role="alert" class="d2-error"></p><div class="planner-list">';
     html+=draft.ids.length?draft.ids.map(id=>{
@@ -16641,6 +16642,46 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     }
     d2Edit('Preview unfinished target moves','<p>Weekly targets stay unchanged so already-played time still counts. Only planned days move; nothing is saved yet.</p>'+(moves.length?'<ul>'+moves.map(move=>'<li><strong>'+escHtml(contentEntry(move.id)?.name||'Content')+'</strong>: '+move.old+' → '+move.destination+' · '+fmtDurationShort(move.remaining)+' remaining</li>').join('')+'</ul>':'<p>No unfinished targets are scheduled before today.</p>'),()=>{plannerUI.draft=draft;renderWeeklyPlanner();},'Apply to draft');
   }
+  function showFourWeekRotationReport(){
+    const thisWeek=weekKeyFor(todayStr());
+    const history=settings.weeklyPlanHistory||{};
+    const lastWeek=settings.weeklyRotationLastWeek;
+    const totals=new Map();
+    const weeks=[];
+    for(let offset=1;offset<=4;offset++){
+      const week=addDays(thisWeek,-7*offset);
+      const plan=history[week]||(lastWeek?.weekStart===week?lastWeek:null);
+      const end=addDays(week,7);
+      const days=sessions.filter(session=>session.stop!==null&&dateKey(session.start)>=week&&dateKey(session.start)<end);
+      const rows=[];
+      for(const id of plan?.ids||[]){
+        const name=contentEntry(id)?.name||'Removed game';
+        const planned=(plan.targets?.[id]||0)*60000;
+        const played=days.filter(session=>session.gameId===id&&rotationRunMatches(session,id,plan.playthroughs||{}))
+          .reduce((sum,session)=>sum+recordedSessionMs(session),0);
+        const runName=rotationRunLabel(id,plan.playthroughs||{});
+        rows.push({name:name+(runName?' · '+runName:''),planned,played});
+        if(planned){
+          const total=totals.get(id)||{name,below:0,untouched:0};
+          if(played<planned)total.below++;
+          if(!played)total.untouched++;
+          totals.set(id,total);
+        }
+      }
+      weeks.push({week,rows});
+    }
+    const patterns=[...totals.values()].filter(game=>game.below>=2);
+    const highlights=patterns.length?'<h4>Repeated shortfalls</h4><ul>'+
+      patterns.map(game=>'<li>'+escHtml(game.name)+' · Below target in '+game.below+' weeks'+
+        (game.untouched?' · No playtime in '+game.untouched:'')+'</li>').join('')+'</ul>':'';
+    const html=weeks.map(({week,rows})=>
+      '<h4>'+fmtDateShort(week+'T12:00:00')+' – '+fmtDateShort(addDays(week,6)+'T12:00:00')+'</h4>'+
+      (rows.length?'<div class="d2-table-wrap"><table class="d2-table"><thead><tr><th>Game</th><th>Planned</th><th>Played</th></tr></thead><tbody>'+
+        rows.map(row=>'<tr><th scope="row">'+escHtml(row.name)+'</th><td>'+fmtDurationMinutes(row.planned)+'</td><td>'+fmtDurationShort(row.played)+'</td></tr>').join('')+
+        '</tbody></table></div>':'<p class="backup-hint">No game targets saved for this week.</p>')).join('');
+    d2Edit('Four-week rotation report',highlights+html,()=>{},'Done');
+  }
+
   function d2PreviousWeek(){
     const first=rotationWeekKey(new Date(),settings.weekStartsOn==='sunday'?'sunday':'monday'),key=addDays(first,-7),plan=settings.weeklyPlanHistory?.[key]||settings.weeklyRotationLastWeek;
     if(!plan){d2Edit('Previous week','<p>No previous weekly plan has been saved yet. Save a plan and return after the next calendar week begins.</p>',()=>{},'Done');return;}
