@@ -5142,6 +5142,10 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   @media(max-width:420px){.game-milestone-row{flex-wrap:wrap;}.game-milestone-row > label{flex-basis:100%;}.game-milestone-actions{margin-left:auto;}}
 
 #dashboard-modal .milestone-dashboard { width:calc(100vw - 32px); max-width:560px; box-sizing:border-box; }
+#resume-playthrough-card[hidden] { display:none; }
+.resume-playthrough-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+#resume-playthrough-details { min-width:0; overflow-wrap:anywhere; }
+#resume-playthrough-details p { margin:4px 0 0; }
 .game-activity { margin-top:16px; }
 .game-activity summary { cursor:pointer; font-weight:600; }
 .game-activity ol { max-height:320px; overflow:auto; margin:8px 0 0; padding:0; list-style:none; }
@@ -6173,6 +6177,13 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="goal-week-budget" style="grid-row:6"><span>Daily average (last week)</span><strong id="goal-week-average">0s</strong></div>
     </div>
 
+    <section class="card" id="resume-playthrough-card" hidden>
+      <div class="card-header">Resume playthrough</div>
+      <div class="resume-playthrough-row">
+        <div id="resume-playthrough-details"></div>
+        <button class="btn btn-start" type="button" id="resume-playthrough-start">Resume</button>
+      </div>
+    </section>
     <div class="card" id="start-game-card">
       <div class="card-header">Start a Game</div>
       <div class="target-row">
@@ -10062,7 +10073,39 @@ var EXTRA_ACCENT_PRESETS = {
   document.getElementById('today-upcoming-view').onclick=()=>goTab('upcoming');
   document.getElementById('upcoming-reminder-priority').onchange=event=>{const value=event.target.value;if(!['low','medium','high'].includes(value))return;try{const next={...settings,upcomingReminderPriority:value};saveSettings(next);settings=next;scheduleAutoUpload();renderTodayUpcoming();}catch(error){event.target.value=settings.upcomingReminderPriority||'low';toast(error.message);}};
   document.getElementById('upcoming-reminder-days').onchange=event=>{const value=Number(event.target.value);if(![0,7,30].includes(value))return;try{const next={...settings,upcomingReminderDays:value};saveSettings(next);settings=next;scheduleAutoUpload();renderTodayUpcoming();}catch(error){event.target.value=String(settings.upcomingReminderDays||0);toast(error.message);}};
+  function renderResumePlaythrough(){
+    const card=document.getElementById('resume-playthrough-card');
+    const button=document.getElementById('resume-playthrough-start');
+    card.hidden=true;
+    button.onclick=null;
+    if(activeSession)return;
+
+    let latest, game, run;
+    for(const session of sessions){
+      if(!session.stop||!session.playthroughId||!Number.isFinite(Date.parse(session.stop)))continue;
+      if(latest&&Date.parse(session.stop)<=Date.parse(latest.stop))continue;
+      const candidate=contentEntry(session.gameId);
+      if(!rotationEntryEligible(candidate))continue;
+      const openRun=candidate.playthroughs?.find(item=>item.id===session.playthroughId&&!item.finishedAt);
+      if(!openRun)continue;
+      latest=session;
+      game=candidate;
+      run=openRun;
+    }
+    if(!latest)return;
+    const history=d2RunRows(game.id,run.id);
+    const remaining=playthroughHltbRemaining(run,d2RunMs(game.id,run.id))
+      .map(item=>item.label+' '+fmtDurationMinutes(Math.ceil(item.hoursRemaining*60)*60000)+' left').join(' · ');
+    document.getElementById('resume-playthrough-details').innerHTML=
+      '<strong>'+escHtml(game.name)+'</strong><p>'+escHtml(run.name)+' · Last played '+fmtDateShort(latest.stop)+'</p>'+
+      (remaining?'<p class="backup-hint">'+escHtml(remaining)+'</p>':'')+
+      (pinnedMilestoneHtml(game.id,false,run.content?.base||{},history)||pinnedMilestoneHtml(game.id));
+    button.onclick=()=>startGame(game.id,run.id);
+    card.hidden=false;
+  }
+
   function renderTodayTab() {
+    renderResumePlaythrough();
     renderTodayUpcoming();
     renderTodayMilestones();
     renderWeeklyRotation();
