@@ -9552,7 +9552,11 @@ var EXTRA_ACCENT_PRESETS = {
     const weeklyBudget = weeklyRotationBudgetMinutes();
     document.getElementById('goal-week-budget').textContent = (weeklyBudget || automatic) ? fmtDurationMinutes(weeklyBudget*60000) : 'Not set';
     document.getElementById('auto-goal-period').value=settings.autoGoalDays===30?'30':'7';
-    document.getElementById('goal-week-average-label').textContent=settings.autoGoalDays===30?'Daily average (last 30 days)':'Daily average (last week)';
+    const rollingMonth=settings.autoGoalDays===30;
+    const cutoff=addDays(rollingMonth?todayStr():dateKey(getWeekBounds().start),-1);
+    const period=rollingMonth?'last 30 days':'last week';
+    document.getElementById('goal-week-average-label').textContent=
+      'Daily average ('+period+') · through '+fmtDateShort(cutoff+'T12:00:00');
     document.getElementById('goal-week-average').textContent=settings.autoGoalDays===30?
       fmtDurationMinutes(automaticDailyGoalMinutes()*60000):lastWeekAverageHours()+'h';
     const goalText = document.getElementById('goal-text');
