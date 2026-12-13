@@ -13090,7 +13090,7 @@ var EXTRA_ACCENT_PRESETS = {
     platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
     platformFilter.value=gamesPlatformFilter;
     document.getElementById('games-archive-filter').value=gamesArchiveFilter;
-    document.querySelectorAll('#games-attribute-filters select').forEach(select => { select.value = gameAttributeSelections[select.dataset.attribute] || ''; });
+    document.querySelectorAll('#games-attribute-filters select[data-attribute]').forEach(select => { select.value = gameAttributeSelections[select.dataset.attribute] || ''; });
 
     const filterBox = document.getElementById('game-tag-filters');
     if (filterBox) {
