@@ -10898,7 +10898,28 @@ var EXTRA_ACCENT_PRESETS = {
     achDef('finished-games-2', 'game-progress', 'Across the Library I', 'Finish a playthrough in 2 different games', 'medal', 75, 'num', M => M.badgeFinishedGames, 2, 'badgeFinishedGames'),
     achDef('finished-games-5', 'game-progress', 'Across the Library II', 'Finish a playthrough in 5 different games', 'medal', 150, 'num', M => M.badgeFinishedGames, 5, 'badgeFinishedGames'),
     achDef('finished-games-15', 'game-progress', 'Across the Library III', 'Finish a playthrough in 15 different games', 'medal', 300, 'num', M => M.badgeFinishedGames, 15, 'badgeFinishedGames'),
-    achDef('finished-games-30', 'game-progress', 'Across the Library IV', 'Finish a playthrough in 30 different games', 'medal', 500, 'num', M => M.badgeFinishedGames, 30, 'badgeFinishedGames')
+    achDef('finished-games-30', 'game-progress', 'Across the Library IV', 'Finish a playthrough in 30 different games', 'medal', 500, 'num', M => M.badgeFinishedGames, 30, 'badgeFinishedGames'),
+    achDef('playtime-added-150', 'playtime', 'Triple Digits Plus', 'Play 150 hours in total', 'trophy', 700, 'ms', M => M.totalMs, 150 * 3600000, 'totalMs'),
+    achDef('playtime-added-2000', 'playtime', 'Two Thousand Hours', 'Play 2000 hours in total', 'trophy', 2200, 'ms', M => M.totalMs, 2000 * 3600000, 'totalMs'),
+    achDef('sessions-added-15', 'sessions', 'Session Builder', 'Log 15 completed sessions', 'clock', 90, 'num', M => M.count, 15, 'count'),
+    achDef('sessions-added-1500', 'sessions', 'Session Archivist', 'Log 1500 completed sessions', 'clock', 700, 'num', M => M.count, 1500, 'count'),
+    achDef('streaks-added-5', 'streaks', 'Five-Day Run', 'Play 5 days in a row', 'streak', 110, 'num', M => M.longestStreak, 5, 'streak'),
+    achDef('streaks-added-10', 'streaks', 'Ten-Day Run', 'Play 10 days in a row', 'streak', 200, 'num', M => M.longestStreak, 10, 'streak'),
+    achDef('streaks-added-45', 'streaks', 'Forty-Five Days', 'Play 45 days in a row', 'streak', 500, 'num', M => M.longestStreak, 45, 'streak'),
+    achDef('streaks-added-270', 'streaks', 'Nine-Month Streak', 'Play 270 days in a row', 'streak', 1600, 'num', M => M.longestStreak, 270, 'streak'),
+    achDef('variety-added-4', 'variety', 'Four Corners', 'Play 4 different games', 'star', 100, 'num', M => M.distinctGames, 4, 'games'),
+    achDef('variety-added-8', 'variety', 'Variety Pack', 'Play 8 different games', 'star', 175, 'num', M => M.distinctGames, 8, 'games'),
+    achDef('variety-added-30', 'variety', 'Wide Rotation', 'Play 30 different games', 'star', 575, 'num', M => M.distinctGames, 30, 'games'),
+    achDef('variety-added-150', 'variety', 'Library Regular', 'Play 150 different games', 'star', 2000, 'num', M => M.distinctGames, 150, 'games'),
+    achDef('weekly-rhythm-added-12', 'weekly-rhythm', 'Weekly streak V', 'Play 12 weeks in a row', 'streak', 400, 'num', M => M.badgeWeeklyStreak, 12, 'badgeWeeklyStreak'),
+    achDef('weekly-rhythm-added-26', 'weekly-rhythm', 'Weekly streak VI', 'Play 26 weeks in a row', 'streak', 700, 'num', M => M.badgeWeeklyStreak, 26, 'badgeWeeklyStreak'),
+    achDef('weekly-rhythm-added-52', 'weekly-rhythm', 'Weekly streak VII', 'Play 52 weeks in a row', 'streak', 1100, 'num', M => M.badgeWeeklyStreak, 52, 'badgeWeeklyStreak'),
+    achDef('discovery-added-6', 'discovery', 'Monthly discovery V', 'Play 6 different games in one calendar month', 'star', 200, 'num', M => M.badgeMonthGames, 6, 'badgeMonthGames'),
+    achDef('discovery-added-16', 'discovery', 'Monthly discovery VI', 'Play 16 different games in one calendar month', 'star', 650, 'num', M => M.badgeMonthGames, 16, 'badgeMonthGames'),
+    achDef('game-progress-added-10', 'game-progress', 'Game dedication V', 'Play 10 hours in one game', 'trophy', 110, 'ms', M => M.badgeGameMs, 10 * 3600000, 'badgeGameMs'),
+    achDef('game-progress-added-20', 'game-progress', 'Game dedication VI', 'Play 20 hours in one game', 'trophy', 225, 'ms', M => M.badgeGameMs, 20 * 3600000, 'badgeGameMs'),
+    achDef('game-progress-added-45', 'game-progress', 'Game dedication VII', 'Play 45 hours in one game', 'trophy', 400, 'ms', M => M.badgeGameMs, 45 * 3600000, 'badgeGameMs'),
+    achDef('game-progress-added-100', 'game-progress', 'Game dedication VIII', 'Play 100 hours in one game', 'trophy', 750, 'ms', M => M.badgeGameMs, 100 * 3600000, 'badgeGameMs')
   ];
 
   function fmtNum(n) {
