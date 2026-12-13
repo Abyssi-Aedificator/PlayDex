@@ -6760,7 +6760,7 @@ var EXTRA_ACCENT_PRESETS = {
           <option value="30">Last 30 completed days</option>
         </select>
       </div>
-      <p class="backup-hint">Both periods round to the nearest whole hour. The 30-day average includes rest days and updates at midnight. The weekly rotation budget is seven times the daily goal.</p>
+      <p class="backup-hint">Both periods round to the nearest whole hour. The 30-day average includes rest days and locks every Sunday at noon local time. The weekly rotation budget is seven times the daily goal.</p>
       <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red)" hidden></p>
     </div>
     <div class="card"><div class="card-header">Upcoming releases</div><div class="field-group"><label for="upcoming-reminder-days">Show release reminders on Today</label><select id="upcoming-reminder-days"><option value="0">Off</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option></select></div><div class="field-group"><label for="upcoming-reminder-priority">Minimum priority</label><select id="upcoming-reminder-priority"><option value="low">Low and above (all priorities)</option><option value="medium">Medium and above</option><option value="high">High only</option></select></div><p class="backup-hint">Show saved releases arriving within the selected period, including release day. Hidden while a timer is running.</p></div>
@@ -9523,16 +9523,41 @@ var EXTRA_ACCENT_PRESETS = {
     return roundDailyAverageHours(total, 7);
   }
 
-  function automaticDailyGoalMinutes(today=todayStr()) {
-    if(settings.autoGoalDays!==30)return lastWeekAverageHours()*60;
-    const firstDay=addDays(today,-30);
+  const monthlyGoalStorageKey='playdex.autoGoal30DayBaseline';
+  let monthlyGoalBaseline;
+  let lastRenderedGoalLock;
+
+  function monthlyGoalLockDate(now=new Date()) {
+    const lock=new Date(now);
+    lock.setDate(lock.getDate()-lock.getDay());
+    lock.setHours(12,0,0,0);
+    if(now<lock)lock.setDate(lock.getDate()-7);
+    return dateKey(lock);
+  }
+
+  function monthlyGoalHours(lockDate) {
+    if(!monthlyGoalBaseline){
+      try{monthlyGoalBaseline=JSON.parse(localStorage.getItem(monthlyGoalStorageKey));}
+      catch{}
+    }
+    if(monthlyGoalBaseline?.date===lockDate&&Number.isInteger(monthlyGoalBaseline.hours)&&
+       monthlyGoalBaseline.hours>=0&&monthlyGoalBaseline.hours<=24)return monthlyGoalBaseline.hours;
+    const firstDay=addDays(lockDate,-30);
     let total=0;
     for(const session of sessions){
       if(session.stop===null)continue;
       const day=dateKey(session.start);
-      if(day>=firstDay&&day<today)total+=recordedSessionMs(session);
+      if(day>=firstDay&&day<lockDate)total+=recordedSessionMs(session);
     }
-    return roundDailyAverageHours(total, 30)*60;
+    const hours=roundDailyAverageHours(total,30);
+    monthlyGoalBaseline={date:lockDate,hours};
+    try{localStorage.setItem(monthlyGoalStorageKey,JSON.stringify(monthlyGoalBaseline));}
+    catch{}
+    return hours;
+  }
+
+  function automaticDailyGoalMinutes() {
+    return (settings.autoGoalDays===30?monthlyGoalHours(monthlyGoalLockDate()):lastWeekAverageHours())*60;
   }
 
   function effectiveDailyGoalMinutes() {
@@ -9552,13 +9577,13 @@ var EXTRA_ACCENT_PRESETS = {
     const weeklyBudget = weeklyRotationBudgetMinutes();
     document.getElementById('goal-week-budget').textContent = (weeklyBudget || automatic) ? fmtDurationMinutes(weeklyBudget*60000) : 'Not set';
     document.getElementById('auto-goal-period').value=settings.autoGoalDays===30?'30':'7';
-    const rollingMonth=settings.autoGoalDays===30;
-    const cutoff=addDays(rollingMonth?todayStr():dateKey(getWeekBounds().start),-1);
-    const period=rollingMonth?'last 30 days':'last week';
+    const monthly=settings.autoGoalDays===30;
+    lastRenderedGoalLock=monthly?monthlyGoalLockDate():null;
+    const cutoff=addDays(monthly?lastRenderedGoalLock:dateKey(getWeekBounds().start),-1);
+    const period=monthly?'last 30 days':'last week';
     document.getElementById('goal-week-average-label').textContent=
       'Daily average ('+period+') · through '+fmtDateShort(cutoff+'T12:00:00');
-    document.getElementById('goal-week-average').textContent=settings.autoGoalDays===30?
-      fmtDurationMinutes(automaticDailyGoalMinutes()*60000):lastWeekAverageHours()+'h';
+    document.getElementById('goal-week-average').textContent = (monthly?monthlyGoalHours(lastRenderedGoalLock):lastWeekAverageHours())+'h';
     const goalText = document.getElementById('goal-text');
     const track = document.getElementById('goal-track');
     const fill = document.getElementById('goal-fill');
@@ -14505,6 +14530,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         renderAchievementsTab();
         renderGoal();
         if(document.getElementById('weekly-planner-modal').classList.contains('open'))updatePlannerSummary();
+      } else if(settings.autoGoalDays===30&&monthlyGoalLockDate()!==lastRenderedGoalLock){
+        renderGoal();
+        renderWeeklyRotation();
+        if(document.getElementById('weekly-planner-modal').classList.contains('open'))updatePlannerSummary();
       }
     }
     if (activeSession) {
@@ -16231,7 +16260,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState!=='visible')return;
     if(ensureRotationWeek()){renderTodayTab();renderGamesTab();}
-    else if(todayStr()!==lastQuestDay)updateTimer();
+    else if(todayStr()!==lastQuestDay||settings.autoGoalDays===30&&monthlyGoalLockDate()!==lastRenderedGoalLock){
+      lastCountdownUpdate=0;
+      updateTimer();
+    }
     renderPlayOrder();
   });
 

@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Lock the 30-day automatic goal baseline on Sundays at noon.
 - Show the last date included in the daily goal average.
 
 Version 6.0.0
