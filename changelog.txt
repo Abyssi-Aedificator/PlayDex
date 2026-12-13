@@ -4,7 +4,7 @@ PlayDex - Changelog
 Unreleased
 -------------------
 - View finished playthroughs and completed milestones in the game profile’s always-visible activity timeline, spaced below session history.
-- Resume your most recently played open playthrough from Today using the button beside its details.
+- Resume your most recently played open playthrough from the Resume playthrough card above Today’s Goal.
 - Compare planned and recorded playtime over the past four completed weeks in Weekly rotation.
 - Earn ten new Discovery badges for playing different games in a day or calendar month.
 - Keep Play order genres alphabetical when a saved view includes an unavailable genre.

@@ -6164,6 +6164,14 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="rotation-heading"><div class="card-header">This week's rotation</div><button class="btn-ghost" id="rotation-manage" type="button">Plan week</button></div>
       <p class="rotation-summary" id="rotation-summary"></p><p class="rotation-summary" id="rotation-budget"></p><div class="rotation-budget-meter-panel" id="rotation-budget-meter" hidden></div><div id="rotation-list"></div>
     </div>
+    <section class="card" id="resume-playthrough-card" hidden>
+      <div class="card-header">Resume playthrough</div>
+      <div class="resume-playthrough-actions">
+        <div class="resume-playthrough-row" id="resume-playthrough-game"></div>
+        <button class="btn-ghost" type="button" id="resume-playthrough-start">Resume</button>
+      </div>
+      <div id="resume-playthrough-milestone"></div>
+    </section>
     <div class="card">
       <div class="card-header">Today&rsquo;s Goal</div>
       <div class="goal-header">
@@ -6181,14 +6189,6 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="goal-week-budget" style="grid-row:6"><span>Daily average (last week)</span><strong id="goal-week-average">0s</strong></div>
     </div>
 
-    <section class="card" id="resume-playthrough-card" hidden>
-      <div class="card-header">Resume playthrough</div>
-      <div class="resume-playthrough-actions">
-        <div class="resume-playthrough-row" id="resume-playthrough-game"></div>
-        <button class="btn-ghost" type="button" id="resume-playthrough-start">Resume</button>
-      </div>
-      <div id="resume-playthrough-milestone"></div>
-    </section>
     <div class="card" id="start-game-card">
       <div class="card-header">Start a Game</div>
       <div class="target-row">
