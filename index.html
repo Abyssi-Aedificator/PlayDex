@@ -6587,8 +6587,6 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div id="games-attribute-filters"></div>
-      <div class="field-group"><label for="games-time-budget">Time available (hours)</label><input type="number" id="games-time-budget" min="0" step="any" placeholder="Any length"></div>
-      <div class="field-group"><label for="games-time-track">Time budget estimate</label><select id="games-time-track"><option>Main Story</option><option>Main + Extra</option></select></div>
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
       <p class="backup-hint" id="games-filter-count" aria-live="polite"></p>
@@ -13514,12 +13512,14 @@ var EXTRA_ACCENT_PRESETS = {
   });
   document.getElementById('games-platform-filter').addEventListener('change',event=>{gamesPlatformFilter=event.target.value;renderGamesTab();});
   document.getElementById('games-archive-filter').addEventListener('change',event=>{gamesArchiveFilter=event.target.value;renderGamesTab();});
-  document.getElementById('games-time-budget').oninput=renderGamesTab;
-  document.getElementById('games-time-track').onchange=renderGamesTab;
   const attributeFilters = document.getElementById('games-attribute-filters');
   attributeFilters.innerHTML = Object.entries(gameAttributeFilters).map(([key, [label, options]]) =>
     '<div class="field-group"><label for="games-filter-' + key + '">' + label + '</label><select id="games-filter-' + key + '" data-attribute="' + key +
-    '"><option value="">Any</option>' + Object.entries(options).map(([value, text]) => '<option value="' + value + '">' + text + '</option>').join('') + '</select></div>' + (key==='hltb'?hltbLimitsHtml('games'):'')).join('');
+    '"><option value="">Any</option>' + Object.entries(options).map(([value, text]) => '<option value="' + value + '">' + text + '</option>').join('') + '</select></div>' + (key==='hltb'?hltbLimitsHtml('games')+
+      '<div class="field-group"><label for="games-time-budget">Time available (hours)</label><input type="number" id="games-time-budget" min="0" step="any" placeholder="Any length"></div>'+
+      '<div class="field-group"><label for="games-time-track">Time budget estimate</label><select id="games-time-track"><option>Main Story</option><option>Main + Extra</option></select></div>':'')).join('');
+  document.getElementById('games-time-budget').oninput=renderGamesTab;
+  document.getElementById('games-time-track').onchange=renderGamesTab;
   for(const key of Object.keys(hltbTracks)){
     document.getElementById('games-'+key).oninput=event=>{gamesHltbLimits[key]=event.target.valueAsNumber;renderGamesTab();};
   }
