@@ -10890,7 +10890,15 @@ var EXTRA_ACCENT_PRESETS = {
     achDef('extra-milestones-1', 'game-progress', 'Personal milestones I', 'Complete 1 personal milestone', 'medal', 75, 'num', M => M.badgeMilestones, 1, 'badgeMilestones'),
     achDef('extra-milestones-5', 'game-progress', 'Personal milestones II', 'Complete 5 personal milestones', 'medal', 150, 'num', M => M.badgeMilestones, 5, 'badgeMilestones'),
     achDef('extra-milestones-15', 'game-progress', 'Personal milestones III', 'Complete 15 personal milestones', 'medal', 300, 'num', M => M.badgeMilestones, 15, 'badgeMilestones'),
-    achDef('extra-milestones-30', 'game-progress', 'Personal milestones IV', 'Complete 30 personal milestones', 'medal', 500, 'num', M => M.badgeMilestones, 30, 'badgeMilestones')
+    achDef('extra-milestones-30', 'game-progress', 'Personal milestones IV', 'Complete 30 personal milestones', 'medal', 500, 'num', M => M.badgeMilestones, 30, 'badgeMilestones'),
+    achDef('finished-runs-1', 'game-progress', 'Credits Rolled I', 'Finish 1 playthrough', 'medal', 75, 'num', M => M.badgeFinishedRuns, 1, 'badgeFinishedRuns'),
+    achDef('finished-runs-3', 'game-progress', 'Credits Rolled II', 'Finish 3 playthroughs', 'medal', 150, 'num', M => M.badgeFinishedRuns, 3, 'badgeFinishedRuns'),
+    achDef('finished-runs-10', 'game-progress', 'Credits Rolled III', 'Finish 10 playthroughs', 'medal', 300, 'num', M => M.badgeFinishedRuns, 10, 'badgeFinishedRuns'),
+    achDef('finished-runs-25', 'game-progress', 'Credits Rolled IV', 'Finish 25 playthroughs', 'medal', 500, 'num', M => M.badgeFinishedRuns, 25, 'badgeFinishedRuns'),
+    achDef('finished-games-2', 'game-progress', 'Across the Library I', 'Finish a playthrough in 2 different games', 'medal', 75, 'num', M => M.badgeFinishedGames, 2, 'badgeFinishedGames'),
+    achDef('finished-games-5', 'game-progress', 'Across the Library II', 'Finish a playthrough in 5 different games', 'medal', 150, 'num', M => M.badgeFinishedGames, 5, 'badgeFinishedGames'),
+    achDef('finished-games-15', 'game-progress', 'Across the Library III', 'Finish a playthrough in 15 different games', 'medal', 300, 'num', M => M.badgeFinishedGames, 15, 'badgeFinishedGames'),
+    achDef('finished-games-30', 'game-progress', 'Across the Library IV', 'Finish a playthrough in 30 different games', 'medal', 500, 'num', M => M.badgeFinishedGames, 30, 'badgeFinishedGames')
   ];
 
   function fmtNum(n) {
@@ -10927,7 +10935,7 @@ var EXTRA_ACCENT_PRESETS = {
   function expandedBadgeProgress(rows, library, onDay) {
     const days = new Map();
     const getDay = date => {
-      if (!days.has(date)) days.set(date, { sessions: [], milestones: 0 });
+      if (!days.has(date)) days.set(date, { sessions: [], milestones: 0, finishedGameIds: [] });
       return days.get(date);
     };
     for (const session of rows) {
@@ -10938,7 +10946,16 @@ var EXTRA_ACCENT_PRESETS = {
         if (milestoneValidDate(milestone.completedAt)) getDay(milestone.completedAt).milestones++;
       }
     }
+    for (const game of library) {
+      for (const run of game.playthroughs || []) {
+        if (run.finishedAt && Number.isFinite(Date.parse(run.finishedAt))) {
+          getDay(dateKey(run.finishedAt)).finishedGameIds.push(game.id);
+        }
+      }
+    }
+    const finishedGames = new Set();
     const progress = {
+      badgeFinishedRuns: 0, badgeFinishedGames: 0,
       badgeWeeklyStreak: 0, badgeWeekMs: 0, badgeWeekendDays: 0,
       badgeDayGames: 0, badgeMonthGames: 0, badgeGameMs: 0, badgeMilestones: 0
     };
@@ -10977,6 +10994,9 @@ var EXTRA_ACCENT_PRESETS = {
         progress.badgeMonthGames = Math.max(progress.badgeMonthGames, monthGames.size);
       }
       progress.badgeMilestones += day.milestones;
+      progress.badgeFinishedRuns += day.finishedGameIds.length;
+      for (const id of day.finishedGameIds) finishedGames.add(id);
+      progress.badgeFinishedGames = finishedGames.size;
       if (onDay) onDay(date, progress);
     }
     return progress;

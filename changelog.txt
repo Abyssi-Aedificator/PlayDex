@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Earn eight Game Progress badges for finishing playthroughs and completing runs across different games.
 - Move Clear filters to the top of the Games filter panel.
 - Filter Games by time available below the HLTB sliders, with Main Story selected by default, and see open playthroughs with Main Story or Main + Extra estimates that fit.
 
