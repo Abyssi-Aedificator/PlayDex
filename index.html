@@ -12248,8 +12248,12 @@ var EXTRA_ACCENT_PRESETS = {
       if (label && !labels.has(value)) labels.set(value, label);
     }
     const options = Array.from(labels, ([value, label]) => ({value, label}));
-    options.sort((a,b)=>compareAlphabeticalTitles(a.label,b.label,undefined,{sensitivity:'base',numeric:true}));
-    return [{value:'missing',label:'No genre'}, ...options];
+    return sortGameGenreOptions([{value:'missing',label:'No genre'}, ...options]);
+  }
+
+  function sortGameGenreOptions(options) {
+    return options.sort((a,b)=>Number(b.value==='missing')-Number(a.value==='missing')||
+      compareAlphabeticalTitles(a.label,b.label,undefined,{sensitivity:'base',numeric:true}));
   }
 
   function gameGenreSuggestionsHtml() {
@@ -12697,6 +12701,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(orderFilterPanel.hidden)continue;
       const summary=details.querySelector('summary span');
       summary.textContent=selected.length?' · '+selected.length:'';
+      if(key==='genre')sortGameGenreOptions(options);
       const list=details.querySelector('.order-filter-options'),signature=JSON.stringify(options);
       if(list.dataset.options!==signature){
         list.innerHTML=options.map(option=>'<label class="order-filter-option"><input type="checkbox" data-group="'+key+'" value="'+milestoneAttr(option.value)+'">'+escHtml(option.label)+'</label>').join('');

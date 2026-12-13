@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep Play order genres alphabetical when a saved view includes an unavailable genre.
 - Earn 21 more badges across Playtime, Sessions, Streaks, Game Variety, Weekly Rhythm, Discovery, and Game Progress.
 - Earn eight Game Progress badges for finishing playthroughs and completing runs across different games.
 - Move Clear filters to the top of the Games filter panel.
