@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 6.0.2
 -------------------
+- Open the four-week rotation report at the top.
 - Style unfinished target move previews to match the weekly planner and show Done when there are no moves.
 
 Version 6.0.1

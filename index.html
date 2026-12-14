@@ -6096,7 +6096,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.0.1</span>
+    <span class="version-badge">6.0.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7109,7 +7109,7 @@ var EXTRA_ACCENT_PRESETS = {
 
 
 <div class="modal-overlay" id="weekly-planner-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="weekly-planner-title"><h3 id="weekly-planner-title">Weekly rotation</h3><div id="planner-budget" aria-live="polite"></div><div id="weekly-planner-body"></div><div class="modal-actions"><button type="button" class="btn-ghost" id="weekly-planner-cancel">Cancel</button><button type="button" class="btn btn-start" id="weekly-planner-save">Save plan</button></div></div></div>
-<div class="modal-overlay" id="feature-editor"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="d2-editor-title"><h3 id="d2-editor-title"></h3><form id="d2-editor-form"><div id="d2-editor-body"></div><p class="d2-error" role="alert" id="d2-editor-error"></p><div class="modal-actions"><button type="button" class="btn-ghost" id="d2-editor-cancel">Cancel</button><button type="submit" class="btn btn-start" id="d2-editor-save">Save</button></div></form></div></div>
+<div class="modal-overlay" id="feature-editor"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="d2-editor-title"><h3 id="d2-editor-title" tabindex="-1"></h3><form id="d2-editor-form"><div id="d2-editor-body"></div><p class="d2-error" role="alert" id="d2-editor-error"></p><div class="modal-actions"><button type="button" class="btn-ghost" id="d2-editor-cancel">Cancel</button><button type="submit" class="btn btn-start" id="d2-editor-save">Save</button></div></form></div></div>
 
 <!-- Session history health check -->
 <div class="modal-overlay" id="history-health-modal">
@@ -16288,6 +16288,16 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     document.getElementById('d2-editor-save').className=options.destructive?'btn btn-danger':'btn btn-start';
     d2Editor.querySelector('.modal').classList.toggle('compact-confirmation',!!options.compact);
     document.getElementById('d2-editor-error').textContent='';d2Editor.classList.add('open');
+    if(options.startAtTop){
+      const modal=d2Editor.querySelector('.modal');
+      requestAnimationFrame(()=>{
+        if(!d2Editor.classList.contains('open'))return;
+        d2Editor.scrollTop=0;
+        modal.scrollTop=0;
+        document.getElementById('d2-editor-title').focus({preventScroll:true});
+      });
+      return;
+    }
     requestAnimationFrame(()=>{if(d2Editor.classList.contains('open'))(options.acknowledge?document.getElementById('d2-editor-save'):d2Editor.querySelector('input:not([type=checkbox]),textarea,select,button'))?.focus();});
   }
   function restoreEditorFocus(){
@@ -16773,7 +16783,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         '<div class="rotation-report-values"><span>Planned <strong>'+fmtDurationMinutes(row.planned)+'</strong></span>'+
         '<span>Played <strong>'+fmtDurationShort(row.played)+'</strong></span></div></div>').join(''):
         '<p class="backup-hint">No game targets saved for this week.</p>')+'</section>').join('');
-    d2Edit('Four-week rotation report','<div class="rotation-report">'+highlights+html+'</div>',()=>{},'Done');
+    d2Edit('Four-week rotation report','<div class="rotation-report">'+highlights+html+'</div>',()=>{},'Done',null,{startAtTop:true});
   }
 
   function d2PreviousWeek(){
@@ -17227,7 +17237,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.0.1';
+    const APP_VERSION = '6.0.2';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
