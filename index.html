@@ -16723,7 +16723,16 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       const remaining=Math.max(0,(draft.targets[id]||0)*60000-(progress.games[id]?.ms||0));if(draft.targets[id]&&!remaining)continue;
       const destination=remainingDays.slice().sort((a,b)=>load[a]-load[b])[0];draft.days[id]=destination;load[destination]+=Math.ceil(remaining/60000);moves.push({id,old,destination,remaining});
     }
-    d2Edit('Preview unfinished target moves','<p>Weekly targets stay unchanged so already-played time still counts. Only planned days move; nothing is saved yet.</p>'+(moves.length?'<ul>'+moves.map(move=>'<li><strong>'+escHtml(contentEntry(move.id)?.name||'Content')+'</strong>: '+move.old+' → '+move.destination+' · '+fmtDurationShort(move.remaining)+' remaining</li>').join('')+'</ul>':'<p>No unfinished targets are scheduled before today.</p>'),()=>{plannerUI.draft=draft;renderWeeklyPlanner();},'Apply to draft');
+    const title='Preview unfinished target moves';
+    if(!moves.length){
+      d2Edit(title,'<p class="backup-hint">No unfinished targets are scheduled before today.</p>',()=>{},'Done',null,{compact:true,acknowledge:true});
+      return;
+    }
+    const rows=moves.map(move=>'<div class="d2-history-row"><span><strong>'+
+      escHtml(contentEntry(move.id)?.name||'Game')+'</strong><small>'+escHtml(move.old+' → '+move.destination)+
+      '</small></span><strong>'+fmtDurationShort(move.remaining)+' remaining</strong></div>').join('');
+    d2Edit(title,'<p class="backup-hint">Review the new planned days before applying them to your draft. Played time still counts toward each weekly target.</p>'+
+      '<div class="game-milestones">'+rows+'</div>',()=>{plannerUI.draft=draft;renderWeeklyPlanner();},'Apply to draft');
   }
   function showFourWeekRotationReport(){
     const thisWeek=weekKeyFor(todayStr());
