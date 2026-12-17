@@ -1863,7 +1863,7 @@ opacity: 0.18;
   }
   @media(min-width:768px) {
     html:has(#tab-playorder.active) { overflow-y:auto; scrollbar-gutter:auto; }
-    .app-content:has(#tab-playorder.active) { max-width:none; padding:28px; scrollbar-gutter:auto; }
+    .app-content:has(:is(#tab-playorder,#tab-notes).active) { max-width:none; padding:28px; scrollbar-gutter:auto; }
     #tab-playorder.active > .card {
       display:grid;
       grid-template-rows:auto auto auto minmax(160px,1fr);
@@ -1874,6 +1874,15 @@ opacity: 0.18;
     #play-order-board { min-width:0; min-height:0; }
     .play-order-scroll { height:100%; max-height:none; }
   }
+  #tab-notes > .card {
+    display:flex;
+    flex-direction:column;
+    min-height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 56px);
+    margin-bottom:0;
+  }
+  #general-note-form { flex:1; display:flex; flex-direction:column; align-items:flex-start; }
+  #general-note-form .d2-field { width:100%; flex:1; display:flex; flex-direction:column; }
+  #general-note { flex:1; min-height:180px; resize:vertical; }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
   .games-filter-panel { order:-1; }
   :is(.games-filter-panel,#mx-filter-sheet) #games-clear-filters { width:100%; margin-bottom:12px; }
