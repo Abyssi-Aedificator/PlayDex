@@ -1880,6 +1880,8 @@ opacity: 0.18;
     min-height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,64px) - 56px);
     margin-bottom:0;
   }
+  .notes-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .notes-heading .card-header { margin:0; }
   #general-note-form { flex:1; display:flex; flex-direction:column; align-items:flex-start; }
   #general-note-form .d2-field { width:100%; flex:1; display:flex; flex-direction:column; }
   #general-note { flex:1; min-height:180px; resize:vertical; }
@@ -6703,12 +6705,14 @@ var EXTRA_ACCENT_PRESETS = {
   <!-- SETTINGS TAB -->
   <div id="tab-notes" class="tab-panel">
     <section class="card">
-      <h2 class="card-header">Notes</h2>
+      <div class="notes-heading">
+        <h2 class="card-header">Notes</h2>
+        <button class="btn btn-start" type="submit" form="general-note-form">Save note</button>
+      </div>
       <form id="general-note-form">
         <label class="d2-field" for="general-note">General note
           <textarea id="general-note" rows="12"></textarea>
         </label>
-        <button class="btn btn-start" type="submit">Save note</button>
         <p class="backup-hint" id="general-note-status" role="status" hidden></p>
       </form>
     </section>

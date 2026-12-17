@@ -3,7 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Write and save a general note in a full-width Notes tab.
+- Write and save a general note in a full-width Notes tab with Save note in the header.
 
 Version 6.0.2
 -------------------
