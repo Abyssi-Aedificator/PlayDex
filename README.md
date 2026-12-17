@@ -35,6 +35,8 @@ Change a game’s status or mark it **Free to play** from its profile. Use the *
 
 Game profiles include an **Activity timeline** with finished runs and completed milestones, newest first. **Resume playthrough** on Today starts a session on the most recently played open run among Playing games.
 
+Use the **Notes** tab to write and save a general note. It is included in backups and Dropbox sync.
+
 ### Weekly rotation
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.
@@ -50,7 +52,7 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 ### Play order and Upcoming
 
 - **Play order** maps game sequences, branches, and joins. Add library games or Upcoming entries, then drag a game by its handle onto another game or use **Edit → Play after** to connect them. Playing appears as **Playing now**, Backlog and Upcoming appear as **Planned**, and Archived appears as **Completed**.
-- **Find & filter** searches titles and filters by status, timeline position, readiness, milestones, weekly rotation, platform, genre, HLTB status, tags, and release date. Games and Play order also offer separate maximum-hours sliders for Main Story and Main + Extra under HLTB. **Matches with timeline** includes predecessors and successors. **Matches only** shows direct matches. Jump between matches or save a named view on the current device. While filtering, bulk removal applies only to directly matched completed cards. Removing a map card leaves the game in the library. Use **Add note** or **Edit note** on a map card to save text for that entry. Clear the text and save to remove the note. Notes are part of the map in backups and Dropbox sync.
+- **Find & filter** searches titles and filters by status, timeline position, readiness, milestones, weekly rotation, platform, genre, HLTB status, tags, and release date. Games and Play order also offer separate maximum-hours sliders for Main Story and Main + Extra under HLTB. **Matches with timeline** includes predecessors and successors. **Matches only** shows direct matches. Jump between matches or save a named view on the current device. While filtering, bulk removal applies only to directly matched completed cards. Removing a map card leaves the game in the library.
 - **Upcoming** tracks a title, release date, priority, and optional cover URL. Search and filter the list by timing or priority. **Add to Games** moves the title and cover into the library and preserves its Play order connections.
 - On release day, eligible Upcoming entries appear in a popup with **Add to Games** and **Delete**. In **Settings → Session tracking → Upcoming releases**, set an optional reminder window of 7 or 30 days and a minimum priority for reminders on Today.
 

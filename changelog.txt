@@ -3,7 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Save and reopen notes on individual Play order cards.
+- Write and save a general note in the Notes tab.
 
 Version 6.0.2
 -------------------
