@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Save and reopen notes on individual Play order cards.
+
 Version 6.0.2
 -------------------
 - Open the four-week rotation report at the top.

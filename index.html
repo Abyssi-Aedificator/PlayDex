@@ -7495,6 +7495,7 @@ var EXTRA_ACCENT_PRESETS = {
 (function() {
   // --- Storage ---
   const mxFieldRegistry = new Map();
+  const playOrderNoteLimit=4000;
   const KEYS = { games: 'playdex_games', sessions: 'playdex_sessions', settings: 'playdex_settings' };
   let libraryConversionBlocked=false;
   // Reject stale writes even before the other tab's storage event is delivered.
@@ -12336,6 +12337,7 @@ var EXTRA_ACCENT_PRESETS = {
     const ids=new Set(),gameIds=new Set();
     for(const node of plan.nodes){
       if(!record(node)||!text(node.id)||!text(node.gameId)||!text(node.name)||!['planned','playing','completed'].includes(node.state)||!Array.isArray(node.after)||ids.has(node.id)||(node.source!==undefined&&node.source!=='upcoming')||gameIds.has(playOrderKey(node)))throw Error('Invalid or duplicate play order game.');
+      if(node.note!==undefined&&(typeof node.note!=='string'||node.note.length>playOrderNoteLimit))throw Error('Invalid play order note.');
       if(node.after.some(id=>!text(id))||new Set(node.after).size!==node.after.length)throw Error('Invalid play order connections.');
       ids.add(node.id);gameIds.add(playOrderKey(node));
     }
@@ -12570,6 +12572,7 @@ var EXTRA_ACCENT_PRESETS = {
       '<span class="play-order-state">'+escHtml(state)+'</span>'+badge+(detail?'<p>'+escHtml(detail)+'</p>':'')+
       '<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p>'+
       '<div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+id+'" aria-label="Edit play order for '+milestoneAttr(name)+'">Edit</button>'+
+      '<button type="button" class="btn-ghost" data-order-note="'+id+'" aria-label="Notes for '+milestoneAttr(name)+'">'+(node.note?'Edit note':'Add note')+'</button>'+
       '<button type="button" class="btn-ghost" data-order-remove="'+id+'" aria-label="Remove '+milestoneAttr(name)+' from play order">Remove</button></div></article>';
   }
   function focusPlayOrderMatch(direction){
@@ -12947,6 +12950,29 @@ var EXTRA_ACCENT_PRESETS = {
       document.getElementById('play-order-selected-count').textContent=list.querySelectorAll('input:checked').length+' selected';
     };
   }
+  function editPlayOrderNote(id){
+    const node=playOrderNodes().find(item=>item.id===id);
+    if(!node)return;
+    const original=node.note||'';
+    d2Edit('Play order note',
+      '<p class="play-order-editor-title"><strong>'+escHtml(playOrderName(node))+'</strong></p>'+
+      '<label class="d2-field">Note<textarea id="play-order-note" rows="6" maxlength="'+playOrderNoteLimit+'"></textarea></label>',
+      ()=>{
+        const nodes=playOrderNodes(),current=nodes.find(item=>item.id===id);
+        if(!current||(current.note||'')!==original)throw Error('This note changed. Reopen it before saving.');
+        const note=document.getElementById('play-order-note').value.trim();
+        if(note===original)return;
+        const updated={...current};
+        if(note)updated.note=note;
+        else delete updated.note;
+        savePlayOrder(nodes.map(item=>item.id===id?updated:item));
+        toast(note?'Note saved':'Note cleared');
+      },'Save note',null,{onClose:()=>{
+        editorReturnFocus=document.querySelector('[data-order-note="'+CSS.escape(id)+'"]');
+      }});
+    document.getElementById('play-order-note').value=original;
+  }
+
   function editPlayOrderNode(id){
     const nodes=playOrderNodes(),node=nodes.find(item=>item.id===id);if(!node)return;
     const original=JSON.stringify(nodes);
@@ -13030,6 +13056,7 @@ var EXTRA_ACCENT_PRESETS = {
   document.getElementById('play-order-add').onclick=openPlayOrderAdd;
   document.getElementById('tab-playorder').addEventListener('click',event=>{
     if(event.target.closest('[data-order-clear]')){clearPlayOrderFilters();document.getElementById('play-order-find').focus();return;}
+    const note=event.target.closest('[data-order-note]');if(note){editPlayOrderNote(note.dataset.orderNote);return;}
     const edit=event.target.closest('[data-order-edit]');if(edit){editPlayOrderNode(edit.dataset.orderEdit);return;}
     const remove=event.target.closest('[data-order-remove]');if(remove){
       const id=remove.dataset.orderRemove,node=playOrderNodes().find(item=>item.id===id);if(!node)return;
