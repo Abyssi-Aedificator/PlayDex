@@ -1458,9 +1458,9 @@ opacity: 0.18;
   .stats-distribution-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) 10ch; gap:8px; align-items:center; padding:5px 0; font-size:.8rem; }
   .stats-distribution-row > span { min-width:0; overflow-wrap:anywhere; }
   @supports (grid-template-columns:subgrid) {
-    #profile-monthly-playtime,#stats-monthly-playtime,#stats-session-lengths,#stats-weekly-trend { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) minmax(10ch,max-content); column-gap:8px; }
+    #stats-monthly-playtime,#stats-session-lengths,#stats-weekly-trend { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) minmax(10ch,max-content); column-gap:8px; }
     .stats-distribution-row { grid-column:1 / -1; grid-template-columns:subgrid; }
-    #profile-monthly-playtime > .backup-hint,#stats-monthly-playtime > .backup-hint,#stats-session-lengths > .backup-hint,#stats-weekly-trend > .backup-hint { grid-column:1 / -1; }
+    #stats-monthly-playtime > .backup-hint,#stats-session-lengths > .backup-hint,#stats-weekly-trend > .backup-hint { grid-column:1 / -1; }
   }
   .stats-distribution-row .progress-track { margin:0; height:6px; }
   .stats-distribution-value { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
@@ -3698,6 +3698,12 @@ opacity: 0.18;
   #month-chart .bar-track { max-width: 28px; }
 
   /* Cumulative chart */
+  .cum-chart-wrap { position: relative; width: 100%; height: 130px; }
+  .cum-chart-wrap svg { width: 100%; height: 100%; display: block; }
+  .cum-chart-wrap svg .cum-line { stroke: var(--accent); stroke-width: 2; fill: none; vector-effect: non-scaling-stroke; }
+  .cum-chart-wrap svg .cum-area { fill: var(--accent-dim); opacity: 0.5; }
+  .cum-chart-wrap svg .cum-dot { fill: var(--accent); }
+  .cum-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; color: var(--text3); }
   .cum-legend { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.72rem; color: var(--text3); }
   .cum-legend .cum-total { font-weight: 700; color: var(--text2); }
 
@@ -6102,7 +6108,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.1.0</span>
+    <span class="version-badge">6.1.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6517,7 +6523,10 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card cum-card">
       <div class="card-header">Total Playtime</div>
-      <div id="profile-monthly-playtime"></div>
+      <div class="cum-chart-wrap">
+        <svg id="cum-chart" role="img" aria-label="Cumulative playtime by month" viewBox="0 0 360 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="cum-empty" id="cum-empty"></div>
+      </div>
       <div class="cum-legend" id="cum-legend"></div>
     </div>
     <div class="card milestones-card">
@@ -10862,28 +10871,50 @@ var EXTRA_ACCENT_PRESETS = {
       (frozenToday ? ' \u00b7 frozen day' : '');
   }
 
-  function renderProfileMonthlyPlaytime() {
-    const host=document.getElementById('profile-monthly-playtime');
-    const legend=document.getElementById('cum-legend');
-    const months=new Map();
-    let total=0;
-    for(const session of sessions){
-      if(session.stop===null)continue;
-      const month=monthKey(session.start),ms=recordedSessionMs(session);
-      months.set(month,(months.get(month)||0)+ms);
-      total+=ms;
-    }
-    if(!months.size){
-      host.innerHTML='<p class="backup-hint">No sessions yet.</p>';
-      legend.replaceChildren();
+  function renderCumChart() {
+    const svg = document.getElementById('cum-chart');
+    const emptyEl = document.getElementById('cum-empty');
+    const legendEl = document.getElementById('cum-legend');
+    if (!svg || !emptyEl || !legendEl) return;
+    const completed = sessions.filter(s => s.stop !== null);
+    if (completed.length === 0) {
+      svg.innerHTML = '';
+      emptyEl.textContent = 'No sessions yet.';
+      legendEl.innerHTML = '';
       return;
     }
-    const peak=Math.max(1,...months.values());
-    host.innerHTML=[...months].sort(([a],[b])=>b.localeCompare(a)).map(([month,ms])=>{
-      const label=new Date(month+'-01T12:00:00').toLocaleDateString(undefined,{month:'short',year:'numeric'});
-      return statsDistributionRow(label,fmtDuration(ms),ms/peak*100);
-    }).join('');
-    legend.innerHTML='<span>All-time total</span><span class="cum-total">'+fmtDuration(total)+'</span>';
+    emptyEl.textContent = '';
+    const buckets = {};
+    for(const session of completed){
+      const month=monthKey(session.start);
+      buckets[month]=(buckets[month]||0)+recordedSessionMs(session);
+    }
+    const keys = Object.keys(buckets).sort();
+    let cum = 0;
+    const points = keys.map(k => { cum += buckets[k]; return { k: k, cum: cum }; });
+    const maxY = points[points.length - 1].cum;
+    if (maxY <= 0) { svg.innerHTML = ''; emptyEl.textContent = 'No playtime yet.'; legendEl.innerHTML = ''; return; }
+    const W = 360, H = 120, PAD_Y = 6, PAD_X = 2;
+    const toX = (i) => PAD_X + (points.length > 1 ? (i / (points.length - 1)) * (W - 2 * PAD_X) : (W - 2 * PAD_X) / 2);
+    const toY = (v) => H - PAD_Y - (v / maxY) * (H - 2 * PAD_Y);
+    let linePath = '';
+    let areaPath = '';
+    points.forEach((p, i) => {
+      const x = toX(i), y = toY(p.cum);
+      linePath += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+      areaPath += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+    });
+    areaPath += 'L' + toX(points.length - 1).toFixed(1) + ',' + (H - PAD_Y) + 'L' + toX(0).toFixed(1) + ',' + (H - PAD_Y) + 'Z';
+    let dotsHtml = '';
+    if (points.length <= 100) {
+      dotsHtml = points.map((p, i) => '<circle class="cum-dot" cx="' + toX(i).toFixed(1) + '" cy="' + toY(p.cum).toFixed(1) + '" r="2.5"><title>' + p.k + ' \u00b7 ' + fmtDuration(p.cum) + '</title></circle>').join('');
+    }
+    svg.innerHTML = '<path class="cum-area" d="' + areaPath + '"/>' +
+      '<path class="cum-line" d="' + linePath + '"/>' + dotsHtml;
+    const firstLabel = keys[0];
+    const lastLabel = keys[keys.length - 1];
+    legendEl.innerHTML = '<span>' + escHtml(firstLabel) + ' \u2192 ' + escHtml(lastLabel) + '</span>' +
+      '<span class="cum-total">' + fmtDuration(maxY) + '</span>';
   }
 
   // --- Badges: catalog, helpers, and level ---
@@ -11955,7 +11986,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderCompletionTimeline();
     const nameEl = document.getElementById('profile-name');
     if (nameEl) nameEl.textContent = (settings.name || '').trim() || 'Player';
-    renderProfileMonthlyPlaytime();
+    renderCumChart();
     const M = computeAchStats();
     const gridEl = document.getElementById('records-grid');
     const emptyEl = document.getElementById('records-empty');
@@ -17249,7 +17280,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.1.0';
+    const APP_VERSION = '6.1.1';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

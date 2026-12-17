@@ -1,9 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 6.1.1
 -------------------
-- Break down Profile playtime by month and expand Profile milestones from 10 to 20.
+- Group the Profile total playtime graph by month and expand Profile milestones from 10 to 20.
 
 Version 6.1.0
 -------------------
