@@ -1883,7 +1883,8 @@ opacity: 0.18;
   .notes-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
   .notes-heading .card-header { margin:0; }
   #general-note-form { flex:1; display:flex; flex-direction:column; align-items:flex-start; }
-  #general-note-form .d2-field { width:100%; flex:1; display:flex; flex-direction:column; }
+  .notes-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px 12px; }
+  .notes-actions .backup-hint { margin:0; }
   #general-note { flex:1; min-height:180px; resize:vertical; }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
   .games-filter-panel { order:-1; }
@@ -6107,7 +6108,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.0.2</span>
+    <span class="version-badge">6.1.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6707,13 +6708,13 @@ var EXTRA_ACCENT_PRESETS = {
     <section class="card">
       <div class="notes-heading">
         <h2 class="card-header">Notes</h2>
-        <button class="btn btn-start" type="submit" form="general-note-form">Save note</button>
+        <div class="notes-actions">
+          <p class="backup-hint" id="general-note-status" role="status" hidden></p>
+          <button class="btn btn-start" type="submit" form="general-note-form">Save note</button>
+        </div>
       </div>
-      <form id="general-note-form">
-        <label class="d2-field" for="general-note">General note
-          <textarea id="general-note" rows="12"></textarea>
-        </label>
-        <p class="backup-hint" id="general-note-status" role="status" hidden></p>
+      <form id="general-note-form" class="d2-field">
+        <textarea id="general-note" rows="12" aria-label="General note"></textarea>
       </form>
     </section>
   </div>
@@ -17299,7 +17300,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.0.2';
+    const APP_VERSION = '6.1.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
