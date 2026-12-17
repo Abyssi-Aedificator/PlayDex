@@ -1458,9 +1458,9 @@ opacity: 0.18;
   .stats-distribution-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) 10ch; gap:8px; align-items:center; padding:5px 0; font-size:.8rem; }
   .stats-distribution-row > span { min-width:0; overflow-wrap:anywhere; }
   @supports (grid-template-columns:subgrid) {
-    #stats-monthly-playtime,#stats-session-lengths,#stats-weekly-trend { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) minmax(10ch,max-content); column-gap:8px; }
+    #profile-monthly-playtime,#stats-monthly-playtime,#stats-session-lengths,#stats-weekly-trend { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) minmax(10ch,max-content); column-gap:8px; }
     .stats-distribution-row { grid-column:1 / -1; grid-template-columns:subgrid; }
-    #stats-monthly-playtime > .backup-hint,#stats-session-lengths > .backup-hint,#stats-weekly-trend > .backup-hint { grid-column:1 / -1; }
+    #profile-monthly-playtime > .backup-hint,#stats-monthly-playtime > .backup-hint,#stats-session-lengths > .backup-hint,#stats-weekly-trend > .backup-hint { grid-column:1 / -1; }
   }
   .stats-distribution-row .progress-track { margin:0; height:6px; }
   .stats-distribution-value { font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
@@ -3698,12 +3698,6 @@ opacity: 0.18;
   #month-chart .bar-track { max-width: 28px; }
 
   /* Cumulative chart */
-  .cum-chart-wrap { position: relative; width: 100%; height: 130px; }
-  .cum-chart-wrap svg { width: 100%; height: 100%; display: block; }
-  .cum-chart-wrap svg .cum-line { stroke: var(--accent); stroke-width: 2; fill: none; vector-effect: non-scaling-stroke; }
-  .cum-chart-wrap svg .cum-area { fill: var(--accent-dim); opacity: 0.5; }
-  .cum-chart-wrap svg .cum-dot { fill: var(--accent); }
-  .cum-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; color: var(--text3); }
   .cum-legend { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.72rem; color: var(--text3); }
   .cum-legend .cum-total { font-weight: 700; color: var(--text2); }
 
@@ -6523,10 +6517,7 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card cum-card">
       <div class="card-header">Total Playtime</div>
-      <div class="cum-chart-wrap">
-        <svg id="cum-chart" viewBox="0 0 360 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div class="cum-empty" id="cum-empty"></div>
-      </div>
+      <div id="profile-monthly-playtime"></div>
       <div class="cum-legend" id="cum-legend"></div>
     </div>
     <div class="card milestones-card">
@@ -10871,61 +10862,28 @@ var EXTRA_ACCENT_PRESETS = {
       (frozenToday ? ' \u00b7 frozen day' : '');
   }
 
-  function renderCumChart() {
-    const svg = document.getElementById('cum-chart');
-    const emptyEl = document.getElementById('cum-empty');
-    const legendEl = document.getElementById('cum-legend');
-    if (!svg || !emptyEl || !legendEl) return;
-    const completed = sessions.filter(s => s.stop !== null).slice().sort((a, b) => new Date(a.start) - new Date(b.start));
-    if (completed.length === 0) {
-      svg.innerHTML = '';
-      emptyEl.textContent = 'No sessions yet.';
-      legendEl.innerHTML = '';
+  function renderProfileMonthlyPlaytime() {
+    const host=document.getElementById('profile-monthly-playtime');
+    const legend=document.getElementById('cum-legend');
+    const months=new Map();
+    let total=0;
+    for(const session of sessions){
+      if(session.stop===null)continue;
+      const month=monthKey(session.start),ms=recordedSessionMs(session);
+      months.set(month,(months.get(month)||0)+ms);
+      total+=ms;
+    }
+    if(!months.size){
+      host.innerHTML='<p class="backup-hint">No sessions yet.</p>';
+      legend.replaceChildren();
       return;
     }
-    emptyEl.textContent = '';
-    const firstDate = new Date(completed[0].start);
-    const lastDate = new Date(completed[completed.length - 1].stop);
-    const msPerDay = 86400000;
-    const totalDays = Math.max(1, Math.round((lastDate - firstDate) / msPerDay));
-    const bucketByMonth = totalDays > 400;
-    const buckets = {};
-    completed.forEach(s => {
-      let key;
-      if (bucketByMonth) {
-        const d = new Date(s.start);
-        key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-      } else {
-        key = dateKey(s.start);
-      }
-      buckets[key] = (buckets[key] || 0) + (s.durationMs || 0);
-    });
-    const keys = Object.keys(buckets).sort();
-    let cum = 0;
-    const points = keys.map(k => { cum += buckets[k]; return { k: k, cum: cum }; });
-    const maxY = points[points.length - 1].cum;
-    if (maxY <= 0) { svg.innerHTML = ''; emptyEl.textContent = 'No playtime yet.'; legendEl.innerHTML = ''; return; }
-    const W = 360, H = 120, PAD_Y = 6, PAD_X = 2;
-    const toX = (i) => PAD_X + (points.length > 1 ? (i / (points.length - 1)) * (W - 2 * PAD_X) : (W - 2 * PAD_X) / 2);
-    const toY = (v) => H - PAD_Y - (v / maxY) * (H - 2 * PAD_Y);
-    let linePath = '';
-    let areaPath = '';
-    points.forEach((p, i) => {
-      const x = toX(i), y = toY(p.cum);
-      linePath += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
-      areaPath += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
-    });
-    areaPath += 'L' + toX(points.length - 1).toFixed(1) + ',' + (H - PAD_Y) + 'L' + toX(0).toFixed(1) + ',' + (H - PAD_Y) + 'Z';
-    let dotsHtml = '';
-    if (points.length <= 100) {
-      dotsHtml = points.map((p, i) => '<circle class="cum-dot" cx="' + toX(i).toFixed(1) + '" cy="' + toY(p.cum).toFixed(1) + '" r="2.5" title="' + p.k + ' \u00b7 ' + fmtDuration(p.cum) + '"/>').join('');
-    }
-    svg.innerHTML = '<path class="cum-area" d="' + areaPath + '"/>' +
-      '<path class="cum-line" d="' + linePath + '"/>' + dotsHtml;
-    const firstLabel = bucketByMonth ? keys[0] : keys[0].slice(0, 7);
-    const lastLabel = bucketByMonth ? keys[keys.length - 1] : keys[keys.length - 1].slice(0, 7);
-    legendEl.innerHTML = '<span>' + escHtml(firstLabel) + ' \u2192 ' + escHtml(lastLabel) + '</span>' +
-      '<span class="cum-total">' + fmtDuration(maxY) + '</span>';
+    const peak=Math.max(1,...months.values());
+    host.innerHTML=[...months].sort(([a],[b])=>b.localeCompare(a)).map(([month,ms])=>{
+      const label=new Date(month+'-01T12:00:00').toLocaleDateString(undefined,{month:'short',year:'numeric'});
+      return statsDistributionRow(label,fmtDuration(ms),ms/peak*100);
+    }).join('');
+    legend.innerHTML='<span>All-time total</span><span class="cum-total">'+fmtDuration(total)+'</span>';
   }
 
   // --- Badges: catalog, helpers, and level ---
@@ -11997,7 +11955,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderCompletionTimeline();
     const nameEl = document.getElementById('profile-name');
     if (nameEl) nameEl.textContent = (settings.name || '').trim() || 'Player';
-    renderCumChart();
+    renderProfileMonthlyPlaytime();
     const M = computeAchStats();
     const gridEl = document.getElementById('records-grid');
     const emptyEl = document.getElementById('records-empty');
@@ -12298,42 +12256,33 @@ var EXTRA_ACCENT_PRESETS = {
           if (!firstBadge || unlocks[id] < firstBadge) firstBadge = unlocks[id];
         });
         firstBadge = firstBadge ? dateKey(firstBadge) : null;
-        let tot = 0;
-        let first10 = null, first50 = null, first100 = null, first250 = null;
-        let hundredth = null, twoHundredth = null, fiveHundredth = null, day30 = null;
-        sortedAll.forEach(s => {
-          tot += s.durationMs || 0;
-          if (!first10 && tot >= 10 * 3600000) first10 = dateKey(s.start);
-          if (!first50 && tot >= 50 * 3600000) first50 = dateKey(s.start);
-          if (!first100 && tot >= 100 * 3600000) first100 = dateKey(s.start);
-          if (!first250 && tot >= 250 * 3600000) first250 = dateKey(s.start);
-        });
-        if (sortedAll.length >= 100) hundredth = dateKey(sortedAll[99].start);
-        if (sortedAll.length >= 200) twoHundredth = dateKey(sortedAll[199].start);
-        if (sortedAll.length >= 500) fiveHundredth = dateKey(sortedAll[499].start);
-        const playDays = [];
-        sortedAll.forEach(s => {
-          const d = dateKey(s.start);
-          if (!playDays.length || playDays[playDays.length - 1] !== d) playDays.push(d);
-        });
-        let streakRun = 0, prevDay = null;
-        playDays.forEach(d => {
-          streakRun = (prevDay && addDays(prevDay, 1) === d) ? streakRun + 1 : 1;
-          prevDay = d;
-          if (!day30 && streakRun >= 30) day30 = d;
-        });
         const milestones = [
-          { label: 'First session', date: firstDate },
-          { label: 'First badge', date: firstBadge },
-          { label: '10h total playtime', date: first10 },
-          { label: '100 completed sessions', date: hundredth },
-          { label: '200 completed sessions', date: twoHundredth },
-          { label: '50h total playtime', date: first50 },
-          { label: '100h total playtime', date: first100 },
-          { label: '250h total playtime', date: first250 },
-          { label: '500 completed sessions', date: fiveHundredth },
-          { label: '30-day play streak', date: day30 }
+          { label:'First session', date:firstDate },
+          { label:'First badge', date:firstBadge }
         ];
+        const playtimeGoals=[1,5,10,25,50,100,250,500,1000].map(hours=>({
+          label:fmtNum(hours)+'h total playtime', target:hours*3600000, date:null
+        }));
+        let tot=0, nextGoal=0;
+        for(const session of sortedAll){
+          tot+=session.durationMs||0;
+          while(nextGoal<playtimeGoals.length&&tot>=playtimeGoals[nextGoal].target){
+            playtimeGoals[nextGoal++].date=dateKey(session.start);
+          }
+        }
+        milestones.push(...playtimeGoals);
+        for(const count of [10,25,50,100,200,500,1000,2000]){
+          milestones.push({label:fmtNum(count)+' completed sessions',date:dateKey(sortedAll[count-1]?.start)});
+        }
+        let streakRun=0, prevDay=null, day30=null;
+        for(const session of sortedAll){
+          const day=dateKey(session.start);
+          if(day===prevDay)continue;
+          streakRun=prevDay&&addDays(prevDay,1)===day?streakRun+1:1;
+          prevDay=day;
+          if(streakRun===30){day30=day;break;}
+        }
+        milestones.push({label:'30-day play streak',date:day30});
         const nextIx = milestones.findIndex(x => !x.date);
         const rows = milestones.map((m, i) => {
           const reached = !!m.date;

@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Break down Profile playtime by month and expand Profile milestones from 10 to 20.
+
 Version 6.1.0
 -------------------
 - Write and save a general note in a full-width Notes tab with Save note and its confirmation in the header.

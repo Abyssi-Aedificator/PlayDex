@@ -70,6 +70,8 @@ Tracked-playtime milestones use recorded active time, either total time or time 
 
 **Stats** shows recorded playtime trends, session lengths, platform totals, comparisons, and recaps. Calendar-week views follow **Week starts on**. **Top** ranks games for this week, the last seven days, this month, or all time. **Badges** and **Profile** show achievements, quests, records, and playstyle. Game Progress badges track finished playthroughs and how many different games you’ve finished a run in.
 
+**Profile** shows monthly playtime totals and 20 milestones for playtime, completed sessions, badges, and streaks.
+
 In **Profile → Completion Timeline**, finished playthroughs appear as markers on a date graph and as a newest-first list. Entries use the game title. The list also shows game artwork and the finish date. Select a marker or title to open the associated playthrough. Finished playthroughs from archived games are included.
 
 ## Settings, backups, and Dropbox
