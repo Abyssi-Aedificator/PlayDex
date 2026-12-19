@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Show live Main Story and Main + Extra HLTB progress for the selected playthrough when estimates are available.
+
 Version 6.1.2
 -------------------
 - Open a game profile by selecting its title in Play order.

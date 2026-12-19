@@ -1484,6 +1484,9 @@ opacity: 0.18;
   .beat-progress-label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; font-size:.8rem; }
   .beat-progress-label > span { color:var(--text2); font-variant-numeric:tabular-nums; }
   .beat-progress-row .progress-track { height:6px; margin:6px 0 0; }
+  #live-hltb { margin-top:14px; text-align:left; padding:0 12px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; color:var(--text); }
+  #live-hltb[hidden] { display:none; }
+  #live-hltb .beat-progress-row:first-child { border-top:0; }
   .finish-beat-progress,.finish-milestones { margin-top:16px; }
   .finish-milestones h4 { overflow-wrap:anywhere; margin-bottom:12px; }
   .dashboard-milestone-column { display:grid; gap:18px; }
@@ -6154,6 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
         <div class="progress-track"><div class="progress-fill" id="target-fill"></div></div>
         <div class="target-text" id="target-text"></div>
       </div>
+      <div id="live-hltb" hidden></div>
       <div class="live-chase" id="live-chase" style="display:none"></div>
     </div>
 
@@ -16605,6 +16609,12 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(!label){label=document.createElement('p');label.id='d2-live-run';label.className='d2-live-run';document.getElementById('live-milestone').before(label);}
     const run=activeSession?.playthroughId?d2Run(activeSession.gameId,activeSession.playthroughId):null;
     label.textContent=run?'Playthrough · '+run.name:'';label.hidden=!run;
+    const host=document.getElementById('live-hltb');
+    const entry=run?.content?.base;
+    const available=entry&&!entry.beatNotNeeded&&!entry.beatUnavailable&&(entry.mainStoryHours||entry.mainExtraHours);
+    const html=available?beatProgressRows(entry,d2RunMs(activeSession.gameId,run.id)+recordedSessionMs(activeSession)):'';
+    if(host.innerHTML!==html)host.innerHTML=html;
+    host.hidden=!available;
   }
 
   function d2AssignHistory(){
