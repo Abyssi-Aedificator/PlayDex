@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 6.1.2
 -------------------
+- Open a game profile by selecting its title in Play order.
 - Open Edit Game directly from the game detail header.
 
 Version 6.1.1

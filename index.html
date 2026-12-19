@@ -1801,6 +1801,8 @@ opacity: 0.18;
   .play-order-drag { margin-left:auto; flex-shrink:0; cursor:grab; touch-action:none; user-select:none; padding:8px; }
   .play-order-node.is-dragging { opacity:.65; }
   .play-order-node.is-drop-target { outline:2px solid var(--accent); outline-offset:3px; }
+  .play-order-title-link { background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+  .play-order-title-link:hover { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
   .play-order-node-head { display:flex; gap:10px; align-items:center; margin-bottom:10px; }
   .play-order-cover { width:40px; height:48px; border-radius:8px; object-fit:cover; background:var(--surface2); flex-shrink:0; display:grid; place-items:center; }
   .play-order-node h3 { margin:0; font-size:.9rem; overflow-wrap:anywhere; }
@@ -6108,7 +6110,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.1.1</span>
+    <span class="version-badge">6.1.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -12608,7 +12610,8 @@ var EXTRA_ACCENT_PRESETS = {
     const id=milestoneAttr(node.id),name=names.get(node.id);
     const detail=upcoming?(game?'Upcoming · Release: '+game.releaseDate:'Upcoming entry removed'):!game?'Game removed from library':game.archived?'Archived game':'';
     return '<article class="play-order-node" data-order-node="'+id+'" data-state="'+status+'" data-live="'+live+'"'+match+'>'+
-      '<div class="play-order-node-head">'+cover+'<h3>'+escHtml(name)+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div>'+
+      '<div class="play-order-node-head">'+cover+'<h3>'+(!upcoming&&game?
+        '<button type="button" class="play-order-title-link" data-order-open-game="'+milestoneAttr(game.id)+'">'+escHtml(name)+'</button>':escHtml(name))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div>'+
       '<span class="play-order-state">'+escHtml(state)+'</span>'+badge+(detail?'<p>'+escHtml(detail)+'</p>':'')+
       '<p>'+(after.length?'After: '+escHtml(after.join(', ')):'No earlier game')+'</p>'+
       '<div class="play-order-node-actions"><button type="button" class="btn-ghost" data-order-edit="'+id+'" aria-label="Edit play order for '+milestoneAttr(name)+'">Edit</button>'+
@@ -13072,6 +13075,7 @@ var EXTRA_ACCENT_PRESETS = {
   document.getElementById('play-order-add').onclick=openPlayOrderAdd;
   document.getElementById('tab-playorder').addEventListener('click',event=>{
     if(event.target.closest('[data-order-clear]')){clearPlayOrderFilters();document.getElementById('play-order-find').focus();return;}
+    const title=event.target.closest('[data-order-open-game]');if(title){openDashboard(title.dataset.orderOpenGame);return;}
     const edit=event.target.closest('[data-order-edit]');if(edit){editPlayOrderNode(edit.dataset.orderEdit);return;}
     const remove=event.target.closest('[data-order-remove]');if(remove){
       const id=remove.dataset.orderRemove,node=playOrderNodes().find(item=>item.id===id);if(!node)return;
@@ -17291,7 +17295,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.1.1';
+    const APP_VERSION = '6.1.2';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
