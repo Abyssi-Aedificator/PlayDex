@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 6.1.4
+-------------------
+- Make the live HLTB panel background half transparent.
+
 Version 6.1.3
 -------------------
 - Show compact remaining HLTB estimates in whole hours beside game titles in Start a Game.
