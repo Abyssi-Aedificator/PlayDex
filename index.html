@@ -6116,7 +6116,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.1.2</span>
+    <span class="version-badge">6.1.3</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -13234,7 +13234,7 @@ var EXTRA_ACCENT_PRESETS = {
     const estimates=playthroughHltbRemaining(run,d2RunMs(game.id,run.id));
     if(!estimates.length)return '';
     const label=estimates.map(item=>item.label+' '+fmtDurationMinutes(Math.ceil(item.hoursRemaining*60)*60000)+' remaining').join(' / ');
-    const text=estimates.map(item=>(item.label==='Main Story'?'Story ':'Extra ')+fmtDurationMinutes(Math.ceil(item.hoursRemaining*60)*60000)).join(' · ');
+    const text=estimates.map(item=>(item.label==='Main Story'?'Story ':'Extra ')+Math.ceil(item.hoursRemaining)+'h').join(' · ');
     return '<span class="start-game-hltb" title="'+milestoneAttr(label)+'" aria-label="'+milestoneAttr(label)+'">'+escHtml(text)+'</span>';
   }
 
@@ -17318,7 +17318,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.1.2';
+    const APP_VERSION = '6.1.3';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
