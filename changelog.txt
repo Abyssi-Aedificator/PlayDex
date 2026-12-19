@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Open Edit Game directly from the game detail header.
+
 Version 6.1.1
 -------------------
 - Group the Profile total playtime graph by month and expand Profile milestones from 10 to 20.

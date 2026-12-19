@@ -5174,7 +5174,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
-#dashboard-modal .dashboard-header-actions :is(#dashboard-free-to-play,.backloggd-link,#dashboard-status,.mx-select-button) {
+#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-free-to-play,.backloggd-link,#dashboard-status,.mx-select-button) {
   box-sizing:border-box;
   height:var(--dashboard-control-height,44px);
   min-height:var(--dashboard-control-height,44px);
@@ -6979,41 +6979,6 @@ var EXTRA_ACCENT_PRESETS = {
   </button>
 </div>
 
-<!-- Edit game modal -->
-<div class="modal-overlay" id="rename-modal">
-  <div class="modal">
-    <h3>Edit Game</h3>
-    <div class="dash-cover" id="rename-cover"></div>
-    <div class="dash-cover-actions">
-      <button class="btn-ghost" id="cover-upload-btn" style="padding:6px 10px;font-size:0.75rem;">Upload</button>
-      <input type="file" id="cover-file" accept="image/*" style="display:none">
-      <input type="text" id="cover-url" class="cover-url" placeholder="https://image url" autocomplete="off" maxlength="500">
-      <button class="btn-ghost" id="cover-url-btn" style="padding:6px 10px;font-size:0.75rem;">Set URL</button>
-      <button class="btn-ghost btn-danger" id="cover-remove-btn" style="padding:6px 10px;font-size:0.75rem;">Remove</button>
-      <select id="rename-platform" class="game-platform-select" aria-label="Default platform" title="Default platform for new sessions"></select>
-    </div>
-    <div class="m3-field">
-      <input type="text" id="rename-input" maxlength="50">
-      <label for="rename-input">Name</label>
-    </div>
-    <div class="m3-field">
-      <input type="text" id="rename-tags" placeholder="Tags, comma separated (e.g. PC, Co-op)" maxlength="180" autocomplete="off">
-      <label for="rename-tags">Tags, comma separated</label>
-    </div>
-    <div class="field-group">
-      <label for="rename-genre">Genre (optional)</label>
-      <input type="text" id="rename-genre" list="rename-genre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
-      <datalist id="rename-genre-options"></datalist>
-    </div>
-    <div class="modal-actions">
-      <button class="btn-ghost" id="rename-cancel">Cancel</button>
-      <button class="btn btn-start" id="rename-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
-    </div>
-  </div>
-</div>
-
-
-
 <!-- Delete game confirm modal -->
 <div class="modal-overlay" id="delete-modal">
   <div class="modal">
@@ -7370,6 +7335,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="dashboard-title-row">
       <h3 id="dashboard-title"></h3>
       <div class="dashboard-header-actions">
+        <button class="btn-ghost" type="button" id="dashboard-edit">Edit</button>
         <button class="btn-ghost" type="button" id="dashboard-free-to-play" aria-pressed="false">Free to play</button>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
@@ -7381,6 +7347,41 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
   </div>
 </div>
+
+<!-- Edit game modal -->
+<div class="modal-overlay" id="rename-modal">
+  <div class="modal">
+    <h3>Edit Game</h3>
+    <div class="dash-cover" id="rename-cover"></div>
+    <div class="dash-cover-actions">
+      <button class="btn-ghost" id="cover-upload-btn" style="padding:6px 10px;font-size:0.75rem;">Upload</button>
+      <input type="file" id="cover-file" accept="image/*" style="display:none">
+      <input type="text" id="cover-url" class="cover-url" placeholder="https://image url" autocomplete="off" maxlength="500">
+      <button class="btn-ghost" id="cover-url-btn" style="padding:6px 10px;font-size:0.75rem;">Set URL</button>
+      <button class="btn-ghost btn-danger" id="cover-remove-btn" style="padding:6px 10px;font-size:0.75rem;">Remove</button>
+      <select id="rename-platform" class="game-platform-select" aria-label="Default platform" title="Default platform for new sessions"></select>
+    </div>
+    <div class="m3-field">
+      <input type="text" id="rename-input" maxlength="50">
+      <label for="rename-input">Name</label>
+    </div>
+    <div class="m3-field">
+      <input type="text" id="rename-tags" placeholder="Tags, comma separated (e.g. PC, Co-op)" maxlength="180" autocomplete="off">
+      <label for="rename-tags">Tags, comma separated</label>
+    </div>
+    <div class="field-group">
+      <label for="rename-genre">Genre (optional)</label>
+      <input type="text" id="rename-genre" list="rename-genre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
+      <datalist id="rename-genre-options"></datalist>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="rename-cancel">Cancel</button>
+      <button class="btn btn-start" id="rename-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
+    </div>
+  </div>
+</div>
+
+
 
 <!-- Edit name modal -->
 <div class="modal-overlay" id="name-modal">
@@ -13466,6 +13467,10 @@ var EXTRA_ACCENT_PRESETS = {
     }
   });
 
+  document.getElementById('dashboard-edit').addEventListener('click',()=>{
+    openRenameModal(document.getElementById('dashboard-modal').dataset.gameId);
+  });
+
   function openDashboard(id) {
     const game = contentEntry(id);
     if (!game) return;
@@ -13880,6 +13885,8 @@ var EXTRA_ACCENT_PRESETS = {
       if (genre) next.genre = genre;
       else delete next.genre;
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
+      const dashboard=document.getElementById('dashboard-modal');
+      if(dashboard.classList.contains('open')&&dashboard.dataset.gameId===game.id)openDashboard(game.id);
       toast('Game updated');
     }
     document.getElementById('rename-modal').classList.remove('open');
@@ -14456,6 +14463,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const previous=game.image;game.image=img;
     try{saveGames(games);}catch(error){game.image=previous;toast('Cover could not be saved: '+error.message);return false;}
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
+    const dashboard=document.getElementById('dashboard-modal');
+    if(dashboard.classList.contains('open')&&dashboard.dataset.gameId===gameId){
+      paintCover(document.getElementById('dashboard-cover'),game,'No cover');
+    }
     render();
     toast(img ? 'Cover saved' : 'Cover removed');
     return true;

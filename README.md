@@ -31,7 +31,7 @@ Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. 
 
 ## Planning
 
-Change a game’s status or mark it **Free to play** from its profile. Use the **Free to play** filter in Games or Play order to find marked games. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
+Open **Edit** from the game profile to update its details. Change a game’s status or mark it **Free to play** from its profile. Use the **Free to play** filter in Games or Play order to find marked games. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
 
 Game profiles include an **Activity timeline** with finished runs and completed milestones, newest first. **Resume playthrough** on Today starts a session on the most recently played open run among Playing games.
 
