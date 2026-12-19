@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show compact remaining HLTB estimates beside game titles in Start a Game.
 - Show live Main Story and Main + Extra HLTB progress for the selected playthrough when estimates are available.
 
 Version 6.1.2
