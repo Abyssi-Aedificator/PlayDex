@@ -15,3 +15,6 @@ PlayDex feature ideas
 
 7. Reusable game series templates
    Save a linked branch of Play order as a template with its game titles and dependencies. Match existing Games and Upcoming entries when applying it, and preview missing titles before adding them.
+
+8. Game completion types
+   When archiving a game, allow players to classify it as Completed, 100% completed, Abandoned, or Retired. Include these classifications in filters and Profile statistics.
