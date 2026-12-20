@@ -6305,6 +6305,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   <!-- STATS TAB -->
   <div id="tab-stats" class="tab-panel">
+    <div class="card"><div class="card-header">Backlog analytics</div><div id="backlog-analytics"></div></div>
     <div class="card" id="playtime-calendar">
       <div class="card-header">Playtime calendar</div>
       <div class="playtime-month-controls">
@@ -10778,7 +10779,43 @@ var EXTRA_ACCENT_PRESETS = {
     requestAnimationFrame(()=>document.getElementById('dashboard-playthroughs')?.scrollIntoView({block:'nearest'}));
   });
 
+  const backlogHistoryKey='playdex.backlog-count-history';
+  function renderBacklogAnalytics(){
+    const backlog=games.filter(game=>gameLibraryStatus(game)==='backlog');
+    let history={};
+    try{history=JSON.parse(localStorage.getItem(backlogHistoryKey)||'{}')||{};}catch{}
+    const day=todayStr();
+    const previous=Object.keys(history).filter(key=>key<day&&milestoneValidDate(key)&&Number.isSafeInteger(history[key])).sort().at(-1);
+    const prior=previous?history[previous]:null;
+    if(history[day]!==backlog.length){
+      history[day]=backlog.length;
+      const retained=Object.fromEntries(Object.entries(history).filter(([key])=>key>=addDays(day,-365)));
+      try{localStorage.setItem(backlogHistoryKey,JSON.stringify(retained));}catch{}
+    }
+    const estimates={story:0,extra:0,missingStory:0,missingExtra:0};
+    const latest=new Map();
+    for(const session of sessions)if(session.stop!==null&&(!latest.has(session.gameId)||session.start>latest.get(session.gameId)))latest.set(session.gameId,session.start);
+    for(const game of backlog){
+      const run=rotationPreferredRun(game);
+      const remaining=run?playthroughHltbRemaining(run,d2RunMs(game.id,run.id)):[];
+      for(const [track,key] of [['Main Story','story'],['Main + Extra','extra']]){
+        const estimate=remaining.find(item=>item.label===track);
+        const value=estimate?.hoursRemaining??(!run&&!game.beatNotNeeded&&!game.beatUnavailable?game[track==='Main Story'?'mainStoryHours':'mainExtraHours']:undefined);
+        if(Number.isFinite(value))estimates[key]+=value;
+        else estimates[key==='story'?'missingStory':'missingExtra']++;
+      }
+    }
+    const stale=backlog.filter(game=>latest.has(game.id)).sort((a,b)=>latest.get(a.id).localeCompare(latest.get(b.id))).slice(0,5);
+    const stat=(title,value)=>'<div class="stat-box"><div class="stat-value">'+escHtml(String(value))+'</div><div class="stat-label">'+title+'</div></div>';
+    const delta=prior===null?null:backlog.length-prior;
+    document.getElementById('backlog-analytics').innerHTML='<div class="stat-grid">'+stat('Backlog games',backlog.length)+stat('Never played',backlog.filter(game=>!latest.has(game.id)).length)+
+      stat('Main Story',fmtDurationMinutes(Math.ceil(estimates.story*60)*60000))+stat('Main + Extra',fmtDurationMinutes(Math.ceil(estimates.extra*60)*60000))+'</div>'+
+      '<p class="backup-hint">Known estimates only. Missing Main Story: '+estimates.missingStory+' · Missing Main + Extra: '+estimates.missingExtra+'.</p>'+
+      '<p class="backup-hint">'+(delta===null?'Backlog history starts today.':(delta>0?'+'+delta:delta)+' games since '+fmtDateShort(previous+'T12:00:00')+'.')+'</p>'+
+      (stale.length?'<h4>Longest since last played</h4>'+stale.map(game=>'<div class="d2-history-row"><span>'+escHtml(game.name)+'</span><small>'+fmtDateShort(latest.get(game.id))+'</small></div>').join(''):'');
+  }
   function renderStatsTab() {
+    renderBacklogAnalytics();
     renderPlaythroughComparison();
     renderMilestoneStats();
     renderConsistency();
