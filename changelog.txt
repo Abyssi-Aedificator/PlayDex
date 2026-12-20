@@ -6,6 +6,7 @@ Unreleased
 - Forecast completion of connected game series in Play order using the weekly budget.
 - See backlog duration, size changes, and longest-unplayed games in Stats.
 - Include finished playthroughs, milestones, and badges in monthly and yearly gaming recaps.
+- Preview suggested weekly allocations using equal, completion, deadline, or focused strategies.
 - Include unfinished dated milestones from Backlog games on Today.
 
 Version 6.1.4

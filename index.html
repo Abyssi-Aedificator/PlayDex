@@ -16612,6 +16612,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(action==='planner-preset-save')return d2SavePreset();
     if(action==='planner-preset-load')return d2LoadPreset();
     if(action==='planner-rebalance')return d2Rebalance();
+    if(action==='planner-strategy')return showRotationStrategies();
     if(action==='planner-last-week')return d2PreviousWeek();
     if(action==='planner-four-week')return showFourWeekRotationReport();
     if(action==='planner-load-last')return loadLastWeekIntoPlanner();
@@ -16821,7 +16822,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const open=host.querySelector('#planner-weekdays');if(open)plannerUI.weekdayOpen=open.open;
     const last=lastWeekRotation(),canLoad=last?.ids?.some(id=>{const entry=contentEntry(id);return rotationEntryEligible(entry);});
     let html='<p class="backup-hint">'+escHtml(draft.week)+' - '+addDays(draft.week,6)+' / Changes stay in this draft until Save plan.</p>';
-    html+='<div class="planner-toolbar"><button type="button" class="btn btn-start" data-d2="planner-add">+ Add games</button>'+d2Button('Load last week','planner-load-last',canLoad?'':'disabled')+'<details class="planner-more"><summary>More actions</summary><div>'+d2Button('Save preset','planner-preset-save')+d2Button('Load preset','planner-preset-load')+d2Button('Review previous week','planner-last-week')+d2Button('Four-week report','planner-four-week')+d2Button('Review unfinished targets','planner-rebalance')+'</div></details></div>';
+    html+='<div class="planner-toolbar"><button type="button" class="btn btn-start" data-d2="planner-add">+ Add games</button>'+d2Button('Load last week','planner-load-last',canLoad?'':'disabled')+'<details class="planner-more"><summary>More actions</summary><div>'+d2Button('Save preset','planner-preset-save')+d2Button('Load preset','planner-preset-load')+d2Button('Review previous week','planner-last-week')+d2Button('Four-week report','planner-four-week')+d2Button('Suggest allocations','planner-strategy')+d2Button('Review unfinished targets','planner-rebalance')+'</div></details></div>';
     if(!canLoad)html+='<p class="backup-hint">No available rotation from last week. Add games or load a saved preset.</p>';
     html+='<p id="d2-planner-error" role="alert" class="d2-error"></p><div class="planner-list">';
     html+=draft.ids.length?draft.ids.map(id=>{
@@ -16892,6 +16893,59 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     },'Load into draft');
     const paint=()=>{const preset=presets.find(item=>item.id===document.getElementById('d2-preset-choice').value);document.getElementById('d2-preset-preview').innerHTML=preset?'<ul>'+preset.plan.ids.map(id=>'<li>'+escHtml(contentEntry(id)?.name||'Unavailable content')+' · '+fmtDurationMinutes((preset.plan.targets[id]||0)*60000)+' · '+escHtml(preset.plan.days[id]||'Any day')+(rotationHasDatedMilestone(id)?' · High priority':'')+(rotationRunLabel(id,preset.plan.playthroughs||{})?' · '+escHtml(rotationRunLabel(id,preset.plan.playthroughs)):'')+'</li>').join('')+'</ul>':'<p class="backup-hint">No saved presets yet.</p>';};document.getElementById('d2-preset-choice').onchange=paint;paint();
   }
+  function showRotationStrategies(){
+    const draft=plannerUI.draft,ids=draft.ids.slice(),budget=Math.floor(d2DraftBudget()/60);
+    if(!ids.length){toast('Add games to the draft first.');return;}
+    if(budget<ids.length){toast('The weekly budget needs at least one hour per selected game.');return;}
+    const options=ids.map(id=>'<option value="'+d2Attr(id)+'">'+escHtml(contentEntry(id)?.name||'Game')+'</option>').join('');
+    let proposed={};
+    d2Edit('Suggest weekly allocations','<label class="d2-field">Strategy<select id="rotation-strategy"><option value="equal">Distribute equally</option><option value="finish">Finish closest to completion</option><option value="deadline">Prioritize milestone deadlines</option><option value="focus">Focus on one game</option></select></label>'+
+      '<label class="d2-field" id="rotation-focus-field" hidden>Focus game<select id="rotation-focus-game">'+options+'</select></label>'+
+      '<div id="rotation-strategy-preview"></div>',()=>{
+        if(draft!==plannerUI.draft||budget!==Math.floor(d2DraftBudget()/60))throw Error('The plan or budget changed. Reopen the preview.');
+        for(const id of ids){draft.targets[id]=proposed[id]*60;delete plannerUI.raw['target:'+id];}
+        renderWeeklyPlanner();
+      },'Apply to draft');
+    function paint(){
+      const strategy=document.getElementById('rotation-strategy').value;
+      const focus=document.getElementById('rotation-focus-game').value;
+      document.getElementById('rotation-focus-field').hidden=strategy!=='focus';
+      proposed=Object.fromEntries(ids.map(id=>[id,1]));
+      let remaining=budget-ids.length;
+      const order=ids.slice();
+      const estimate=id=>rotationHltbEstimates(id,draft.playthroughs).find(item=>item.label==='Main Story')?.hoursRemaining;
+      const targetDate=id=>{
+        const game=contentEntry(id),runs=game?.playthroughs||[];
+        return [...(game?.milestones||[]),...runs.filter(run=>!run.finishedAt).flatMap(run=>run.content?.base?.milestones||[])]
+          .filter(item=>!item.completedAt&&milestoneValidDate(item.targetDate)).map(item=>item.targetDate).sort()[0]||'9999-99-99';
+      };
+      if(strategy==='finish')order.sort((a,b)=>(estimate(a)??Infinity)-(estimate(b)??Infinity));
+      if(strategy==='deadline')order.sort((a,b)=>targetDate(a).localeCompare(targetDate(b)));
+      if(strategy==='focus')order.sort((a,b)=>Number(b===focus)-Number(a===focus));
+      if(strategy==='finish'){
+        for(const id of order){
+          const hours=estimate(id);
+          if(!Number.isFinite(hours))continue;
+          const extra=Math.min(remaining,Math.max(0,Math.ceil(hours)-proposed[id]));
+          proposed[id]+=extra;remaining-=extra;
+        }
+      }else if(strategy==='focus'||strategy==='deadline'&&targetDate(order[0])!=='9999-99-99'){
+        const id=order[0];
+        const extra=Math.min(remaining,168-proposed[id]);
+        proposed[id]+=extra;remaining-=extra;
+      }
+      while(remaining>0){
+        const eligible=order.filter(id=>proposed[id]<168);
+        if(!eligible.length)break;
+        for(const id of eligible){if(!remaining)break;proposed[id]++;remaining--;}
+      }
+      document.getElementById('rotation-strategy-preview').innerHTML='<p class="backup-hint">Weekly capacity '+budget+'h. Each selected game receives at least 1h. Review the suggested targets before applying.</p>'+
+        ids.map(id=>'<div class="d2-history-row"><span>'+escHtml(contentEntry(id)?.name||'Game')+'</span><strong>'+proposed[id]+'h</strong></div>').join('');
+    }
+    document.getElementById('rotation-strategy').onchange=paint;
+    document.getElementById('rotation-focus-game').onchange=paint;paint();
+  }
+
   function d2Rebalance(){
     const draft=d2Clone(plannerUI.draft),today=plannedWeekdays[new Date().getDay()],week=orderedWeekdays(),todayIndex=week.indexOf(today),remainingDays=week.slice(todayIndex),progress=rotationWeekProgress(draft.ids,new Date(),draft.playthroughs),moves=[],load=Object.fromEntries(remainingDays.map(day=>[day,0]));
     for(const id of draft.ids)if(remainingDays.includes(draft.days[id]))load[draft.days[id]]+=(draft.targets[id]||0);
