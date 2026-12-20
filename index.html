@@ -4212,6 +4212,8 @@ opacity: 0.18;
   #tab-settings .target-row { gap:10px; align-items:flex-start; }
   #tab-settings .target-label { flex-basis:100%; font-size:.78rem; }
   #tab-settings .target-presets { flex-wrap:wrap; gap:6px; }
+  #settings-about-card .backup-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  #settings-check-update { margin-left:auto; }
   #tab-settings .settings-maintenance-card { border:1px solid var(--border); background:var(--surface); color:var(--text); }
   #tab-settings .settings-maintenance-card > .card-header { color:var(--red); }
   #tab-settings .settings-maintenance-card .backup-hint { color:var(--text2); margin:12px 0 8px; }
@@ -6155,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.1.0</span>
+    <span class="version-badge">7.2.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -17595,7 +17597,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.1.0';
+    const APP_VERSION = '7.2.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

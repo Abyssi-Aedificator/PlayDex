@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 7.2.0
 -------------------
+- Align Check for update to the right in About PlayDex.
 - Check for app updates manually from About PlayDex, with status feedback and the existing update approval dialog.
 
 Version 7.1.0
