@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Import game names and genres from CSV in addition to JSON.
 - Export and import game names and genres as JSON, with a preview of genre updates and new Backlog games.
 
 Version 7.0.0
