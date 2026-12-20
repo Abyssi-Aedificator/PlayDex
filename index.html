@@ -10158,7 +10158,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function todayMilestoneRows() {
     const assigned=statsMilestoneData().filter(row=>{
-      const entry=contentEntry(row.key);if(!rotationEntryEligible(entry)||row.item.completedAt||!milestoneValidDate(row.item.targetDate))return false;
+      const entry=contentEntry(row.key);if(!entry||entry.archived||row.item.completedAt||!milestoneValidDate(row.item.targetDate))return false;
       return !row.runId||!games.find(game=>game.id===row.parentId)?.playthroughs?.find(run=>run.id===row.runId)?.finishedAt;
     });
     const general=(settings.generalMilestones||[]).filter(item=>!item.completedAt&&milestoneValidDate(item.targetDate)).map(item=>({item,general:true,blocked:[]}));

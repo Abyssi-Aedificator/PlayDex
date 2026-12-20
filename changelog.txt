@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Include unfinished dated milestones from Backlog games on Today.
+
 Version 6.1.4
 -------------------
 - Make the live HLTB panel background half transparent.

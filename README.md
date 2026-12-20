@@ -64,7 +64,7 @@ Tracked-playtime milestones use recorded active time, either total time or time 
 
 **General milestones** at the bottom of Games can hold dated objectives before you assign them to a game. Use **More → Move to playthrough** on a game milestone to move it and any connected prerequisites or dependents to an open playthrough of the same game.
 
-**Milestone targets** on Today shows unfinished dated objectives with time left or overdue status and hides while a timer is running. Control this card and the optional post-session milestone prompts under **Settings → Session tracking → Personal milestones**.
+**Milestone targets** on Today shows unfinished dated objectives from Playing and Backlog games and general milestones with time left or overdue status and hides while a timer is running. Control this card and the optional post-session milestone prompts under **Settings → Session tracking → Personal milestones**.
 
 ## Stats and Profile
 
