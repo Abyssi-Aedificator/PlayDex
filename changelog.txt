@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 7.0.0
 -------------------
+- Harmonize Stats metrics, calendar, charts, comparisons, and recap styling.
 - Forecast completion of connected game series in Play order using the weekly budget.
 - See backlog duration, size changes, and longest-unplayed games in Stats.
 - Include finished playthroughs, milestones, and badges in monthly and yearly gaming recaps.

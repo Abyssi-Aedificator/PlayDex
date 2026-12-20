@@ -1458,6 +1458,45 @@ opacity: 0.18;
   .stats-objective-link:hover { text-decoration:underline; }
   .stats-objective-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   .stats-details > summary { cursor:pointer; padding:12px 0; color:var(--text2); font-size:13px; }
+  /* Stats uses the same surfaces, type and spacing across its cards. */
+  #tab-stats .card { min-width:0; }
+  #tab-stats .card > .card-header { margin-bottom:16px; }
+  #tab-stats .stat-grid { gap:8px; margin:0; }
+  #tab-stats .stat-box { padding:12px; text-align:left; box-shadow:none; }
+  #tab-stats .stat-value { line-height:1.35; }
+  #tab-stats .stat-label { margin-top:4px; line-height:1.45; }
+  #tab-stats .backup-hint,#tab-stats .recap-note { margin:12px 0; line-height:1.6; }
+  #tab-stats .card :is(.backup-hint,.recap-note):last-child { margin-bottom:0; }
+  #tab-stats .card :is(.stats-insight-row,.d2-history-row,.recap-ranking li):last-child { border-bottom:0; padding-bottom:0; }
+  #tab-stats .stats-section-title { color:var(--text2); font-size:.76rem; font-weight:600; margin:16px 0 4px; }
+  #tab-stats .playtime-month-controls { padding:8px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); }
+  #tab-stats .playtime-month-controls button { min-width:40px; min-height:40px; }
+  #tab-stats .playtime-days { gap:4px; }
+  #tab-stats .playtime-days button { min-width:0; }
+  #tab-stats .playtime-days button[data-has-playtime="true"]:not([aria-pressed="true"]) { background:var(--accent-dim); }
+  #tab-stats .bar-chart { margin-top:16px; }
+  #tab-stats #month-chart { gap:3px; }
+  #tab-stats #month-chart .bar-label { font-size:.65rem; }
+  #tab-stats .comparison-table { border-collapse:separate; border-spacing:0; }
+  #tab-stats .comparison-table thead th { background:var(--surface2); color:var(--text); text-align:right; }
+  #tab-stats .comparison-table thead th:first-child { border-top-left-radius:8px; text-align:left; }
+  #tab-stats .comparison-table thead th:last-child { border-top-right-radius:8px; }
+  #tab-stats .comparison-table tbody tr:last-child > * { border-bottom:0; }
+  #tab-stats .recap-ranking { margin:8px 0; }
+  #tab-stats .recap-ranking li { align-items:center; }
+  #tab-stats .recap-ranking li > span:last-child { flex-shrink:0; font-variant-numeric:tabular-nums; font-weight:600; }
+  #tab-stats .stats-details > summary { padding:12px; margin-top:12px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); }
+  #tab-stats .stats-details > .stats-scroll { margin-top:8px; }
+  @media(min-width:768px) {
+    #tab-stats #recap-result .stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+  @media(max-width:420px) {
+    #tab-stats #month-chart { gap:2px; }
+    #tab-stats #month-chart .bar-label { font-size:.6rem; }
+    #tab-stats #month-chart .bar-col:nth-child(2n) .bar-label { visibility:hidden; }
+    #tab-stats .stat-box { padding:10px; }
+    #tab-stats .comparison-table th,#tab-stats .comparison-table td { padding:8px 4px; }
+  }
   .stats-distribution-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(32px,1fr) 10ch; gap:8px; align-items:center; padding:5px 0; font-size:.8rem; }
   .stats-distribution-row > span { min-width:0; overflow-wrap:anywhere; }
   @supports (grid-template-columns:subgrid) {
@@ -6116,7 +6155,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">6.1.4</span>
+    <span class="version-badge">7.0.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -10630,7 +10669,7 @@ var EXTRA_ACCENT_PRESETS = {
     const badges=Object.values(settings.achievementUnlocks||{}).filter(date=>date&&inPeriod(dateKey(date))).length;
     const stat=(label,value)=>'<div class="stat-box"><div class="stat-value">'+escHtml(String(value))+'</div><div class="stat-label">'+label+'</div></div>';
     const delta=m.total-m.previous,change=m.previous?((delta>=0?'+':'')+Math.round(delta/m.previous*100)+'%'):(m.total?'No earlier playtime':'No change');
-    result.innerHTML='<div class="stat-grid">'+stat('Total playtime',fmtDurationShort(m.total))+stat('Sessions',m.count)+stat('Games tried for the first time',m.tried)+stat('Days played',m.days)+stat('Finished playthroughs',finished)+stat('Milestones completed',milestones)+stat('Badges unlocked',badges)+'</div><p class="recap-note">'+(m.current?'So far this period; compared with the full previous '+(mode==='year'?'year':'month')+'. ':'Compared with the previous '+(mode==='year'?'year':'month')+'. ')+escHtml(change)+' playtime.</p><div class="modal-subheader">Most played</div><ol class="recap-ranking">'+m.top.slice(0,3).map(([id,ms],i)=>{const game=games.find(g=>g.id===id),sample=sessions.find(s=>s.gameId===id);return '<li><span>'+(i+1)+'. '+escHtml(game?.name||sample?.gameName||'Unknown game')+'</span><span>'+fmtDurationShort(ms)+'</span></li>';}).join('')+'</ol><p class="recap-note">Busiest day: '+escHtml(m.busiest?.[0]?fmtDateShort(m.busiest[0]+'T00:00:00'):'None')+' ('+fmtDurationShort(m.busiest?.[1]||0)+').</p>';
+    result.innerHTML='<div class="stat-grid">'+stat('Total playtime',fmtDurationShort(m.total))+stat('Sessions',m.count)+stat('Games tried for the first time',m.tried)+stat('Days played',m.days)+stat('Finished playthroughs',finished)+stat('Milestones completed',milestones)+stat('Badges unlocked',badges)+'</div><p class="recap-note">'+(m.current?'So far this period; compared with the full previous '+(mode==='year'?'year':'month')+'. ':'Compared with the previous '+(mode==='year'?'year':'month')+'. ')+escHtml(change)+' playtime.</p><h4 class="stats-section-title">Most played</h4><ol class="recap-ranking">'+m.top.slice(0,3).map(([id,ms],i)=>{const game=games.find(g=>g.id===id),sample=sessions.find(s=>s.gameId===id);return '<li><span>'+(i+1)+'. '+escHtml(game?.name||sample?.gameName||'Unknown game')+'</span><span>'+fmtDurationShort(ms)+'</span></li>';}).join('')+'</ol><p class="recap-note">Busiest day: '+escHtml(m.busiest?.[0]?fmtDateShort(m.busiest[0]+'T00:00:00'):'None')+' ('+fmtDurationShort(m.busiest?.[1]||0)+').</p>';
   }
 
   let calendarSelectedDay = todayStr();
@@ -10654,7 +10693,7 @@ var EXTRA_ACCENT_PRESETS = {
       const day = calendarMonth + '-' + String(index + 1).padStart(2,'0');
       const total = (monthSessions.get(day) || []).reduce((sum, session) => sum + (session.durationMs || 0), 0);
       const duration = total ? fmtDurationShort(total) : '0s';
-      return '<button type="button" class="btn-ghost" data-playtime-day="' + day + '" aria-label="' + day + ', ' + duration + ' played" aria-pressed="' + (day === calendarSelectedDay) + '">' + (index + 1) + '<small>' + duration + '</small></button>';
+      return '<button type="button" class="btn-ghost" data-playtime-day="' + day + '" data-has-playtime="' + (total>0) + '" aria-label="' + day + ', ' + duration + ' played" aria-pressed="' + (day === calendarSelectedDay) + '">' + (index + 1) + '<small>' + duration + '</small></button>';
     }).join('');
     document.getElementById('playtime-days').innerHTML = weekdays + '<span aria-hidden="true"></span>'.repeat(offset) + buttons;
     const groups = new Map();
@@ -10817,7 +10856,7 @@ var EXTRA_ACCENT_PRESETS = {
       stat('Main Story',fmtDurationMinutes(Math.ceil(estimates.story*60)*60000))+stat('Main + Extra',fmtDurationMinutes(Math.ceil(estimates.extra*60)*60000))+'</div>'+
       '<p class="backup-hint">Known estimates only. Missing Main Story: '+estimates.missingStory+' · Missing Main + Extra: '+estimates.missingExtra+'.</p>'+
       '<p class="backup-hint">'+(delta===null?'Backlog history starts today.':(delta>0?'+'+delta:delta)+' games since '+fmtDateShort(previous+'T12:00:00')+'.')+'</p>'+
-      (stale.length?'<h4>Longest since last played</h4>'+stale.map(game=>'<div class="d2-history-row"><span>'+escHtml(game.name)+'</span><small>'+fmtDateShort(latest.get(game.id))+'</small></div>').join(''):'');
+      (stale.length?'<h4 class="stats-section-title">Longest since last played</h4>'+stale.map(game=>'<div class="d2-history-row"><span>'+escHtml(game.name)+'</span><small>'+fmtDateShort(latest.get(game.id))+'</small></div>').join(''):'');
   }
   function renderStatsTab() {
     renderBacklogAnalytics();
@@ -17458,7 +17497,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '6.1.4';
+    const APP_VERSION = '7.0.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
