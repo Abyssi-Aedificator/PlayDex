@@ -6936,7 +6936,9 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="backup-actions">
         <button type="button" class="btn-ghost" id="settings-changelog-latest" aria-haspopup="dialog" aria-controls="changelog-modal">Latest release</button>
         <button type="button" class="btn-ghost" id="settings-changelog-full" aria-haspopup="dialog" aria-controls="changelog-modal">Full changelog</button>
+        <button type="button" class="btn-ghost" id="settings-check-update" aria-controls="settings-update-status">Check for update</button>
       </div>
+      <p class="backup-hint" id="settings-update-status" role="status" hidden></p>
     </div>
     <div class="card">
       <div class="card-header">Backup</div>
@@ -17589,9 +17591,12 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     else if(event.key==='Tab'){const fields=mxOverlayControls(changelogModal),first=fields[0],last=fields.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
   },true);
 
+  const manualUpdateButton=document.getElementById('settings-check-update'),manualUpdateStatus=document.getElementById('settings-update-status');
+  function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
+  manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
     const APP_VERSION = '7.1.0';
-    let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
+    let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
     updateAvailable.addEventListener('click',()=>{if(offeredUpdate){updateModal().classList.add('open');document.getElementById('update-reload').focus();}});
@@ -17610,7 +17615,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         worker.postMessage(message,[channel.port2]);
       });
     }
-    async function offerUpdate() {
+    async function offerUpdate(manual=false) {
+      if (manualChecking&&!manual) return;
       if (!updateRegistration) return;
       const worker=updateRegistration.waiting || updateRegistration.active;
       if (!worker) return;
@@ -17618,22 +17624,57 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       try {
         const info=await askWorker(worker,{type:'PLAYDEX_UPDATE_INFO'});
         if(check!==updateCheck)return;
-        if (!info.pending) {offeredUpdate=null;updateAvailable.hidden=true;updateModal().classList.remove('open');return;}
+        if (!info.pending) {offeredUpdate=null;updateAvailable.hidden=true;updateModal().classList.remove('open');return false;}
         if (!offeredUpdate || offeredUpdate.cache !== info.cache) updateDismissed=false;
         offeredUpdate={worker,cache:info.cache,version:info.version};
         updateAvailable.hidden=false;
-        if (!updateDismissed) updateModal().classList.add('open');
-      } catch(error) { console.warn('Update check:',error.message); }
+        if (manual || !updateDismissed) updateModal().classList.add('open');
+        if(manual)document.getElementById('update-reload').focus();
+        return true;
+      } catch(error) { if(manual)throw error;console.warn('Update check:',error.message); }
     }
-    window.addEventListener('load',async()=>{
-      try {
-        updateRegistration=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+    function registerUpdateWorker(){
+      if(!registrationPromise)registrationPromise=navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(registration=>{
+        updateRegistration=registration;
         const watch=worker=>{
           if (!worker) return;
           worker.addEventListener('statechange',()=>{if(worker.state==='installed' || worker.state==='activated') offerUpdate();});
         };
         updateRegistration.addEventListener('updatefound',()=>watch(updateRegistration.installing));
         watch(updateRegistration.installing);
+        return registration;
+      }).catch(error=>{registrationPromise=null;throw error;});
+      return registrationPromise;
+    }
+    function waitForUpdateInstall(worker){
+      if(!worker)return Promise.resolve();
+      return new Promise((resolve,reject)=>{
+        const finish=error=>{clearTimeout(timer);worker.removeEventListener('statechange',check);error?reject(error):resolve();};
+        const check=()=>{
+          if(['installed','activating','activated'].includes(worker.state))finish();
+          else if(worker.state==='redundant')finish(Error('The update could not be downloaded. Please try again.'));
+        };
+        const timer=setTimeout(()=>finish(Error('Update download timed out. Please try again.')),20000);
+        worker.addEventListener('statechange',check);check();
+      });
+    }
+    manualUpdateButton.onclick=async()=>{
+      if(manualChecking)return;
+      manualChecking=true;++updateCheck;manualUpdateButton.disabled=true;
+      showManualUpdateStatus('Checking for updates…');
+      try{
+        const registration=await registerUpdateWorker();
+        await registration.update();
+        await waitForUpdateInstall(registration.installing);
+        if(!registration.waiting&&!registration.active)throw Error('The update service is still starting. Try again shortly.');
+        const available=await offerUpdate(true);
+        showManualUpdateStatus(available?'An update is available.':'PlayDex is up to date.');
+      }catch(error){showManualUpdateStatus('Could not check for updates. '+error.message);}
+      finally{manualChecking=false;manualUpdateButton.disabled=false;}
+    };
+    window.addEventListener('load',async()=>{
+      try {
+        await registerUpdateWorker();
         await offerUpdate();
         updateRegistration.update().catch(()=>{});
       } catch(error) { console.warn('Service worker registration failed:',error); }

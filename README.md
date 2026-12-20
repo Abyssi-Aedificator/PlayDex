@@ -10,7 +10,7 @@ PlayDex is an installable browser app for tracking game sessions, planning what 
 
 Add a game in **Games**, set its status to **Playing**, then use **Start a Game** on **Today**. Pause and resume the timer as needed. When you stop, the session review shows the recorded time and any relevant playthrough progress or pending milestones.
 
-Install PlayDex from the browser’s install action when available. On iOS, use Safari’s **Share → Add to Home Screen**. The installed app supports offline use after its app files are cached. When **Update available** appears, **What’s new** previews the pending release notes and **Update now** applies the update.
+Install PlayDex from the browser’s install action when available. On iOS, use Safari’s **Share → Add to Home Screen**. The installed app supports offline use after its app files are cached. When **Update available** appears, **What’s new** previews the pending release notes and **Update now** applies the update. Use **Settings → Data → About PlayDex → Check for update** to check manually.
 
 Browser storage is specific to the browser profile and site address. Export a JSON backup before moving to another browser or clearing site data.
 

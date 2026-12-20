@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Check for app updates manually from About PlayDex, with status feedback and the existing update approval dialog.
+
 Version 7.1.0
 -------------------
 - Shorten the game and genre import and export button labels.
