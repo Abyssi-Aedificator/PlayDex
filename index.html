@@ -5223,7 +5223,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
-#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-free-to-play,.backloggd-link,#dashboard-status,.mx-select-button) {
+#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,.backloggd-link,#dashboard-status,.mx-select-button) {
   box-sizing:border-box;
   height:var(--dashboard-control-height,44px);
   min-height:var(--dashboard-control-height,44px);
@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.2.0</span>
+    <span class="version-badge">7.3.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7394,7 +7394,7 @@ var EXTRA_ACCENT_PRESETS = {
       <h3 id="dashboard-title"></h3>
       <div class="dashboard-header-actions">
         <button class="btn-ghost" type="button" id="dashboard-edit">Edit</button>
-        <button class="btn-ghost" type="button" id="dashboard-free-to-play" aria-pressed="false">Free to play</button>
+        <button class="btn-ghost" type="button" id="dashboard-coop" aria-pressed="false">Coop</button>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
@@ -7663,6 +7663,7 @@ var EXTRA_ACCENT_PRESETS = {
       const genre = normalizeGameGenre(g.genre);
       if (genre) o.genre = genre;
       if (g.backlog === true) o.backlog = true;
+      if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
@@ -7794,7 +7795,7 @@ var EXTRA_ACCENT_PRESETS = {
   let gamesArchiveFilter = 'all';
   let gamesMissingInfoOnly = false;
   const gameAttributeFilters = {
-    freeToPlay: ['Free to play', { yes:'Marked free to play', no:'Not marked free to play' }],
+    coop: ['Coop', { yes:'Marked Coop', no:'Not marked Coop' }],
     pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
     cover: ['Cover', { yes:'Has cover', no:'No cover' }],
     genre: ['Genre', {}],
@@ -12491,7 +12492,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['rotation', 'Weekly rotation', [['in','In this week’s rotation'], ['out','Outside this week’s rotation']]],
     ['platform', 'Platform', []],
     ['genre', 'Genre', []],
-    ['freeToPlay', gameAttributeFilters.freeToPlay[0], Object.entries(gameAttributeFilters.freeToPlay[1])],
+    ['coop', gameAttributeFilters.coop[0], Object.entries(gameAttributeFilters.coop[1])],
     ['hltb', gameAttributeFilters.hltb[0], Object.entries(gameAttributeFilters.hltb[1])],
     ['tags', 'Tags', []],
     ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
@@ -12591,7 +12592,7 @@ var EXTRA_ACCENT_PRESETS = {
           const included=category==='playing' && rotation.has(node.gameId);
           return selected.includes(included?'in':'out');
         }
-        case 'freeToPlay': return hasLibraryGame && selected.includes(game.freeToPlay===true?'yes':'no');
+        case 'coop': return hasLibraryGame && selected.includes(game.coop===true?'yes':'no');
         case 'hltb': return hasLibraryGame && selected.includes(gameHltbStatus(game));
         case 'genre': {
           if(!hasLibraryGame)return false;
@@ -13415,7 +13416,7 @@ var EXTRA_ACCENT_PRESETS = {
       const values = {
         genre: genre ? 'value:'+genre.toLowerCase() : 'missing',
         pinned: g.pinned ? 'yes' : 'no',
-        freeToPlay: g.freeToPlay===true?'yes':'no',
+        coop: g.coop===true?'yes':'no',
         cover: g.image ? 'yes' : 'no',
         hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
@@ -13586,23 +13587,23 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const dashboardFreeToPlay=document.getElementById('dashboard-free-to-play');
-  function showDashboardFreeToPlay(game){
-    const marked=game.freeToPlay===true;
-    dashboardFreeToPlay.setAttribute('aria-pressed',String(marked));
-    dashboardFreeToPlay.classList.toggle('btn-accent',marked);
+  const dashboardCoop=document.getElementById('dashboard-coop');
+  function showDashboardCoop(game){
+    const marked=game.coop===true;
+    dashboardCoop.setAttribute('aria-pressed',String(marked));
+    dashboardCoop.classList.toggle('btn-accent',marked);
   }
-  dashboardFreeToPlay.addEventListener('click',()=>{
+  dashboardCoop.addEventListener('click',()=>{
     const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
     if(!game)return;
     const library=structuredClone(games);
     const next=library.find(entry=>entry.id===game.id);
-    if(game.freeToPlay!==true)next.freeToPlay=true;
-    else delete next.freeToPlay;
+    if(game.coop!==true)next.coop=true;
+    else delete next.coop;
     try{
       d2SaveLibrary(library);
-      showDashboardFreeToPlay(next);
-      toast('Free-to-play setting saved');
+      showDashboardCoop(next);
+      toast('Coop setting saved');
     }catch(error){
       toast(error.message);
     }
@@ -13631,7 +13632,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     dashboardStatus.value=gameLibraryStatus(game);
-    showDashboardFreeToPlay(game);
+    showDashboardCoop(game);
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
@@ -17597,7 +17598,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.2.0';
+    const APP_VERSION = '7.3.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

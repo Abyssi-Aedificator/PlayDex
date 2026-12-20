@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 7.3.0
+-------------------
+- Replace the Free to play toggle and filters with Coop in game profiles, Games and Play order.
+
 Version 7.2.0
 -------------------
 - Align Check for update to the right in About PlayDex.
