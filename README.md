@@ -70,7 +70,7 @@ Tracked-playtime milestones use recorded active time, either total time or time 
 
 ## Stats and Profile
 
-**Stats** shows recorded playtime trends, session lengths, platform totals, comparisons, and recaps. Calendar-week views follow **Week starts on**. **Top** ranks games for this week, the last seven days, this month, or all time. **Badges** and **Profile** show achievements, quests, records, and playstyle. Game Progress badges track finished playthroughs and how many different games you’ve finished a run in.
+**Stats** shows recorded playtime trends, session lengths, platform totals, comparisons, and monthly or yearly recaps with completed playthroughs, milestones, and badges. Calendar-week views follow **Week starts on**. **Top** ranks games for this week, the last seven days, this month, or all time. **Badges** and **Profile** show achievements, quests, records, and playstyle. Game Progress badges track finished playthroughs and how many different games you’ve finished a run in.
 
 **Profile** shows a cumulative playtime graph grouped by month and 20 milestones for playtime, completed sessions, badges, and streaks.
 
