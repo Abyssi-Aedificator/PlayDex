@@ -6559,6 +6559,7 @@ var EXTRA_ACCENT_PRESETS = {
             <button class="btn-ghost" type="button" data-order-zoom="reset" aria-label="Reset zoom to 100%">100%</button>
             <button class="btn-ghost" type="button" data-order-zoom="in" aria-label="Zoom in">+</button>
           </div>
+          <button class="btn-ghost" id="play-order-forecast" type="button">Series forecast</button>
           <button class="btn-ghost" id="play-order-find" type="button" aria-expanded="false" aria-controls="play-order-filter-panel">Find &amp; filter</button>
           <button class="btn-ghost" id="play-order-remove-completed" type="button" disabled>Remove completed</button>
           <button class="btn-primary" id="play-order-add" type="button">+ Add games</button>
@@ -13079,6 +13080,49 @@ var EXTRA_ACCENT_PRESETS = {
       if(document.getElementById('play-order-remove-completed').disabled)document.getElementById('play-order-add').focus();
     }});
   };
+  function showSeriesForecast(){
+    const nodes=playOrderNodes().slice();
+    if(!nodes.length){toast('Add games to Play order first.');return;}
+    const options=nodes.slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('');
+    d2Edit('Series completion forecast','<label class="d2-field">Series containing<select id="series-forecast-node">'+options+'</select></label>'+
+      '<label class="d2-field">Estimate<select id="series-forecast-track"><option>Main Story</option><option>Main + Extra</option></select></label>'+
+      '<div id="series-forecast-result"></div>',()=>{},'Done',null,{acknowledge:true,startAtTop:true});
+    const paint=()=>{
+      const root=document.getElementById('series-forecast-node').value,track=document.getElementById('series-forecast-track').value;
+      const linked=new Set([root]);
+      let previousSize;
+      do{
+        previousSize=linked.size;
+        for(const node of nodes)if(linked.has(node.id)||node.after.some(id=>linked.has(id))){
+          linked.add(node.id);node.after.forEach(id=>linked.add(id));
+        }
+      }while(previousSize!==linked.size);
+      const series=playOrderLayers(nodes.filter(node=>linked.has(node.id))).flat();
+      const budget=weeklyRotationBudgetMinutes()/60;
+      let total=0,unknown=0,elapsedDays=0;
+      const rows=[];
+      for(const node of series){
+        const game=playOrderGame(node),name=playOrderName(node);
+        if(playOrderStatus(node,game)==='completed'){
+          rows.push({name,value:'Completed'});continue;
+        }
+        const run=node.source!=='upcoming'&&game?rotationPreferredRun(game):null;
+        const estimate=run?playthroughHltbRemaining(run,d2RunMs(game.id,run.id)).find(item=>item.label===track):null;
+        if(!estimate){unknown++;rows.push({name,value:'Estimate needed'});continue;}
+        total+=estimate.hoursRemaining;
+        if(budget>0)elapsedDays+=estimate.hoursRemaining*7/budget;
+        rows.push({name,value:fmtDurationMinutes(Math.ceil(estimate.hoursRemaining*60)*60000)});
+      }
+      const end=unknown?'Add missing estimates':!total?'Complete':!budget?'Set a weekly goal':elapsedDays>36500?'Beyond 100 years':fmtDateShort(addDays(todayStr(),Math.ceil(elapsedDays))+'T12:00:00');
+      document.getElementById('series-forecast-result').innerHTML='<div class="stat-grid"><div class="stat-box"><div class="stat-value">'+fmtDurationMinutes(Math.ceil(total*60)*60000)+'</div><div class="stat-label">Known remaining time</div></div><div class="stat-box"><div class="stat-value">'+escHtml(end)+'</div><div class="stat-label">Estimated finish</div></div></div>'+
+        '<p class="backup-hint">Uses '+fmtDurationMinutes(budget*3600000)+' per week for this connected series, completing earlier games first. '+(unknown?unknown+' unfinished entries need a playthrough estimate.':'Assumes the full weekly budget is spent on this series at an even pace.')+'</p>'+
+        rows.map(row=>'<div class="d2-history-row"><span>'+escHtml(row.name)+'</span><strong>'+escHtml(row.value)+'</strong></div>').join('');
+    };
+    document.getElementById('series-forecast-node').onchange=paint;
+    document.getElementById('series-forecast-track').onchange=paint;
+    paint();
+  }
+  document.getElementById('play-order-forecast').onclick=showSeriesForecast;
   document.getElementById('play-order-add').onclick=openPlayOrderAdd;
   document.getElementById('tab-playorder').addEventListener('click',event=>{
     if(event.target.closest('[data-order-clear]')){clearPlayOrderFilters();document.getElementById('play-order-find').focus();return;}

@@ -37,6 +37,8 @@ Game profiles include an **Activity timeline** with finished runs and completed 
 
 Use the **Notes** tab to write and save a general note. It is included in backups and Dropbox sync.
 
+**Play order → Series forecast** estimates the finish date of connected games at the weekly budget.
+
 ### Weekly rotation
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.

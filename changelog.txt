@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Forecast completion of connected game series in Play order using the weekly budget.
 - Include unfinished dated milestones from Backlog games on Today.
 
 Version 6.1.4
