@@ -6155,7 +6155,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.0.0</span>
+    <span class="version-badge">7.1.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6948,8 +6948,8 @@ var EXTRA_ACCENT_PRESETS = {
       <button class="btn-ghost" id="btn-export-csv" style="width:100%;margin-top:8px;padding:10px 14px;font-size:0.8rem;">Export Sessions as CSV</button>
       <button class="btn-ghost" id="dbx-recovery-export" style="width:100%;margin-top:8px;display:none;">Export last recovery copy</button>
       <p class="backup-hint" style="margin-top:12px;">Export game names and genres as JSON, or import JSON and CSV files with Name and Genre columns.</p>
-      <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export game names and genres</button>
-      <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import game names and genres</button>
+      <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export game &amp; genres</button>
+      <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import game &amp; genres</button>
       <input type="file" id="game-genres-file" accept=".json,.csv,application/json,text/csv" hidden>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
       <div class="backup-hint">Data is stored locally in your browser. Export regularly to back it up or move it to another device.</div>
@@ -17590,7 +17590,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   },true);
 
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.0.0';
+    const APP_VERSION = '7.1.0';
     let updateRegistration = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
