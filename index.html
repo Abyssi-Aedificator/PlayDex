@@ -6947,6 +6947,10 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
       <button class="btn-ghost" id="btn-export-csv" style="width:100%;margin-top:8px;padding:10px 14px;font-size:0.8rem;">Export Sessions as CSV</button>
       <button class="btn-ghost" id="dbx-recovery-export" style="width:100%;margin-top:8px;display:none;">Export last recovery copy</button>
+      <p class="backup-hint" style="margin-top:12px;">Export or import game names and genres as a JSON file.</p>
+      <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export game names and genres</button>
+      <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import game names and genres</button>
+      <input type="file" id="game-genres-file" accept=".json,application/json" hidden>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
       <div class="backup-hint">Data is stored locally in your browser. Export regularly to back it up or move it to another device.</div>
     </div>
@@ -14492,6 +14496,60 @@ var EXTRA_ACCENT_PRESETS = {
     triggerDownload('playdex-backup-' + todayStr() + '.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     toast('Backup exported');
   });
+
+  function gameGenreImportPlan(data,library) {
+    if(!Array.isArray(data))throw Error('Expected a JSON list of game names and genres.');
+    const names=new Set(),byName=new Map();
+    const key=name=>name.trim().toLowerCase();
+    for(const game of library){
+      const title=key(game.name),matches=byName.get(title)||[];
+      matches.push(game);byName.set(title,matches);
+    }
+    return data.map((entry,index)=>{
+      if(!entry||typeof entry.name!=='string'||!entry.name.trim()||typeof entry.genre!=='string'||entry.genre.trim().length>80){
+        throw Error('Invalid name or genre on entry '+(index+1)+'.');
+      }
+      const name=entry.name.trim(),title=key(name),genre=normalizeGameGenre(entry.genre);
+      if(names.has(title))throw Error('Duplicate title in file: '+name);
+      names.add(title);
+      const matches=byName.get(title)||[];
+      if(matches.length>1)throw Error('Multiple library games match: '+name);
+      const game=matches[0],previous=normalizeGameGenre(game?.genre);
+      return {name,genre,id:game?.id||null,previous,changed:!game||previous!==genre};
+    });
+  }
+
+  document.getElementById('export-game-genres').onclick=()=>{
+    const data=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(game=>({name:game.name,genre:normalizeGameGenre(game.genre)}));
+    triggerDownload('playdex-game-genres-'+todayStr()+'.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    toast('Game names and genres exported');
+  };
+  const gameGenresFile=document.getElementById('game-genres-file');
+  document.getElementById('import-game-genres').onclick=()=>gameGenresFile.click();
+  gameGenresFile.onchange=async()=>{
+    const file=gameGenresFile.files[0];gameGenresFile.value='';
+    if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      const plan=gameGenreImportPlan(data,games),changes=plan.filter(entry=>entry.changed);
+      const added=changes.filter(entry=>!entry.id).length;
+      if(!changes.length){toast('No game or genre changes found');return;}
+      d2Edit('Import game names and genres',
+        '<p class="backup-hint">'+added+' new Backlog games · '+(changes.length-added)+' genre updates. Matching games keep their existing details. Empty genres clear the saved genre.</p>'+
+        '<div class="play-order-choices">'+changes.map(entry=>'<div class="play-order-choice"><span>'+escHtml(entry.name)+' · '+escHtml(entry.id?(entry.previous||'No genre')+' → '+(entry.genre||'No genre'):'New Backlog game · '+(entry.genre||'No genre'))+'</span></div>').join('')+'</div>',()=>{
+        if(JSON.stringify(gameGenreImportPlan(data,games))!==JSON.stringify(plan))throw Error('The library changed. Reopen the import to review it.');
+        const next=structuredClone(games),byId=new Map(next.map(game=>[game.id,game]));
+        for(const entry of changes){
+          const game=entry.id?byId.get(entry.id):{id:uid(),name:entry.name,archived:false,backlog:true,image:null,pinned:false,tags:[]};
+          if(entry.genre)game.genre=entry.genre;
+          else delete game.genre;
+          if(!entry.id)next.push(game);
+        }
+        d2SaveLibrary(next);
+        toast('Game names and genres imported');
+      },'Apply import',null,{startAtTop:true});
+    }catch(error){toast(error instanceof SyntaxError?'Invalid JSON file':error.message);}
+  };
 
   function exportSessionsCsv(rows) {
     const gamePlatforms = new Map(games.map(game => [game.id, normalizePlatform(game.platform)]));
