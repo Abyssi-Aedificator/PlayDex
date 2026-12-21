@@ -6945,11 +6945,8 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card">
       <div class="card-header">Backup</div>
-      <p class="modal-subheader" style="margin:0 0 10px;">Export your games and sessions as a JSON file or CSV, or restore from a backup.</p>
-      <div class="backup-actions">
-        <button class="btn btn-start" id="btn-export" style="flex:1;padding:10px 14px;font-size:0.8rem;">Export</button>
-        <button class="btn-ghost" id="btn-import" style="flex:1;padding:10px 14px;font-size:0.8rem;">Import</button>
-      </div>
+      <p class="modal-subheader" style="margin:0 0 10px;">Export session history as CSV or download a saved recovery copy.</p>
+      <button class="btn-ghost" id="btn-import" style="flex:1;padding:10px 14px;font-size:0.8rem;">Import</button>
       <button class="btn-ghost" id="btn-export-csv" style="width:100%;margin-top:8px;padding:10px 14px;font-size:0.8rem;">Export Sessions as CSV</button>
       <button class="btn-ghost" id="dbx-recovery-export" style="width:100%;margin-top:8px;display:none;">Export last recovery copy</button>
       <p class="backup-hint" style="margin-top:12px;">Export game names and genres as JSON, or import JSON and CSV files with Name and Genre columns.</p>
@@ -6957,7 +6954,7 @@ var EXTRA_ACCENT_PRESETS = {
       <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import game &amp; genres</button>
       <input type="file" id="game-genres-file" accept=".json,.csv,application/json,text/csv" hidden>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
-      <div class="backup-hint">Data is stored locally in your browser. Export regularly to back it up or move it to another device.</div>
+      <div class="backup-hint">Data is stored locally in your browser. Connect Dropbox to keep a full cloud backup.</div>
     </div>
     <div class="card">
       <div class="card-header">Achievements</div>
@@ -14539,19 +14536,6 @@ var EXTRA_ACCENT_PRESETS = {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
-
-  document.getElementById('btn-export').addEventListener('click', () => {
-    const data = {
-      app: 'PlayDex',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      games: games,
-      sessions: sessions,
-      settings: settings
-    };
-    triggerDownload('playdex-backup-' + todayStr() + '.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    toast('Backup exported');
-  });
 
   function parseGameGenresCsv(text) {
     text=text.replace(/^\uFEFF/,'');

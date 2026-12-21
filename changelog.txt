@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Remove the standalone full backup export button from Settings.
+
 Version 7.3.1
 -------------------
 - View genre playtime distribution, monthly favorite genres, completion rates and backlog shares in Stats.
