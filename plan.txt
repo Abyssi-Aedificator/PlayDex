@@ -18,3 +18,16 @@ PlayDex feature ideas
 
 8. Game completion types
    When archiving a game, allow players to classify it as Completed, 100% completed, Abandoned, or Retired. Include these classifications in filters and Profile statistics.
+
+
+9. Playthrough resume notes
+   Record where you stopped and next steps after a session, keep notes per playthrough, display them on Resume playthrough, and allow editing during an active session.
+
+10. Coop companions
+   Assign companions to Coop games and sessions, track hours and last played dates per person, and filter games by companion.
+
+11. Weekly rotation simulator
+   Preview alternative weekly budgets and allocations, compare completion dates and milestone deadlines, and apply changes after review.
+
+12. Subscription and availability tracking
+   Track subscription games with optional availability expiration dates, show days remaining on Today, estimate completion before expiration, and prioritize expiring games in weekly planning.
