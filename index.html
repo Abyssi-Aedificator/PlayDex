@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.3.1</span>
+    <span class="version-badge">7.4.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6949,9 +6949,9 @@ var EXTRA_ACCENT_PRESETS = {
       <button class="btn-ghost" id="btn-import" style="flex:1;padding:10px 14px;font-size:0.8rem;">Import</button>
       <button class="btn-ghost" id="btn-export-csv" style="width:100%;margin-top:8px;padding:10px 14px;font-size:0.8rem;">Export Sessions as CSV</button>
       <button class="btn-ghost" id="dbx-recovery-export" style="width:100%;margin-top:8px;display:none;">Export last recovery copy</button>
-      <p class="backup-hint" style="margin-top:12px;">Export game names and genres as JSON, or import JSON and CSV files with Name and Genre columns.</p>
-      <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export game &amp; genres</button>
-      <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import game &amp; genres</button>
+      <p class="backup-hint" style="margin-top:12px;">Export game details to an Excel-compatible CSV and import edited CSV files. Keep the Game ID column to update existing records.</p>
+      <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export games as CSV</button>
+      <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import games from CSV</button>
       <input type="file" id="game-genres-file" accept=".json,.csv,application/json,text/csv" hidden>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
       <div class="backup-hint">Data is stored locally in your browser. Connect Dropbox to keep a full cloud backup.</div>
@@ -14537,7 +14537,7 @@ var EXTRA_ACCENT_PRESETS = {
     URL.revokeObjectURL(url);
   }
 
-  function parseGameGenresCsv(text) {
+  function parseGameDetailsCsv(text) {
     text=text.replace(/^\uFEFF/,'');
     const header=text.split(/\r?\n/,1)[0];
     const separator=header.includes(';')&&!header.includes(',')?';':',';
@@ -14563,40 +14563,114 @@ var EXTRA_ACCENT_PRESETS = {
     if(field||row.length||closedQuote)endRow();
     const columns=(rows.shift()||[]).map(value=>value.trim().toLowerCase());
     const nameIndex=columns.findIndex(value=>['name','game','game name','title'].includes(value));
-    const genreIndex=columns.indexOf('genre');
-    if(nameIndex<0||genreIndex<0)throw Error('CSV must contain Name and Genre columns.');
+    if(nameIndex<0)throw Error('CSV must contain a Name column.');
+    columns[nameIndex]='name';
+    if(new Set(columns).size!==columns.length)throw Error('Duplicate CSV column names.');
     return rows.map((values,index)=>{
       if(values.length!==columns.length)throw Error('Invalid CSV entry '+(index+1)+': column count does not match the header.');
-      return {name:values[nameIndex],genre:values[genreIndex]};
+      return Object.fromEntries(columns.map((column,i)=>[column,values[i].replace(/^'(?=['=+@-])/,'')]));
     });
   }
 
-  function gameGenreImportPlan(data,library) {
-    if(!Array.isArray(data))throw Error('Expected a JSON list of game names and genres.');
-    const names=new Set(),byName=new Map();
+  const gameCsvColumns=['Game ID','Name','Genre','Platform','Tags','Cover','Status','Pinned','Coop','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
+  function gameCsvValues(game){
+    return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizePlatform(game.platform),
+      (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
+      gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',gameHltbStatus(game),
+      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:''];
+  }
+  function gameDetailsImportPlan(data,library){
+    if(!Array.isArray(data))throw Error('Expected a list of games.');
+    const byId=new Map(library.map(game=>[game.id,game]));
+    const seen=new Set();
     const key=name=>name.trim().toLowerCase();
-    for(const game of library){
-      const title=key(game.name),matches=byName.get(title)||[];
-      matches.push(game);byName.set(title,matches);
-    }
     return data.map((entry,index)=>{
-      if(!entry||typeof entry.name!=='string'||!entry.name.trim()||typeof entry.genre!=='string'||entry.genre.trim().length>80){
-        throw Error('Invalid name or genre on entry '+(index+1)+'.');
+      const fail=message=>{throw Error('Row '+(index+2)+': '+message);};
+      if(!entry||typeof entry.name!=='string'||!entry.name.trim())fail('Enter a game name.');
+      const name=entry.name.trim(),rawId=String(entry['game id']||'').trim();
+      const matches=rawId?[]:library.filter(game=>key(game.name)===key(name));
+      if(matches.length>1)fail('Multiple games match '+name+'. Keep the Game ID.');
+      const original=rawId?byId.get(rawId.replace(/^game:/,'')):matches[0];
+      if(rawId&&!original)fail('Unknown Game ID. Leave it empty to add a new game.');
+      const identity=original?'id:'+original.id:'name:'+key(name);
+      if(seen.has(identity))fail('Duplicate game entry.');
+      seen.add(identity);
+      const next=original?structuredClone(original):{name,archived:false,backlog:true,image:null,pinned:false,tags:[]};
+      next.name=name;
+      const has=column=>Object.hasOwn(entry,column);
+      const value=column=>{
+        if(typeof entry[column]!=='string')fail('Invalid '+column+'.');
+        return entry[column].trim();
+      };
+      if(has('genre')){
+        const genre=value('genre');
+        if(genre.length>80)fail('Genre exceeds 80 characters.');
+        if(genre)next.genre=normalizeGameGenre(genre);else delete next.genre;
       }
-      const name=entry.name.trim(),title=key(name),genre=normalizeGameGenre(entry.genre);
-      if(names.has(title))throw Error('Duplicate title in file: '+name);
-      names.add(title);
-      const matches=byName.get(title)||[];
-      if(matches.length>1)throw Error('Multiple library games match: '+name);
-      const game=matches[0],previous=normalizeGameGenre(game?.genre);
-      return {name,genre,id:game?.id||null,previous,changed:!game||previous!==genre};
+      if(has('platform')){
+        const platform=value('platform');
+        if(platform.length>40)fail('Platform exceeds 40 characters.');
+        next.platform=normalizePlatform(platform);
+      }
+      if(has('tags'))next.tags=normalizeTags(value('tags').split(','));
+      if(has('cover')){
+        const cover=value('cover');
+        if(cover==='[Embedded cover]'){
+          if(!original?.image?.startsWith('data:'))fail('Embedded cover is unavailable.');
+        }else{
+          if(cover&&!/^https?:\/\//i.test(cover))fail('Cover must be an HTTP or HTTPS URL.');
+          next.image=cover||null;
+        }
+      }
+      if(has('status')){
+        const status=value('status').toLowerCase();
+        if(!['playing','backlog','archived'].includes(status))fail('Status must be Playing, Backlog or Archived.');
+        next.archived=status==='archived';
+        if(status==='backlog')next.backlog=true;
+        else if(status==='playing')delete next.backlog;
+      }
+      for(const column of ['pinned','coop'])if(has(column)){
+        const flag=value(column).toLowerCase();
+        if(!['yes','no','true','false','1','0',''].includes(flag))fail(column+' must be Yes or No.');
+        const enabled=['yes','true','1'].includes(flag);
+        if(enabled||column==='pinned')next[column]=enabled;else delete next[column];
+      }
+      for(const [column,field] of [['main story hours','mainStoryHours'],['main + extra hours','mainExtraHours']])if(has(column)){
+        const raw=value(column),hours=Number(raw.replace(',','.'));
+        if(raw&&(!Number.isFinite(hours)||hours<=0))fail(column+' must be a positive number.');
+        if(raw)next[field]=hours;else delete next[field];
+      }
+      if(has('hltb status')){
+        const status=value('hltb status').toLowerCase();
+        if(!['set','partial','missing','unavailable','exempt'].includes(status))fail('Invalid HLTB status. Use set, partial, missing, unavailable or exempt.');
+        if(!original||status!==gameHltbStatus(original)){
+          delete next.beatNotNeeded;delete next.beatUnavailable;delete next.beatPartial;
+          if(status==='exempt')next.beatNotNeeded=true;
+          if(status==='unavailable')next.beatUnavailable=true;
+          if(status==='partial')next.beatPartial=true;
+          if(status==='missing'){delete next.mainStoryHours;delete next.mainExtraHours;}
+        }
+      }
+      if(has('default playthrough id')){
+        const run=value('default playthrough id').replace(/^run:/,'');
+        if(run&&!next.playthroughs?.some(item=>item.id===run&&!item.finishedAt))fail('Default playthrough must be an existing open playthrough ID.');
+        if(run)next.defaultPlaythroughId=run;else delete next.defaultPlaythroughId;
+      }
+      const before=original?gameCsvValues(original):[],after=gameCsvValues(next);
+      const fields=gameCsvColumns.filter((column,i)=>i>0&&before[i]!==after[i]);
+      return {id:original?.id||null,name,next,fields,changed:!original||fields.length>0};
     });
   }
-
   document.getElementById('export-game-genres').onclick=()=>{
-    const data=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(game=>({name:game.name,genre:normalizeGameGenre(game.genre)}));
-    triggerDownload('playdex-game-genres-'+todayStr()+'.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    toast('Game names and genres exported');
+    const escape=value=>{
+      let text=String(value);
+      if(/^['=+@-]/.test(text))text="'"+text;
+      return '"'+text.replace(/"/g,'""')+'"';
+    };
+    const rows=[gameCsvColumns,...games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(gameCsvValues)];
+    const csv='\uFEFF'+rows.map(row=>row.map(escape).join(',')).join('\r\n');
+    triggerDownload('playdex-games-'+todayStr()+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    toast('Games exported as CSV');
   };
   const gameGenresFile=document.getElementById('game-genres-file');
   document.getElementById('import-game-genres').onclick=()=>gameGenresFile.click();
@@ -14605,23 +14679,23 @@ var EXTRA_ACCENT_PRESETS = {
     if(!file)return;
     try{
       const content=await file.text();
-      const data=/\.csv$/i.test(file.name)||file.type==='text/csv'?parseGameGenresCsv(content):JSON.parse(content.replace(/^\uFEFF/,''));
-      const plan=gameGenreImportPlan(data,games),changes=plan.filter(entry=>entry.changed);
+      const data=/\.csv$/i.test(file.name)||file.type==='text/csv'?parseGameDetailsCsv(content):JSON.parse(content.replace(/^\uFEFF/,''));
+      const plan=gameDetailsImportPlan(data,games),changes=plan.filter(entry=>entry.changed);
       const added=changes.filter(entry=>!entry.id).length;
-      if(!changes.length){toast('No game or genre changes found');return;}
-      d2Edit('Import game names and genres',
-        '<p class="backup-hint">'+added+' new Backlog games · '+(changes.length-added)+' genre updates. Matching games keep their existing details. Empty genres clear the saved genre.</p>'+
-        '<div class="play-order-choices">'+changes.map(entry=>'<div class="play-order-choice"><span>'+escHtml(entry.name)+' · '+escHtml(entry.id?(entry.previous||'No genre')+' → '+(entry.genre||'No genre'):'New Backlog game · '+(entry.genre||'No genre'))+'</span></div>').join('')+'</div>',()=>{
-        if(JSON.stringify(gameGenreImportPlan(data,games))!==JSON.stringify(plan))throw Error('The library changed. Reopen the import to review it.');
-        const next=structuredClone(games),byId=new Map(next.map(game=>[game.id,game]));
-        for(const entry of changes){
-          const game=entry.id?byId.get(entry.id):{id:uid(),name:entry.name,archived:false,backlog:true,image:null,pinned:false,tags:[]};
-          if(entry.genre)game.genre=entry.genre;
-          else delete game.genre;
-          if(!entry.id)next.push(game);
-        }
-        d2SaveLibrary(next);
-        toast('Game names and genres imported');
+      if(!changes.length){toast('No game changes found');return;}
+      d2Edit('Import games',
+        '<p class="backup-hint">'+added+' new games · '+(changes.length-added)+' updated games. Review the fields below before applying.</p>'+
+        '<div class="play-order-choices">'+changes.map(entry=>'<div class="play-order-choice"><span>'+escHtml(entry.name)+' · '+escHtml(entry.id?entry.fields.join(', '):'New game')+'</span></div>').join('')+'</div>',()=>{
+        if(JSON.stringify(gameDetailsImportPlan(data,games))!==JSON.stringify(plan))throw Error('The library changed. Reopen the import to review it.');
+        const byId=new Map(changes.filter(entry=>entry.id).map(entry=>[entry.id,entry.next]));
+        if(activeSession&&byId.has(activeSession.gameId)&&gameLibraryStatus(byId.get(activeSession.gameId))!=='playing')throw Error('Stop the current session first.');
+        const restored=games.filter(game=>byId.has(game.id)&&gameLibraryStatus(game)!=='playing'&&gameLibraryStatus(byId.get(game.id))==='playing');
+        if(!restoredContentFitsBudget(restored.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
+        const next=games.map(game=>byId.get(game.id)||structuredClone(game));
+        for(const entry of changes)if(!entry.id)next.push({...entry.next,id:uid()});
+        const nextSessions=sessions.map(session=>byId.has(session.gameId)?{...session,gameName:byId.get(session.gameId).name}:session);
+        d2SaveLibrary(next,nextSessions);
+        toast('Games imported');
       },'Apply import',null,{startAtTop:true});
     }catch(error){toast(error instanceof SyntaxError?'Invalid JSON file':error.message);}
   };
@@ -17633,7 +17707,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.3.1';
+    const APP_VERSION = '7.4.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
