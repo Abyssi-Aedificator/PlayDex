@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 7.3.1
+-------------------
+- View genre playtime distribution, monthly favorite genres, completion rates and backlog shares in Stats.
+
 Version 7.3.0
 -------------------
 - Replace the Free to play toggle and filters with Coop in game profiles, Games and Play order.

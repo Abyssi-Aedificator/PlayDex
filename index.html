@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.3.0</span>
+    <span class="version-badge">7.3.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6388,6 +6388,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="card"><div class="card-header">Monthly playtime</div><div id="stats-monthly-playtime"></div></div>
     <div class="card"><div class="card-header">Session lengths</div><div id="stats-session-lengths"></div></div>
     <div class="card" id="platform-stats-card"><div class="card-header">Playtime by Platform</div><div id="platform-stats"></div></div>
+    <div class="card" id="genre-stats-card"><div class="card-header">Genre analytics</div><div id="genre-stats"></div></div>
     <div class="card" id="stats-milestones-card"><div class="card-header">Milestone progress</div><div id="stats-milestone-progress"></div></div>
     <div class="card" id="comparison-card">
       <div class="card-header">Compare games</div>
@@ -10867,7 +10868,57 @@ var EXTRA_ACCENT_PRESETS = {
       '<p class="backup-hint">'+(delta===null?'Backlog history starts today.':(delta>0?'+'+delta:delta)+' games since '+fmtDateShort(previous+'T12:00:00')+'.')+'</p>'+
       (stale.length?'<h4 class="stats-section-title">Longest since last played</h4>'+stale.map(game=>'<div class="d2-history-row"><span>'+escHtml(game.name)+'</span><small>'+fmtDateShort(latest.get(game.id))+'</small></div>').join(''):'');
   }
+  function genreAnalytics(library,history,now=new Date()){
+    const genres=new Map(), byGame=new Map(), monthly=new Map();
+    const played=new Set(history.filter(session=>session.stop!==null).map(session=>session.gameId));
+    function genreFor(label){
+      const key=label.toLowerCase();
+      if(!genres.has(key))genres.set(key,{label,ms:0,backlog:0,played:0,finished:0});
+      return genres.get(key);
+    }
+    for(const game of library){
+      const genre=genreFor(normalizeGameGenre(game.genre)||'Unspecified');
+      byGame.set(game.id,genre);
+      if(gameLibraryStatus(game)==='backlog')genre.backlog++;
+      const finished=(game.playthroughs||[]).some(run=>run.finishedAt);
+      if(played.has(game.id)||finished)genre.played++;
+      if(finished)genre.finished++;
+    }
+    for(const session of history){
+      if(session.stop===null)continue;
+      const genre=byGame.get(session.gameId)||genreFor('Unspecified');
+      const ms=recordedSessionMs(session);
+      genre.ms+=ms;
+      const month=monthKey(session.start);
+      if(!monthly.has(month))monthly.set(month,new Map());
+      const totals=monthly.get(month);
+      totals.set(genre,(totals.get(genre)||0)+ms);
+    }
+    const leaders=Array.from({length:12},(_,index)=>{
+      const date=new Date(now.getFullYear(),now.getMonth()+index-11,1,12);
+      const totals=monthly.get(monthKey(date))||new Map();
+      const leader=[...totals].sort((a,b)=>b[1]-a[1]||a[0].label.localeCompare(b[0].label))[0];
+      return {label:date.toLocaleDateString(undefined,{month:'short',year:'numeric'}),leader:leader?.[1]>0?leader:null};
+    });
+    return {genres:[...genres.values()].sort((a,b)=>b.ms-a.ms||a.label.localeCompare(b.label)),leaders};
+  }
+  function renderGenreAnalytics(){
+    const {genres,leaders}=genreAnalytics(games,sessions);
+    const total=genres.reduce((sum,genre)=>sum+genre.ms,0);
+    const backlog=genres.reduce((sum,genre)=>sum+genre.backlog,0);
+    const percent=(value,base)=>base?Math.round(value/base*100):0;
+    const rows=genres.filter(genre=>genre.ms>0);
+    const distribution=rows.map(genre=>statsDistributionRow(genre.label,fmtDurationShort(genre.ms)+' ('+percent(genre.ms,total)+'%)',percent(genre.ms,total))).join('');
+    const monthly=leaders.map(month=>'<div class="platform-summary-row"><span>'+escHtml(month.label)+'</span><strong>'+escHtml(month.leader?month.leader[0].label+' · '+fmtDurationShort(month.leader[1]):'—')+'</strong></div>').join('');
+    const comparison=genres.filter(genre=>genre.played||genre.backlog||genre.ms).map(genre=>'<tr><th scope="row">'+escHtml(genre.label)+'</th><td>'+percent(genre.ms,total)+'%</td><td>'+genre.backlog+' ('+percent(genre.backlog,backlog)+'%)</td><td>'+ (genre.played?percent(genre.finished,genre.played)+'% ('+genre.finished+'/'+genre.played+')':'—')+'</td></tr>').join('');
+    document.getElementById('genre-stats').innerHTML=
+      '<h4 class="stats-section-title">Playtime by genre</h4>'+(distribution||'<p class="backup-hint">No recorded playtime yet.</p>')+
+      '<h4 class="stats-section-title">Most played genre by month</h4>'+monthly+
+      '<h4 class="stats-section-title">Backlog and completion</h4>'+
+      (comparison?'<table class="comparison-table"><thead><tr><th scope="col">Genre</th><th scope="col">Playtime</th><th scope="col">Backlog</th><th scope="col">Finished</th></tr></thead><tbody>'+comparison+'</tbody></table><p class="backup-hint">Completion counts games with at least one finished playthrough among games played or finished. Playtime and Backlog shares use their respective totals. Genres reflect current library metadata.</p>':'<p class="backup-hint">No genre activity yet.</p>');
+  }
   function renderStatsTab() {
+    renderGenreAnalytics();
     renderBacklogAnalytics();
     renderPlaythroughComparison();
     renderMilestoneStats();
@@ -17598,7 +17649,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.3.0';
+    const APP_VERSION = '7.3.1';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
