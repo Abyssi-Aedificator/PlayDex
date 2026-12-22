@@ -13222,24 +13222,38 @@ var EXTRA_ACCENT_PRESETS = {
       if(document.getElementById('play-order-remove-completed').disabled)document.getElementById('play-order-add').focus();
     }});
   };
+  function playOrderForecastSeries(nodes){
+    const byId=new Map(nodes.map(node=>[node.id,node]));
+    const neighbors=new Map(nodes.map(node=>[node.id,[...node.after]]));
+    for(const node of nodes)for(const id of node.after)neighbors.get(id)?.push(node.id);
+    const visited=new Set(),series=[];
+    for(const node of nodes){
+      if(visited.has(node.id))continue;
+      const connected=[node.id];
+      visited.add(node.id);
+      for(let index=0;index<connected.length;index++){
+        for(const id of neighbors.get(connected[index])){
+          if(visited.has(id)||!byId.has(id))continue;
+          visited.add(id);connected.push(id);
+        }
+      }
+      if(connected.length<2)continue;
+      const layers=playOrderLayers(connected.map(id=>byId.get(id)));
+      const first=layers[0].slice().sort(comparePlayOrderNames)[0];
+      series.push({first,nodes:layers.flat()});
+    }
+    return series.sort((a,b)=>comparePlayOrderNames(a.first,b.first));
+  }
   function showSeriesForecast(){
-    const nodes=playOrderNodes().slice();
-    if(!nodes.length){toast('Add games to Play order first.');return;}
-    const options=nodes.slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('');
-    d2Edit('Series completion forecast','<label class="d2-field">Series containing<select id="series-forecast-node">'+options+'</select></label>'+
+    const seriesList=playOrderForecastSeries(playOrderNodes());
+    if(!seriesList.length){toast('Connect at least two games in Play order to forecast a series.');return;}
+    const options=seriesList.map(({first})=>'<option value="'+milestoneAttr(first.id)+'">'+escHtml(playOrderName(first))+'</option>').join('');
+    d2Edit('Series completion forecast','<label class="d2-field">Series starting with<select id="series-forecast-node">'+options+'</select></label>'+
       '<label class="d2-field">Estimate<select id="series-forecast-track"><option>Main Story</option><option>Main + Extra</option></select></label>'+
       '<div id="series-forecast-result"></div>',()=>{},'Done',null,{acknowledge:true,startAtTop:true});
     const paint=()=>{
       const root=document.getElementById('series-forecast-node').value,track=document.getElementById('series-forecast-track').value;
-      const linked=new Set([root]);
-      let previousSize;
-      do{
-        previousSize=linked.size;
-        for(const node of nodes)if(linked.has(node.id)||node.after.some(id=>linked.has(id))){
-          linked.add(node.id);node.after.forEach(id=>linked.add(id));
-        }
-      }while(previousSize!==linked.size);
-      const series=playOrderLayers(nodes.filter(node=>linked.has(node.id))).flat();
+      const series=seriesList.find(entry=>entry.first.id===root).nodes;
       const budget=weeklyRotationBudgetMinutes()/60;
       let total=0,unknown=0,elapsedDays=0;
       const rows=[];

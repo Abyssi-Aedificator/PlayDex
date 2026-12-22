@@ -38,7 +38,7 @@ Game profiles include an **Activity timeline** with finished runs and completed 
 
 Use the **Notes** tab to write and save a general note. It is included in backups and Dropbox sync.
 
-**Stats → Backlog analytics** shows known remaining or reference estimates, games never played, longest since last play, and changes recorded on this device. **Play order → Series forecast** estimates the finish date of connected games at the weekly budget.
+**Stats → Backlog analytics** shows known remaining or reference estimates, games never played, longest since last play, and changes recorded on this device. **Play order → Series forecast** lists each series of two or more connected games by its first game and estimates its finish date at the weekly budget.
 
 ### Weekly rotation
 
