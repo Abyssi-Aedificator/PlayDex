@@ -22,7 +22,7 @@ Browser storage is specific to the browser profile and site address. Export a JS
 - **Settings → Data → Backups & exports** exports game details as CSV for editing in Excel. Import the edited CSV with a preview. Keep Game ID for existing games and leave it blank for new games. Columns include name, genre, platform, tags, cover URL, status, pin, Coop, F2P, HLTB status and estimates, and default playthrough ID. Embedded covers, milestones, playthrough records and session history are retained in PlayDex. Earlier name and genre files remain importable.
 - **Settings → Data → Batch update genres** assigns one genre to selected games. Search by title, show only games with no genre, or limit the picker to Playing and Backlog games.
 - **Sessions** supports manual entries, corrections, filtering, and CSV export. On larger screens, the session list is part of Today. **Clear filters** resets both date fields to today. The session-level **Synced** flag is a manual record marker.
-- **Settings → Data → Check session history** flags overlapping sessions, sessions under five active minutes, unusually long sessions, active durations ending in `:00` seconds, and missing game references. Each correction or deletion is initiated by the user.
+- **Settings → Data → Check session history** flags overlapping sessions, sessions under five active minutes, unusually long sessions, active durations ending in `:00` seconds, and missing game references. Each correction or deletion is initiated by the user. Ignore reviewed sessions to hide them from the check, or use **View ignored sessions** to review and restore them. The ignored status is saved with the session and included in Dropbox sync and backups.
 
 ## Playthroughs and HLTB
 

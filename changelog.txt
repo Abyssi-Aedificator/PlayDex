@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Ignore flagged sessions in the history health check and review or restore ignored sessions separately.
+
 Version 7.6.0
 -------------------
 - Restrict Series forecast to series with both HLTB estimates for every unfinished game.

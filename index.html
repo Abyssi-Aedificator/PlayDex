@@ -7167,6 +7167,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal history-health-modal" role="dialog" aria-modal="true" aria-labelledby="history-health-title">
     <h3 id="history-health-title">Session history health check</h3>
     <p class="backup-hint">Review overlapping completed sessions, sessions under 5 minutes of active playtime, active playtime ending in :00 seconds, sessions lasting 12 hours or more (elapsed or active), and missing games. Running sessions are excluded. Nothing changes automatically.</p>
+    <button type="button" class="btn-ghost" id="history-health-ignored" aria-controls="history-health-list" aria-pressed="false">View ignored sessions</button>
     <p id="history-health-summary" role="status"></p>
     <div id="history-health-list" class="history-health-list"></div>
     <div class="modal-actions"><button type="button" class="btn-ghost" id="history-health-rescan">Rescan</button><button type="button" class="btn btn-start" id="history-health-close">Done</button></div>
@@ -8461,6 +8462,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (session.pauses!==undefined && (!Array.isArray(session.pauses) || session.pauses.some(pause=>!record(pause) || !date(pause.from) || !date(pause.to) || Date.parse(pause.to)<Date.parse(pause.from)))) throw new Error('Invalid session pauses');
       if (session.pausedAt!=null && !date(session.pausedAt)) throw new Error('Invalid pause date');
       if (session.targetMs!=null && (!Number.isFinite(session.targetMs) || session.targetMs<0)) throw new Error('Invalid session target');
+      if(session.healthIgnored!==undefined&&typeof session.healthIgnored!=='boolean')throw Error('Invalid session health review status');
     });
     validateLegacyContentData(data);
     validateMilestoneData(data);
@@ -15568,10 +15570,16 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     return rows.filter(row=>row.reasons.length).sort((a,b)=>b.start-a.start);
   }
   const healthModal=document.getElementById('history-health-modal');
-  let healthReturnToReview=false,healthReturnFocus=null;
+  let healthReturnToReview=false,healthReturnFocus=null,healthShowingIgnored=false;
   function renderHistoryHealth(){
-    const issues=sessionHistoryIssues(sessions,games),list=document.getElementById('history-health-list');
-    document.getElementById('history-health-summary').textContent=issues.length ? issues.length+' session'+(issues.length===1?'':'s')+' to review. Flags are suggestions, not proof of an error.' : 'No issues found in completed sessions.';
+    const flagged=sessionHistoryIssues(sessions,games),list=document.getElementById('history-health-list');
+    const ignored=sessions.filter(session=>session.stop!==null&&session.healthIgnored===true);
+    const byId=new Map(flagged.map(issue=>[issue.session.id,issue]));
+    const issues=healthShowingIgnored?ignored.map(session=>byId.get(session.id)||{session,start:Date.parse(session.start),end:Date.parse(session.stop),reasons:[],overlaps:[]}).sort((a,b)=>b.start-a.start):flagged.filter(issue=>issue.session.healthIgnored!==true);
+    const toggle=document.getElementById('history-health-ignored');
+    toggle.textContent=healthShowingIgnored?'View sessions to review':'View ignored sessions ('+ignored.length+')';
+    toggle.setAttribute('aria-pressed',String(healthShowingIgnored));
+    document.getElementById('history-health-summary').textContent=healthShowingIgnored?(issues.length?issues.length+' ignored session'+(issues.length===1?'':'s')+'. Restore a session to include it in future checks.':'No ignored sessions.'):(issues.length ? issues.length+' session'+(issues.length===1?'':'s')+' to review. Flags are suggestions, not proof of an error.' : 'No issues to review in completed sessions.');
     list.replaceChildren();
     for(const issue of issues){
       const session=issue.session,missing=issue.reasons.includes('missing'),row=document.createElement('section');row.className='history-health-row';
@@ -15583,7 +15591,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       if(issue.reasons.includes('zero-seconds')){const li=document.createElement('li');li.textContent='Active playtime ends in :00 seconds.';reasons.append(li);}
       if(issue.reasons.includes('long')){const li=document.createElement('li');li.textContent='Unusually long: at least 12 hours of elapsed or active time. Elapsed: '+fmtDuration(issue.end-issue.start)+'.';reasons.append(li);}
       if(issue.overlaps.length){const li=document.createElement('li');li.textContent='Overlaps '+issue.overlaps.length+' other session'+(issue.overlaps.length===1?'':'s')+': '+issue.overlaps.map(other=>(games.find(game=>game.id===other.gameId)?.name||other.gameName||'Unknown game')+' ('+fmtDateShort(other.start)+' '+fmtTime(other.start)+' - '+fmtTime(other.stop)+')').join('; ');reasons.append(li);}
-      row.append(reasons);
+      if(reasons.children.length)row.append(reasons);
       const actions=document.createElement('div');actions.className='history-health-actions';
       if(!missing){const edit=document.createElement('button');edit.type='button';edit.className='btn-ghost';edit.textContent='Edit session';edit.onclick=()=>{const current=sessions.find(entry=>entry.id===session.id);if(!current){renderHistoryHealth();return;}healthReturnToReview=true;healthModal.classList.remove('open');openEditSessionModal(current);};actions.append(edit);}
       else {
@@ -15609,14 +15617,29 @@ document.getElementById('import-confirm').addEventListener('click', () => {
           toast('Session deleted');
         },'Delete session',null,{destructive:true,compact:true});
       };
-      actions.append(remove);
+      const ignore=document.createElement('button');ignore.type='button';ignore.className='btn-ghost';ignore.textContent=healthShowingIgnored?'Restore to review':'Ignore';
+      ignore.setAttribute('aria-label',ignore.textContent+' session for '+name);
+      ignore.onclick=()=>{
+        const current=sessions.find(entry=>entry.id===session.id);
+        if(!current||current.stop===null){renderHistoryHealth();return;}
+        const next=structuredClone(current);
+        if(current.healthIgnored===true)delete next.healthIgnored;
+        else next.healthIgnored=true;
+        try{
+          persistSessionReplacement(sessions.map(entry=>entry.id===next.id?next:entry));
+          renderHistoryHealth();toggle.focus();
+          toast(next.healthIgnored?'Session ignored':'Session restored to review');
+        }catch(error){toast(error.message||'Could not save the review status.');}
+      };
+      actions.append(ignore,remove);
       row.append(actions);list.append(row);
     }
   }
   const healthButton=document.createElement('button');healthButton.type='button';healthButton.className='btn-ghost btn-danger';healthButton.style.cssText='padding:10px 14px;font-size:0.8rem;';healthButton.id='btn-history-health';healthButton.textContent='Check session history';healthButton.setAttribute('aria-haspopup','dialog');healthButton.setAttribute('aria-controls','history-health-modal');
   const healthHint=document.createElement('p');healthHint.className='backup-hint';healthHint.style.margin='8px 0';healthHint.textContent='Review overlapping, short (under 5 minutes), or unusually long completed sessions, active playtime ending in :00 seconds, and sessions with missing games. Nothing changes automatically.';
   document.querySelector('.settings-maintenance-card').append(healthHint,healthButton);
-  healthButton.onclick=()=>{healthReturnFocus=document.activeElement;renderHistoryHealth();healthModal.classList.add('open');document.getElementById('history-health-close').focus();};
+  healthButton.onclick=()=>{healthReturnFocus=document.activeElement;healthShowingIgnored=false;renderHistoryHealth();healthModal.classList.add('open');document.getElementById('history-health-close').focus();};
+  document.getElementById('history-health-ignored').onclick=()=>{healthShowingIgnored=!healthShowingIgnored;renderHistoryHealth();};
   document.getElementById('history-health-rescan').onclick=renderHistoryHealth;
   document.getElementById('history-health-close').onclick=()=>healthModal.classList.remove('open');
   new MutationObserver(()=>{if(!healthModal.classList.contains('open')&&!healthReturnToReview)healthReturnFocus?.focus();}).observe(healthModal,{attributes:true,attributeFilter:['class']});
