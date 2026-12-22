@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Mark series with missing Main Story or Main + Extra estimates in the Series forecast selector.
 - Remove the Reference label beside individual Series forecast estimates.
 - Use saved game HLTB reference estimates in Series forecast when no open playthrough exists.
 - List each connected series once by its first game in Series forecast, excluding standalone games.

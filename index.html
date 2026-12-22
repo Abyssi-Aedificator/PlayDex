@@ -13252,10 +13252,20 @@ var EXTRA_ACCENT_PRESETS = {
     const hours=game[track==='Main Story'?'mainStoryHours':'mainExtraHours'];
     return Number.isFinite(hours)&&hours>0?{hoursRemaining:hours}:null;
   }
+  function seriesForecastHasMissingHltb(nodes){
+    return nodes.some(node=>{
+      const game=playOrderGame(node);
+      return playOrderStatus(node,game)!=='completed'&&
+        ['Main Story','Main + Extra'].some(track=>!seriesForecastEstimate(node,game,track));
+    });
+  }
   function showSeriesForecast(){
     const seriesList=playOrderForecastSeries(playOrderNodes());
     if(!seriesList.length){toast('Connect at least two games in Play order to forecast a series.');return;}
-    const options=seriesList.map(({first})=>'<option value="'+milestoneAttr(first.id)+'">'+escHtml(playOrderName(first))+'</option>').join('');
+    const options=seriesList.map(({first,nodes})=>{
+      const label=playOrderName(first)+(seriesForecastHasMissingHltb(nodes)?' [Missing HLTB]':'');
+      return '<option value="'+milestoneAttr(first.id)+'">'+escHtml(label)+'</option>';
+    }).join('');
     d2Edit('Series completion forecast','<label class="d2-field">Series starting with<select id="series-forecast-node">'+options+'</select></label>'+
       '<label class="d2-field">Estimate<select id="series-forecast-track"><option>Main Story</option><option>Main + Extra</option></select></label>'+
       '<div id="series-forecast-result"></div>',()=>{},'Done',null,{acknowledge:true,startAtTop:true});
