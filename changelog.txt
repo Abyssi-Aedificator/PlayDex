@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Add a debug=1 URL option to skip the simulated startup loading delay.
 - Add Trial as a separate game status above Backlog, with the same planning and eligibility rules as Backlog.
 
 Version 7.6.1

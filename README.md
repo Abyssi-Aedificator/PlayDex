@@ -6,6 +6,8 @@ PlayDex is an installable browser app for tracking game sessions, planning what 
 
 [Open PlayDex](https://abyssi-aedificator.github.io/PlayDex/) · [Release history](changelog.txt)
 
+For debugging, append `?debug=1` to the app URL to skip the simulated startup loading delay.
+
 ## Getting started
 
 Add a game in **Games**, set its status to **Playing**, then use **Start a Game** on **Today**. Pause and resume the timer as needed. When you stop, the session review shows the recorded time and any relevant playthrough progress or pending milestones.

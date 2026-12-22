@@ -7558,7 +7558,8 @@ var EXTRA_ACCENT_PRESETS = {
   var el = document.getElementById('boot-splash');
   if (!el) { window.hideBootSplash = function () {}; return; }
   var startedAt = Date.now();
-  var minVisible = 2000 + Math.random() * 3000; // 2-5 seconds per launch
+  var skipLoading = new URLSearchParams(window.location.search).get('debug') === '1';
+  var minVisible = skipLoading ? 0 : 2000 + Math.random() * 3000; // 2-5 seconds per launch
   var faded = false;
   function fade() {
     if (faded) return;
@@ -7569,7 +7570,7 @@ var EXTRA_ACCENT_PRESETS = {
     setTimeout(function () {
       if (el.parentNode) el.parentNode.removeChild(el);
       document.dispatchEvent(new Event('playdex-ready'));
-    }, 300);
+    }, skipLoading ? 0 : 300);
   }
   window.hideBootSplash = function () {
     var remaining = minVisible - (Date.now() - startedAt);
