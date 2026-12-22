@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 7.5.0
+-------------------
+- Mark games as F2P independently of Coop in game profiles and game CSV transfers.
+
 Version 7.4.0
 -------------------
 - Export editable game details to an Excel-compatible CSV and import updates by game ID or name with a preview.

@@ -5223,7 +5223,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
-#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,.backloggd-link,#dashboard-status,.mx-select-button) {
+#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,#dashboard-f2p,.backloggd-link,#dashboard-status,.mx-select-button) {
   box-sizing:border-box;
   height:var(--dashboard-control-height,44px);
   min-height:var(--dashboard-control-height,44px);
@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.4.0</span>
+    <span class="version-badge">7.5.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7393,6 +7393,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="dashboard-header-actions">
         <button class="btn-ghost" type="button" id="dashboard-edit">Edit</button>
         <button class="btn-ghost" type="button" id="dashboard-coop" aria-pressed="false">Coop</button>
+        <button class="btn-ghost" type="button" id="dashboard-f2p" aria-pressed="false" title="Free to play">F2P</button>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
@@ -13635,27 +13636,34 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const dashboardCoop=document.getElementById('dashboard-coop');
-  function showDashboardCoop(game){
-    const marked=game.coop===true;
-    dashboardCoop.setAttribute('aria-pressed',String(marked));
-    dashboardCoop.classList.toggle('btn-accent',marked);
-  }
-  dashboardCoop.addEventListener('click',()=>{
-    const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
-    if(!game)return;
-    const library=structuredClone(games);
-    const next=library.find(entry=>entry.id===game.id);
-    if(game.coop!==true)next.coop=true;
-    else delete next.coop;
-    try{
-      d2SaveLibrary(library);
-      showDashboardCoop(next);
-      toast('Coop setting saved');
-    }catch(error){
-      toast(error.message);
+  const dashboardGameFlags=[
+    {button:document.getElementById('dashboard-coop'),field:'coop',label:'Coop'},
+    {button:document.getElementById('dashboard-f2p'),field:'freeToPlay',label:'F2P'}
+  ];
+  function showDashboardGameFlags(game){
+    for(const {button,field} of dashboardGameFlags){
+      const marked=game[field]===true;
+      button.setAttribute('aria-pressed',String(marked));
+      button.classList.toggle('btn-accent',marked);
     }
-  });
+  }
+  for(const {button,field,label} of dashboardGameFlags){
+    button.addEventListener('click',()=>{
+      const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
+      if(!game)return;
+      const library=structuredClone(games);
+      const next=library.find(entry=>entry.id===game.id);
+      if(game[field]!==true)next[field]=true;
+      else delete next[field];
+      try{
+        d2SaveLibrary(library);
+        showDashboardGameFlags(next);
+        toast(label+' setting saved');
+      }catch(error){
+        toast(error.message);
+      }
+    });
+  }
   const dashboardStatus=document.getElementById('dashboard-status');
   dashboardStatus.addEventListener('change',()=>{
     const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
@@ -13680,7 +13688,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     dashboardStatus.value=gameLibraryStatus(game);
-    showDashboardCoop(game);
+    showDashboardGameFlags(game);
     document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
@@ -14572,11 +14580,11 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Platform','Tags','Cover','Status','Pinned','Coop','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
+  const gameCsvColumns=['Game ID','Name','Genre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
   function gameCsvValues(game){
     return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
-      gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',gameHltbStatus(game),
+      gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',gameHltbStatus(game),
       game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:''];
   }
   function gameDetailsImportPlan(data,library){
@@ -14629,11 +14637,12 @@ var EXTRA_ACCENT_PRESETS = {
         if(status==='backlog')next.backlog=true;
         else if(status==='playing')delete next.backlog;
       }
-      for(const column of ['pinned','coop'])if(has(column)){
+      for(const column of ['pinned','coop','f2p'])if(has(column)){
         const flag=value(column).toLowerCase();
         if(!['yes','no','true','false','1','0',''].includes(flag))fail(column+' must be Yes or No.');
         const enabled=['yes','true','1'].includes(flag);
-        if(enabled||column==='pinned')next[column]=enabled;else delete next[column];
+        const field=column==='f2p'?'freeToPlay':column;
+        if(enabled||column==='pinned')next[field]=enabled;else delete next[field];
       }
       for(const [column,field] of [['main story hours','mainStoryHours'],['main + extra hours','mainExtraHours']])if(has(column)){
         const raw=value(column),hours=Number(raw.replace(',','.'));
@@ -17707,7 +17716,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.4.0';
+    const APP_VERSION = '7.5.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
