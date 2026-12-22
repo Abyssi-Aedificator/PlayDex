@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Include games without a subgenre in the Missing information filter.
+
 Version 7.8.0
 -------------------
 - Add an optional Subgenre field with existing-value suggestions, Games and Play order filters, and CSV import and export support.

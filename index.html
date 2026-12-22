@@ -13524,7 +13524,7 @@ var EXTRA_ACCENT_PRESETS = {
         played: playedIds.has(g.id) ? 'yes' : 'no'
       };
       if (gamesMissingInfoOnly && g.archived) return false;
-      if (gamesMissingInfoOnly && genre && normalizePlatform(g.platform) && values.cover === 'yes' &&
+      if (gamesMissingInfoOnly && genre && subgenre && normalizePlatform(g.platform) && values.cover === 'yes' &&
           values.hltb !== 'missing') return false;
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
