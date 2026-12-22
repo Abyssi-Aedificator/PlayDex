@@ -13250,7 +13250,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(run)return playthroughHltbRemaining(run,d2RunMs(game.id,run.id)).find(item=>item.label===track)||null;
     if(game.beatNotNeeded||game.beatUnavailable)return null;
     const hours=game[track==='Main Story'?'mainStoryHours':'mainExtraHours'];
-    return Number.isFinite(hours)&&hours>0?{hoursRemaining:hours,reference:true}:null;
+    return Number.isFinite(hours)&&hours>0?{hoursRemaining:hours}:null;
   }
   function showSeriesForecast(){
     const seriesList=playOrderForecastSeries(playOrderNodes());
@@ -13274,7 +13274,7 @@ var EXTRA_ACCENT_PRESETS = {
         if(!estimate){unknown++;rows.push({name,value:'Estimate needed'});continue;}
         total+=estimate.hoursRemaining;
         if(budget>0)elapsedDays+=estimate.hoursRemaining*7/budget;
-        rows.push({name,value:fmtDurationMinutes(Math.ceil(estimate.hoursRemaining*60)*60000)+(estimate.reference?' · Reference':'')});
+        rows.push({name,value:fmtDurationMinutes(Math.ceil(estimate.hoursRemaining*60)*60000)});
       }
       const end=unknown?'Add missing estimates':!total?'Complete':!budget?'Set a weekly goal':elapsedDays>36500?'Beyond 100 years':fmtDateShort(addDays(todayStr(),Math.ceil(elapsedDays))+'T12:00:00');
       document.getElementById('series-forecast-result').innerHTML='<div class="stat-grid"><div class="stat-box"><div class="stat-value">'+fmtDurationMinutes(Math.ceil(total*60)*60000)+'</div><div class="stat-label">Known remaining time</div></div><div class="stat-box"><div class="stat-value">'+escHtml(end)+'</div><div class="stat-label">Estimated finish</div></div></div>'+
