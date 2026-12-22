@@ -7432,6 +7432,11 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="text" id="rename-genre" list="rename-genre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
       <datalist id="rename-genre-options"></datalist>
     </div>
+    <div class="field-group">
+      <label for="rename-subgenre">Subgenre (optional)</label>
+      <input type="text" id="rename-subgenre" list="rename-subgenre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
+      <datalist id="rename-subgenre-options"></datalist>
+    </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="rename-cancel">Cancel</button>
       <button class="btn btn-start" id="rename-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
@@ -7663,6 +7668,8 @@ var EXTRA_ACCENT_PRESETS = {
       const o = { id: g.id, name: g.name, archived: !!g.archived, image: null, pinned: !!g.pinned, tags: normalizeTags(g.tags), platform: normalizePlatform(g.platform), milestones: normalizeGameMilestones(g.milestones) };
       const genre = normalizeGameGenre(g.genre);
       if (genre) o.genre = genre;
+      const subgenre = normalizeGameGenre(g.subgenre);
+      if (subgenre) o.subgenre = subgenre;
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
@@ -7797,6 +7804,7 @@ var EXTRA_ACCENT_PRESETS = {
   let gamesMissingInfoOnly = false;
   const gameAttributeFilters = {
     genre: ['Genre', {}],
+    subgenre: ['Subgenre', {}],
     coop: ['Coop', { yes:'Marked Coop', no:'Not marked Coop' }],
     freeToPlay: ['F2P', { yes:'Free to play', no:'Not marked F2P' }],
     hltb: ['HLTB', { set:'Estimates set', partial:'Partial estimates', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
@@ -12545,6 +12553,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['rotation', 'Weekly rotation', [['in','In this week’s rotation'], ['out','Outside this week’s rotation']]],
     ['platform', 'Platform', []],
     ['genre', 'Genre', []],
+    ['subgenre', 'Subgenre', []],
     ['coop', gameAttributeFilters.coop[0], Object.entries(gameAttributeFilters.coop[1])],
     ['freeToPlay', gameAttributeFilters.freeToPlay[0], Object.entries(gameAttributeFilters.freeToPlay[1])],
     ['hltb', gameAttributeFilters.hltb[0], Object.entries(gameAttributeFilters.hltb[1])],
@@ -12556,15 +12565,15 @@ var EXTRA_ACCENT_PRESETS = {
     return {query:'', mode:'timeline', ...defaultHltbLimits(), ...Object.fromEntries(playOrderFilterGroups.map(group=>[group.key,[]]))};
   }
 
-  function gameGenreOptions(library) {
+  function gameGenreOptions(library, field='genre') {
     const labels = new Map();
     for (const game of library) {
-      const label = normalizeGameGenre(game.genre);
+      const label = normalizeGameGenre(game[field]);
       const value = 'value:' + label.toLowerCase();
       if (label && !labels.has(value)) labels.set(value, label);
     }
     const options = Array.from(labels, ([value, label]) => ({value, label}));
-    return sortGameGenreOptions([{value:'missing',label:'No genre'}, ...options]);
+    return sortGameGenreOptions([{value:'missing',label:field==='subgenre'?'No subgenre':'No genre'}, ...options]);
   }
 
   function sortGameGenreOptions(options) {
@@ -12572,15 +12581,15 @@ var EXTRA_ACCENT_PRESETS = {
       compareAlphabeticalTitles(a.label,b.label,undefined,{sensitivity:'base',numeric:true}));
   }
 
-  function gameGenreSuggestionsHtml() {
-    return gameGenreOptions(games).filter(option=>option.value!=='missing')
+  function gameGenreSuggestionsHtml(field='genre') {
+    return gameGenreOptions(games,field).filter(option=>option.value!=='missing')
       .map(({label})=>'<option value="'+milestoneAttr(label)+'"></option>').join('');
   }
 
   function playOrderFilterGroupOptions(key,nodes) {
-    if(key==='genre'){
+    if(key==='genre'||key==='subgenre'){
       const mappedIds=new Set(nodes.filter(node=>node.source!=='upcoming').map(node=>node.gameId));
-      return gameGenreOptions(games.filter(game=>mappedIds.has(game.id)));
+      return gameGenreOptions(games.filter(game=>mappedIds.has(game.id)),key);
     }
     if(key!=='platform' && key!=='tags')return playOrderFilterGroups.find(group=>group.key===key)?.options || [];
     const mappedLibrary=new Set(nodes.filter(node=>node.source!=='upcoming').map(node=>node.gameId));
@@ -12649,9 +12658,10 @@ var EXTRA_ACCENT_PRESETS = {
         case 'coop': return hasLibraryGame && selected.includes(game.coop===true?'yes':'no');
         case 'freeToPlay': return hasLibraryGame && selected.includes(game.freeToPlay===true?'yes':'no');
         case 'hltb': return hasLibraryGame && selected.includes(gameHltbStatus(game));
-        case 'genre': {
+        case 'genre':
+        case 'subgenre': {
           if(!hasLibraryGame)return false;
-          const genre=normalizeGameGenre(game.genre);
+          const genre=normalizeGameGenre(game[key]);
           return selected.includes(genre?'value:'+genre.toLowerCase():'missing');
         }
         case 'platform':
@@ -13019,7 +13029,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(orderFilterPanel.hidden)continue;
       const summary=details.querySelector('summary span');
       summary.textContent=selected.length?' · '+selected.length:'';
-      if(key==='genre')sortGameGenreOptions(options);
+      if(key==='genre'||key==='subgenre')sortGameGenreOptions(options);
       const list=details.querySelector('.order-filter-options'),signature=JSON.stringify(options);
       if(list.dataset.options!==signature){
         list.innerHTML=options.map(option=>'<label class="order-filter-option"><input type="checkbox" data-group="'+key+'" value="'+milestoneAttr(option.value)+'">'+escHtml(option.label)+'</label>').join('');
@@ -13480,14 +13490,16 @@ var EXTRA_ACCENT_PRESETS = {
     }));
     allTags.sort((a,b)=>compareAlphabeticalTitles(a,b,undefined,{sensitivity:'base'}));
     gamesTagFilter = gamesTagFilter.filter(sel => allTags.some(t => t.toLowerCase() === sel.toLowerCase()));
-    const genreOptions=gameGenreOptions(games);
-    const genreLabels=new Map(genreOptions.map(({value,label})=>[value,label]));
-    if(!genreLabels.has(gameAttributeSelections.genre))delete gameAttributeSelections.genre;
-    const genreSelect=document.getElementById('games-filter-genre');
-    const genreMarkup='<option value="">Any</option>'+genreOptions.map(({value,label})=>'<option value="'+milestoneAttr(value)+'">'+escHtml(label)+'</option>').join('');
-    if(genreSelect.dataset.options!==genreMarkup){
-      genreSelect.innerHTML=genreMarkup;
-      genreSelect.dataset.options=genreMarkup;
+    for(const field of ['genre','subgenre']){
+      const genreOptions=gameGenreOptions(games,field);
+      const genreLabels=new Map(genreOptions.map(({value,label})=>[value,label]));
+      if(!genreLabels.has(gameAttributeSelections[field]))delete gameAttributeSelections[field];
+      const genreSelect=document.getElementById('games-filter-'+field);
+      const genreMarkup='<option value="">Any</option>'+genreOptions.map(({value,label})=>'<option value="'+milestoneAttr(value)+'">'+escHtml(label)+'</option>').join('');
+      if(genreSelect.dataset.options!==genreMarkup){
+        genreSelect.innerHTML=genreMarkup;
+        genreSelect.dataset.options=genreMarkup;
+      }
     }
     renderGameFilterChips();
     const tagMatch = g => !gamesTagFilter.length || (g.tags || []).some(t => gamesTagFilter.some(sel => sel.toLowerCase() === t.toLowerCase()));
@@ -13498,8 +13510,10 @@ var EXTRA_ACCENT_PRESETS = {
     const attributesMatch = g => {
       const milestones = g.milestones || [];
       const genre = normalizeGameGenre(g.genre);
+      const subgenre = normalizeGameGenre(g.subgenre);
       const values = {
         genre: genre ? 'value:'+genre.toLowerCase() : 'missing',
+        subgenre: subgenre ? 'value:'+subgenre.toLowerCase() : 'missing',
         pinned: g.pinned ? 'yes' : 'no',
         coop: g.coop===true?'yes':'no',
         freeToPlay: g.freeToPlay===true?'yes':'no',
@@ -14110,6 +14124,8 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-tags').value = (game.tags || []).join(', ');
     document.getElementById('rename-genre').value = game.genre || '';
     document.getElementById('rename-genre-options').innerHTML = gameGenreSuggestionsHtml();
+    document.getElementById('rename-subgenre').value = game.subgenre || '';
+    document.getElementById('rename-subgenre-options').innerHTML = gameGenreSuggestionsHtml('subgenre');
     gamePlatformField.value = game.platform || '';
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
     const urlField = document.getElementById('cover-url');
@@ -14132,6 +14148,9 @@ var EXTRA_ACCENT_PRESETS = {
       const genre = normalizeGameGenre(document.getElementById('rename-genre').value);
       if (genre) next.genre = genre;
       else delete next.genre;
+      const subgenre = normalizeGameGenre(document.getElementById('rename-subgenre').value);
+      if (subgenre) next.subgenre = subgenre;
+      else delete next.subgenre;
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
       const dashboard=document.getElementById('dashboard-modal');
       if(dashboard.classList.contains('open')&&dashboard.dataset.gameId===game.id)openDashboard(game.id);
@@ -14617,9 +14636,9 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
+  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
   function gameCsvValues(game){
-    return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizePlatform(game.platform),
+    return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizeGameGenre(game.subgenre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
       gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',gameHltbStatus(game),
       game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:''];
@@ -14651,6 +14670,11 @@ var EXTRA_ACCENT_PRESETS = {
         const genre=value('genre');
         if(genre.length>80)fail('Genre exceeds 80 characters.');
         if(genre)next.genre=normalizeGameGenre(genre);else delete next.genre;
+      }
+      if(has('subgenre')){
+        const subgenre=value('subgenre');
+        if(subgenre.length>80)fail('Subgenre exceeds 80 characters.');
+        if(subgenre)next.subgenre=normalizeGameGenre(subgenre);else delete next.subgenre;
       }
       if(has('platform')){
         const platform=value('platform');
@@ -15316,7 +15340,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(gamesPlatformFilter) items.push(['platform',gamesPlatformFilter==='missing'?'No platform selected':gamesPlatformFilter]);
     if(gamesArchiveFilter!=='all') items.push(['archive',GAME_STATUS_LABELS[gamesArchiveFilter]]);
     Object.entries(gameAttributeSelections).forEach(([key, value]) => {
-      const label=key==='genre'?document.getElementById('games-filter-genre').querySelector('option[value="'+CSS.escape(value)+'"]')?.textContent:gameAttributeFilters[key][1][value];
+      const label=key==='genre'||key==='subgenre'?document.getElementById('games-filter-'+key).querySelector('option[value="'+CSS.escape(value)+'"]')?.textContent:gameAttributeFilters[key][1][value];
       if(label)items.push([key,label]);
     });
     gamesTagFilter.forEach(tag=>items.push(['tag',tag]));
