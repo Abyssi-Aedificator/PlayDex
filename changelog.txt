@@ -3,53 +3,22 @@ PlayDex - Changelog
 
 Version 7.7.1
 -------------------
-- Remove Trial status and move existing Trial games to Backlog.
-
-Version 7.7.0
--------------------
-- Add Trial as a separate game status above Backlog, with the same planning and eligibility rules as Backlog.
-
-Version 7.6.1
--------------------
+- Mark games as F2P independently of Coop in game profiles and game CSV transfers, and filter by F2P in Games and Play order.
+- Reorder Games filters to group game attributes, playtime, progression and library details logically.
+- List each connected series once by its first game, excluding standalone games, and require both HLTB estimates for every unfinished game.
+- Use saved game HLTB reference estimates in Series forecast when no open playthrough exists, without a reference label beside each estimate.
 - Add Mobile as a game platform option.
 - Ignore flagged sessions in the history health check and review or restore ignored sessions separately.
-
-Version 7.6.0
--------------------
-- Restrict Series forecast to series with both HLTB estimates for every unfinished game.
-- Remove the Reference label beside individual Series forecast estimates.
-- Use saved game HLTB reference estimates in Series forecast when no open playthrough exists.
-- List each connected series once by its first game in Series forecast, excluding standalone games.
-- Filter games by F2P status in Games and Play order.
-- Reorder Games filters to group game attributes, playtime, progression and library details logically.
-
-Version 7.5.0
--------------------
-- Mark games as F2P independently of Coop in game profiles and game CSV transfers.
+- Remove the briefly introduced Trial status and move existing Trial games to Backlog.
 
 Version 7.4.0
 -------------------
+- Export and import game names and genres with a preview of genre updates and new Backlog games, supporting JSON and CSV.
+- Check for app updates manually from About PlayDex using the right-aligned button, with status feedback and the existing update approval dialog.
+- Replace the original Free to play toggle and filters with Coop in game profiles, Games and Play order.
+- View genre playtime distribution, monthly favorite genres, completion rates and backlog shares in Stats.
 - Export editable game details to an Excel-compatible CSV and import updates by game ID or name with a preview.
 - Remove the standalone full backup export button from Settings.
-
-Version 7.3.1
--------------------
-- View genre playtime distribution, monthly favorite genres, completion rates and backlog shares in Stats.
-
-Version 7.3.0
--------------------
-- Replace the Free to play toggle and filters with Coop in game profiles, Games and Play order.
-
-Version 7.2.0
--------------------
-- Align Check for update to the right in About PlayDex.
-- Check for app updates manually from About PlayDex, with status feedback and the existing update approval dialog.
-
-Version 7.1.0
--------------------
-- Shorten the game and genre import and export button labels.
-- Import game names and genres from CSV in addition to JSON.
-- Export and import game names and genres as JSON, with a preview of genre updates and new Backlog games.
 
 Version 7.0.0
 -------------------
@@ -62,48 +31,25 @@ Version 7.0.0
 
 Version 6.1.4
 -------------------
-- Make the live HLTB panel background half transparent.
-
-Version 6.1.3
--------------------
-- Show compact remaining HLTB estimates in whole hours beside game titles in Start a Game.
-- Show live Main Story and Main + Extra HLTB progress for the selected playthrough when estimates are available.
-
-Version 6.1.2
--------------------
-- Open a game profile by selecting its title in Play order.
-- Open Edit Game directly from the game detail header.
-
-Version 6.1.1
--------------------
-- Group the Profile total playtime graph by month and expand Profile milestones from 10 to 20.
-
-Version 6.1.0
--------------------
 - Write and save a general note in a full-width Notes tab with Save note and its confirmation in the header.
+- Group the Profile total playtime graph by month and expand Profile milestones from 10 to 20.
+- Open a game profile by selecting its title in Play order, and open Edit Game directly from the game detail header.
+- Show compact remaining HLTB estimates in whole hours beside game titles in Start a Game.
+- Show live Main Story and Main + Extra HLTB progress for the selected playthrough when estimates are available, in a half-transparent panel.
 
 Version 6.0.2
 -------------------
-- Open the four-week rotation report at the top.
-- Style unfinished target move previews to match the weekly planner and show Done when there are no moves.
-
-Version 6.0.1
--------------------
-- Lock the 30-day automatic goal baseline on Sundays at 00:00 local time.
-- Show the last date included in the daily goal average.
-
-Version 6.0.0
--------------------
-- Choose the previous week or the last 30 completed days for automatic daily goals and the weekly rotation budget, rounding the daily average to the nearest whole hour.
+- Choose the previous week or the last 30 completed days for automatic daily goals and the weekly rotation budget, rounding the daily average to the nearest whole hour. Lock the 30-day baseline on Sundays at 00:00 local time and show the last included date.
 - View finished playthroughs and completed milestones in the game profile’s always-visible activity timeline, spaced below session history.
 - Resume your most recently played open playthrough from the Resume playthrough card above Today’s Goal.
-- Compare planned and recorded playtime over the past four completed weeks in Weekly rotation.
+- Compare planned and recorded playtime over the past four completed weeks in Weekly rotation, opening the report at the top.
 - Earn ten new Discovery badges for playing different games in a day or calendar month.
 - Keep Play order genres alphabetical when a saved view includes an unavailable genre.
 - Earn 21 more badges across Playtime, Sessions, Streaks, Game Variety, Weekly Rhythm, Discovery, and Game Progress.
 - Earn eight Game Progress badges for finishing playthroughs and completing runs across different games.
 - Move Clear filters to the top of the Games filter panel.
 - Filter Games by time available below the HLTB sliders, with Main Story selected by default, and see open playthroughs with Main Story or Main + Extra estimates that fit.
+- Style unfinished target move previews to match the weekly planner and show Done when there are no moves.
 
 Version 5.1.0
 -------------------
@@ -125,6 +71,7 @@ Version 5.0.0
 
 Version 4.4.0
 -------------------
+- Weekly rotation shows the whole hours per week needed for a dated milestone and can apply that target to the draft.
 - Open Backloggd directly from the Session saved popup.
 - Open a game’s Backloggd page using the compact external-link button in its dashboard header.
 - Remove the duplicate Clear all button below the Play order filters.
@@ -132,27 +79,11 @@ Version 4.4.0
 - Set separate Main Story and Main + Extra maximums below the HLTB status filter in Games and Play order.
 - Filter Play order by the same HLTB statuses available in Games.
 
-Version 4.3.0
--------------------
-- Weekly rotation shows the whole hours per week needed for a dated milestone and can apply that target to the draft.
-
 Version 4.2.3
 -------------------
+- Suggest existing genres in Edit Game while allowing new ones, and include games with no genre in Missing information.
+- Show finished playthroughs with dates, game titles and artwork in the Profile Completion Timeline, with chart markers that open each finished playthrough.
 - Add a Partial estimates HLTB status and Games filter.
-
-Version 4.2.2
--------------------
-- Plot individual playthrough finish dates in the Profile Completion Timeline, with markers that open each finished playthrough.
-- Use game titles for Completion Timeline entries in Profile.
-
-Version 4.2.1
--------------------
-- Show finished playthroughs with dates and game artwork in the Profile Completion timeline.
-
-Version 4.2.0
--------------------
-- Suggest existing genres in Edit Game while allowing new ones.
-- Include games with no genre in the Missing information filter.
 
 Version 4.1.0
 -------------------
