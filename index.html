@@ -6670,7 +6670,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="games-filter-body">
       <button class="btn-ghost" id="games-clear-filters" type="button">Clear filters</button>
       <button class="btn-ghost" id="games-missing-info" type="button" aria-pressed="false" aria-controls="games-list">Missing information</button>
-      <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+      <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="trial">Trial</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div id="games-attribute-filters"></div>
       <div class="games-filter-label">Tags</div>
@@ -7395,7 +7395,7 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn-ghost" type="button" id="dashboard-edit">Edit</button>
         <button class="btn-ghost" type="button" id="dashboard-coop" aria-pressed="false">Coop</button>
         <button class="btn-ghost" type="button" id="dashboard-f2p" aria-pressed="false" title="Free to play">F2P</button>
-        <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+        <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="trial">Trial</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
     </div>
@@ -7662,7 +7662,8 @@ var EXTRA_ACCENT_PRESETS = {
       const o = { id: g.id, name: g.name, archived: !!g.archived, image: null, pinned: !!g.pinned, tags: normalizeTags(g.tags), platform: normalizePlatform(g.platform), milestones: normalizeGameMilestones(g.milestones) };
       const genre = normalizeGameGenre(g.genre);
       if (genre) o.genre = genre;
-      if (g.backlog === true) o.backlog = true;
+      if (g.backlog === true || g.trial === true) o.backlog = true;
+      if (g.trial === true) o.trial = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
@@ -8448,6 +8449,7 @@ var EXTRA_ACCENT_PRESETS = {
     const gameIds=new Set(),sessionIds=new Set();
     data.games.forEach(game=>{
       if (!record(game) || !text(game.id) || !text(game.name) || gameIds.has(game.id)) throw new Error('Invalid or duplicate game');
+      if(game.trial!==undefined&&typeof game.trial!=='boolean')throw Error('Invalid game trial status');
       if(game.backlog!==undefined&&typeof game.backlog!=='boolean')throw Error('Invalid game backlog status');
       gameIds.add(game.id);
     });
@@ -9879,7 +9881,7 @@ var EXTRA_ACCENT_PRESETS = {
     const first=settings.weekStartsOn==='sunday'?'sunday':'monday';
     return snapshot&&snapshot.weekStart===addDays(rotationWeekKey(new Date(),first),-7)&&Array.isArray(snapshot.ids)?snapshot:null;
   }
-  function rotationEntryEligible(entry) { return !!entry&&!entry.archived&&entry.backlog!==true; }
+  function rotationEntryEligible(entry) { return !!entry&&!entry.archived&&entry.backlog!==true&&entry.trial!==true; }
   function rotationGameIds() {
     ensureRotationWeek();
     const selected=Array.isArray(settings.weeklyRotation)?settings.weeklyRotation:[];
@@ -10836,7 +10838,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   const backlogHistoryKey='playdex.backlog-count-history';
   function renderBacklogAnalytics(){
-    const backlog=games.filter(game=>gameLibraryStatus(game)==='backlog');
+    const backlog=games.filter(game=>['trial','backlog'].includes(gameLibraryStatus(game)));
     let history={};
     try{history=JSON.parse(localStorage.getItem(backlogHistoryKey)||'{}')||{};}catch{}
     const day=todayStr();
@@ -10880,7 +10882,7 @@ var EXTRA_ACCENT_PRESETS = {
     for(const game of library){
       const genre=genreFor(normalizeGameGenre(game.genre)||'Unspecified');
       byGame.set(game.id,genre);
-      if(gameLibraryStatus(game)==='backlog')genre.backlog++;
+      if(['trial','backlog'].includes(gameLibraryStatus(game)))genre.backlog++;
       const finished=(game.playthroughs||[]).some(run=>run.finishedAt);
       if(played.has(game.id)||finished)genre.played++;
       if(finished)genre.finished++;
@@ -12537,7 +12539,7 @@ var EXTRA_ACCENT_PRESETS = {
     return playOrderLayers(plan.nodes);
   }
   const playOrderFilterGroups = [
-    ['status', 'Status', [['playing','Playing'], ['backlog','Backlog'], ['archived','Archived'], ['upcoming','Upcoming'], ['unavailable','Unavailable']]],
+    ['status', 'Status', [['playing','Playing'], ['trial','Trial'], ['backlog','Backlog'], ['archived','Archived'], ['upcoming','Upcoming'], ['unavailable','Unavailable']]],
     ['position', 'Timeline position', [['start','Start'], ['middle','Middle'], ['end','End'], ['standalone','Standalone'], ['branch','Branch'], ['merge','Merge']]],
     ['ready', 'Ready to play', [['ready','Ready to play']]],
     ['milestone', 'Milestones', [['unfinished','Unfinished milestone'], ['dated','Unfinished dated milestone'], ['overdue','Overdue milestone']]],
@@ -12634,7 +12636,7 @@ var EXTRA_ACCENT_PRESETS = {
           const position=parents ? (children?'middle':'end') : (children?'start':'standalone');
           return selected.includes(position) || (children>1 && selected.includes('branch')) || (parents>1 && selected.includes('merge'));
         }
-        case 'ready': return category==='backlog' && node.after.every(id=>categories.get(id)==='archived');
+        case 'ready': return ['trial','backlog'].includes(category) && node.after.every(id=>categories.get(id)==='archived');
         case 'milestone': {
           if(!hasLibraryGame)return false;
           const pending=item=>!item.completedAt && (selected.includes('unfinished') ||
@@ -13113,7 +13115,7 @@ var EXTRA_ACCENT_PRESETS = {
     ];
     const available=choices.filter(node=>!added.has(playOrderKey(node))).sort(comparePlayOrderNames);
     if(!available.length){toast(choices.length?'All available games are already in your map.':'Add a game to Games or Upcoming first.');return;}
-    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
+    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="trial">Trial</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen Add games to use its latest order.');
       const selected=[...document.querySelectorAll('#play-order-add-choices input:checked')].map(input=>input.value);if(!selected.length)throw Error('Select at least one game.');
       const after=document.getElementById('play-order-add-after').value;
@@ -13442,9 +13444,9 @@ var EXTRA_ACCENT_PRESETS = {
   function gameCoverHtml(game) {
     return '<span class="library-game-cover">'+(game.image?'<img src="'+milestoneAttr(game.image)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span aria-hidden="true">&#127918;</span></span>';
   }
-  const GAME_STATUS_LABELS = {playing:'Playing',backlog:'Backlog',archived:'Archived'};
+  const GAME_STATUS_LABELS = {playing:'Playing',trial:'Trial',backlog:'Backlog',archived:'Archived'};
   function gameLibraryStatus(game) {
-    return game.archived ? 'archived' : game.backlog === true ? 'backlog' : 'playing';
+    return game.archived ? 'archived' : game.trial === true ? 'trial' : game.backlog === true ? 'backlog' : 'playing';
   }
   function startGameHltbHtml(game){
     const run=rotationPreferredRun(game);
@@ -13564,7 +13566,7 @@ var EXTRA_ACCENT_PRESETS = {
     const matchingIds = new Set(matchingEntries.map(entry => entry.id));
     const filtered = games.filter(game => matchingIds.has(game.id));
     document.getElementById('games-filter-count').textContent=matchingEntries.length+' of '+contentEntries().length+' games';
-    const active = filtered.filter(g => !g.archived).sort((a,b)=>Number(a.backlog===true)-Number(b.backlog===true)||pinnedFirst(a,b));
+    const active = filtered.filter(g => !g.archived).sort((a,b)=>Object.keys(GAME_STATUS_LABELS).indexOf(gameLibraryStatus(a))-Object.keys(GAME_STATUS_LABELS).indexOf(gameLibraryStatus(b))||pinnedFirst(a,b));
     const archived = filtered.filter(g => g.archived).sort(pinnedFirst);
 
     const gs = {};
@@ -14668,10 +14670,12 @@ var EXTRA_ACCENT_PRESETS = {
       }
       if(has('status')){
         const status=value('status').toLowerCase();
-        if(!['playing','backlog','archived'].includes(status))fail('Status must be Playing, Backlog or Archived.');
+        if(!['playing','trial','backlog','archived'].includes(status))fail('Status must be Playing, Trial, Backlog or Archived.');
         next.archived=status==='archived';
-        if(status==='backlog')next.backlog=true;
-        else if(status==='playing')delete next.backlog;
+        if(status==='trial'||status==='backlog')next.backlog=true;
+        if(status==='trial')next.trial=true;
+        else if(status!=='archived')delete next.trial;
+        if(status==='playing')delete next.backlog;
       }
       for(const column of ['pinned','coop','f2p'])if(has(column)){
         const flag=value(column).toLowerCase();
@@ -15388,7 +15392,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     genreButton.onclick=openBatchGenres;
     maintenance.append(genreHint,genreButton);
     const statusHint=genreHint.cloneNode();
-    statusHint.textContent='Move several games to Playing, Backlog, or Archived at once.';
+    statusHint.textContent='Move several games to Playing, Trial, Backlog, or Archived at once.';
     const statusButton=genreButton.cloneNode();
     statusButton.id='batch-game-status';
     statusButton.textContent='Batch update game status';
@@ -15406,8 +15410,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     for(const game of next){
       if(!changedIds.has(game.id))continue;
       game.archived=status==='archived';
-      if(status==='backlog')game.backlog=true;
-      else if(status==='playing')delete game.backlog;
+      if(status==='trial'||status==='backlog')game.backlog=true;
+      if(status==='trial')game.trial=true;
+      else if(status!=='archived')delete game.trial;
+      if(status==='playing')delete game.backlog;
     }
     d2SaveLibrary(next);
   }
@@ -15480,7 +15486,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-clear">Clear genre for selected games</label>'+
       '<datalist id="batch-genre-options">'+gameGenreSuggestionsHtml()+'</datalist>'+
       '<label class="d2-field">Search games<input type="text" id="batch-genre-search" autocomplete="off"></label>'+
-      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-active">Active games only (Playing or Backlog)</label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-active">Active games only (Playing, Trial or Backlog)</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-missing">Only games with no genre</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-all">Select all shown games</label>'+
       '<p id="batch-genre-count" class="backup-hint" role="status"></p>'+

@@ -16,11 +16,11 @@ Browser storage is specific to the browser profile and site address. Export a JS
 
 ## Library and sessions
 
-- **Games** groups titles into **Playing**, **Backlog**, and **Archived**. Playing games can appear in Today and weekly rotation. Backlog and archived games retain their recorded history.
+- **Games** groups titles into **Playing**, **Trial**, **Backlog**, and **Archived**. Playing games can appear in Today and weekly rotation. Trial follows the same rules as Backlog. Trial, Backlog and archived games retain their recorded history.
 - **Edit Game** manages covers, platform, tags, genre, and status. Platform choices include PC, PlayStation, Xbox, Nintendo, and Mobile. The genre field suggests saved genres as you type and accepts new ones.
-- **Games → Filters → Missing information** finds Playing and Backlog games missing any of these details: platform, cover, genre, or HLTB estimate. An HLTB status of unavailable or not needed counts as filled in. Filters are ordered from status and game attributes through HLTB, playtime and progression to pin, cover and tags. Set **Time available** and choose **Main Story** or **Main + Extra** to see open playthroughs that fit your budget, with their remaining time.
+- **Games → Filters → Missing information** finds Playing, Trial and Backlog games missing any of these details: platform, cover, genre, or HLTB estimate. An HLTB status of unavailable or not needed counts as filled in. Filters are ordered from status and game attributes through HLTB, playtime and progression to pin, cover and tags. Set **Time available** and choose **Main Story** or **Main + Extra** to see open playthroughs that fit your budget, with their remaining time.
 - **Settings → Data → Backups & exports** exports game details as CSV for editing in Excel. Import the edited CSV with a preview. Keep Game ID for existing games and leave it blank for new games. Columns include name, genre, platform, tags, cover URL, status, pin, Coop, F2P, HLTB status and estimates, and default playthrough ID. Embedded covers, milestones, playthrough records and session history are retained in PlayDex. Earlier name and genre files remain importable.
-- **Settings → Data → Batch update genres** assigns one genre to selected games. Search by title, show only games with no genre, or limit the picker to Playing and Backlog games.
+- **Settings → Data → Batch update genres** assigns one genre to selected games. Search by title, show only games with no genre, or limit the picker to Playing, Trial and Backlog games.
 - **Sessions** supports manual entries, corrections, filtering, and CSV export. On larger screens, the session list is part of Today. **Clear filters** resets both date fields to today. The session-level **Synced** flag is a manual record marker.
 - **Settings → Data → Check session history** flags overlapping sessions, sessions under five active minutes, unusually long sessions, active durations ending in `:00` seconds, and missing game references. Each correction or deletion is initiated by the user. Ignore reviewed sessions to hide them from the check, or use **View ignored sessions** to review and restore them. The ignored status is saved with the session and included in Dropbox sync and backups.
 
@@ -32,7 +32,7 @@ Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. 
 
 ## Planning
 
-Open **Edit** from the game profile to update its details. Change a game’s status or mark it **Coop** and **F2P** independently from its profile. Use the **Coop** and **F2P** filters in Games or Play order to find marked games. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
+Open **Edit** from the game profile to update its details. Change a game’s status or mark it **Coop** and **F2P** independently from its profile. Use the **Coop** and **F2P** filters in Games or Play order to find marked games. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Trial, Backlog, or Archived together. Search by name or filter by current status before selecting games.
 
 Game profiles include an **Activity timeline** with finished runs and completed milestones, newest first. **Resume playthrough** on Today starts a session on the most recently played open run among Playing games.
 
@@ -54,7 +54,7 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 
 ### Play order and Upcoming
 
-- **Play order** maps game sequences, branches, and joins. Add library games or Upcoming entries, select a library game’s title to open its profile, then drag a game by its handle onto another game or use **Edit → Play after** to connect them. Playing appears as **Playing now**, Backlog and Upcoming appear as **Planned**, and Archived appears as **Completed**.
+- **Play order** maps game sequences, branches, and joins. Add library games or Upcoming entries, select a library game’s title to open its profile, then drag a game by its handle onto another game or use **Edit → Play after** to connect them. Playing appears as **Playing now**, Trial, Backlog and Upcoming appear as **Planned**, and Archived appears as **Completed**.
 - **Find & filter** searches titles and filters by status, timeline position, readiness, milestones, weekly rotation, platform, genre, HLTB status, tags, and release date. Games and Play order also offer separate maximum-hours sliders for Main Story and Main + Extra under HLTB. **Matches with timeline** includes predecessors and successors. **Matches only** shows direct matches. Jump between matches or save a named view on the current device. While filtering, bulk removal applies only to directly matched completed cards. Removing a map card leaves the game in the library.
 - **Upcoming** tracks a title, release date, priority, and optional cover URL. Search and filter the list by timing or priority. **Add to Games** moves the title and cover into the library and preserves its Play order connections.
 - On release day, eligible Upcoming entries appear in a popup with **Add to Games** and **Delete**. In **Settings → Session tracking → Upcoming releases**, set an optional reminder window of 7 or 30 days and a minimum priority for reminders on Today.
@@ -67,7 +67,7 @@ Tracked-playtime milestones use recorded active time, either total time or time 
 
 **General milestones** at the bottom of Games can hold dated objectives before you assign them to a game. Use **More → Move to playthrough** on a game milestone to move it and any connected prerequisites or dependents to an open playthrough of the same game.
 
-**Milestone targets** on Today shows unfinished dated objectives from Playing and Backlog games and general milestones with time left or overdue status and hides while a timer is running. Control this card and the optional post-session milestone prompts under **Settings → Session tracking → Personal milestones**.
+**Milestone targets** on Today shows unfinished dated objectives from Playing, Trial and Backlog games and general milestones with time left or overdue status and hides while a timer is running. Control this card and the optional post-session milestone prompts under **Settings → Session tracking → Personal milestones**.
 
 ## Stats and Profile
 

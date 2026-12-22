@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Add Trial as a separate game status above Backlog, with the same planning and eligibility rules as Backlog.
+
 Version 7.6.1
 -------------------
 - Add Mobile as a game platform option.
