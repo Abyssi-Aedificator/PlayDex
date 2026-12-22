@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 7.7.1
+-------------------
+- Remove Trial status and move existing Trial games to Backlog.
+
 Version 7.7.0
 -------------------
 - Add Trial as a separate game status above Backlog, with the same planning and eligibility rules as Backlog.
