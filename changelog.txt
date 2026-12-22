@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Use saved game HLTB reference estimates in Series forecast when no open playthrough exists.
 - List each connected series once by its first game in Series forecast, excluding standalone games.
 - Filter games by F2P status in Games and Play order.
 - Reorder Games filters to group game attributes, playtime, progression and library details logically.

@@ -13244,6 +13244,14 @@ var EXTRA_ACCENT_PRESETS = {
     }
     return series.sort((a,b)=>comparePlayOrderNames(a.first,b.first));
   }
+  function seriesForecastEstimate(node,game,track){
+    if(!game||node.source==='upcoming')return null;
+    const run=rotationPreferredRun(game);
+    if(run)return playthroughHltbRemaining(run,d2RunMs(game.id,run.id)).find(item=>item.label===track)||null;
+    if(game.beatNotNeeded||game.beatUnavailable)return null;
+    const hours=game[track==='Main Story'?'mainStoryHours':'mainExtraHours'];
+    return Number.isFinite(hours)&&hours>0?{hoursRemaining:hours,reference:true}:null;
+  }
   function showSeriesForecast(){
     const seriesList=playOrderForecastSeries(playOrderNodes());
     if(!seriesList.length){toast('Connect at least two games in Play order to forecast a series.');return;}
@@ -13262,16 +13270,15 @@ var EXTRA_ACCENT_PRESETS = {
         if(playOrderStatus(node,game)==='completed'){
           rows.push({name,value:'Completed'});continue;
         }
-        const run=node.source!=='upcoming'&&game?rotationPreferredRun(game):null;
-        const estimate=run?playthroughHltbRemaining(run,d2RunMs(game.id,run.id)).find(item=>item.label===track):null;
+        const estimate=seriesForecastEstimate(node,game,track);
         if(!estimate){unknown++;rows.push({name,value:'Estimate needed'});continue;}
         total+=estimate.hoursRemaining;
         if(budget>0)elapsedDays+=estimate.hoursRemaining*7/budget;
-        rows.push({name,value:fmtDurationMinutes(Math.ceil(estimate.hoursRemaining*60)*60000)});
+        rows.push({name,value:fmtDurationMinutes(Math.ceil(estimate.hoursRemaining*60)*60000)+(estimate.reference?' · Reference':'')});
       }
       const end=unknown?'Add missing estimates':!total?'Complete':!budget?'Set a weekly goal':elapsedDays>36500?'Beyond 100 years':fmtDateShort(addDays(todayStr(),Math.ceil(elapsedDays))+'T12:00:00');
       document.getElementById('series-forecast-result').innerHTML='<div class="stat-grid"><div class="stat-box"><div class="stat-value">'+fmtDurationMinutes(Math.ceil(total*60)*60000)+'</div><div class="stat-label">Known remaining time</div></div><div class="stat-box"><div class="stat-value">'+escHtml(end)+'</div><div class="stat-label">Estimated finish</div></div></div>'+
-        '<p class="backup-hint">Uses '+fmtDurationMinutes(budget*3600000)+' per week for this connected series, completing earlier games first. '+(unknown?unknown+' unfinished entries need a playthrough estimate.':'Assumes the full weekly budget is spent on this series at an even pace.')+'</p>'+
+        '<p class="backup-hint">Uses '+fmtDurationMinutes(budget*3600000)+' per week for this connected series, completing earlier games first. '+(unknown?unknown+' unfinished entries need an HLTB estimate.':'Assumes the full weekly budget is spent on this series at an even pace.')+' Games without open playthroughs use their full reference estimate, when available.</p>'+
         rows.map(row=>'<div class="d2-history-row"><span>'+escHtml(row.name)+'</span><strong>'+escHtml(row.value)+'</strong></div>').join('');
     };
     document.getElementById('series-forecast-node').onchange=paint;
