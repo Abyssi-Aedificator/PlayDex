@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Filter games by F2P status in Games and Play order.
 - Reorder Games filters to group game attributes, playtime, progression and library details logically.
 
 Version 7.5.0

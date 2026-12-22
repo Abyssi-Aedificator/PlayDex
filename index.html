@@ -7796,6 +7796,7 @@ var EXTRA_ACCENT_PRESETS = {
   const gameAttributeFilters = {
     genre: ['Genre', {}],
     coop: ['Coop', { yes:'Marked Coop', no:'Not marked Coop' }],
+    freeToPlay: ['F2P', { yes:'Free to play', no:'Not marked F2P' }],
     hltb: ['HLTB', { set:'Estimates set', partial:'Partial estimates', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
     milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
@@ -12542,6 +12543,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['platform', 'Platform', []],
     ['genre', 'Genre', []],
     ['coop', gameAttributeFilters.coop[0], Object.entries(gameAttributeFilters.coop[1])],
+    ['freeToPlay', gameAttributeFilters.freeToPlay[0], Object.entries(gameAttributeFilters.freeToPlay[1])],
     ['hltb', gameAttributeFilters.hltb[0], Object.entries(gameAttributeFilters.hltb[1])],
     ['tags', 'Tags', []],
     ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
@@ -12642,6 +12644,7 @@ var EXTRA_ACCENT_PRESETS = {
           return selected.includes(included?'in':'out');
         }
         case 'coop': return hasLibraryGame && selected.includes(game.coop===true?'yes':'no');
+        case 'freeToPlay': return hasLibraryGame && selected.includes(game.freeToPlay===true?'yes':'no');
         case 'hltb': return hasLibraryGame && selected.includes(gameHltbStatus(game));
         case 'genre': {
           if(!hasLibraryGame)return false;
@@ -13466,6 +13469,7 @@ var EXTRA_ACCENT_PRESETS = {
         genre: genre ? 'value:'+genre.toLowerCase() : 'missing',
         pinned: g.pinned ? 'yes' : 'no',
         coop: g.coop===true?'yes':'no',
+        freeToPlay: g.freeToPlay===true?'yes':'no',
         cover: g.image ? 'yes' : 'no',
         hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
