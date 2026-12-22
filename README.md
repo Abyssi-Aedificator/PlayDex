@@ -17,7 +17,7 @@ Browser storage is specific to the browser profile and site address. Export a JS
 ## Library and sessions
 
 - **Games** groups titles into **Playing**, **Backlog**, and **Archived**. Playing games can appear in Today and weekly rotation. Backlog and archived games retain their recorded history.
-- **Edit Game** manages covers, platform, tags, genre, and status. The genre field suggests saved genres as you type and accepts new ones.
+- **Edit Game** manages covers, platform, tags, genre, and status. Platform choices include PC, PlayStation, Xbox, Nintendo, and Mobile. The genre field suggests saved genres as you type and accepts new ones.
 - **Games → Filters → Missing information** finds Playing and Backlog games missing any of these details: platform, cover, genre, or HLTB estimate. An HLTB status of unavailable or not needed counts as filled in. Filters are ordered from status and game attributes through HLTB, playtime and progression to pin, cover and tags. Set **Time available** and choose **Main Story** or **Main + Extra** to see open playthroughs that fit your budget, with their remaining time.
 - **Settings → Data → Backups & exports** exports game details as CSV for editing in Excel. Import the edited CSV with a preview. Keep Game ID for existing games and leave it blank for new games. Columns include name, genre, platform, tags, cover URL, status, pin, Coop, F2P, HLTB status and estimates, and default playthrough ID. Embedded covers, milestones, playthrough records and session history are retained in PlayDex. Earlier name and genre files remain importable.
 - **Settings → Data → Batch update genres** assigns one genre to selected games. Search by title, show only games with no genre, or limit the picker to Playing and Backlog games.

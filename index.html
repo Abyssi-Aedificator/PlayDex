@@ -9159,7 +9159,7 @@ var EXTRA_ACCENT_PRESETS = {
   });
 
   // --- Start game ---
-  const PLATFORM_CHOICES = ['PC', 'PlayStation', 'Xbox', 'Nintendo'];
+  const PLATFORM_CHOICES = ['PC', 'PlayStation', 'Xbox', 'Nintendo', 'Mobile'];
   function normalizePlatform(value) {
     const platform = typeof value === 'string' ? value.trim().slice(0, 40) : '';
     return platform === 'Switch' ? 'Nintendo' : platform;

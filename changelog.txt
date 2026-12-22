@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Add Mobile as a game platform option.
 - Ignore flagged sessions in the history health check and review or restore ignored sessions separately.
 
 Version 7.6.0
