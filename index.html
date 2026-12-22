@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.7.1</span>
+    <span class="version-badge">7.8.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -15405,7 +15405,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     maintenance.insertBefore(importHint,maintenance.children[1]);maintenance.insertBefore(importButton,importHint.nextSibling);
     const genreHint=document.createElement('p');
     genreHint.className='backup-hint';
-    genreHint.textContent='Assign the same genre to several games at once.';
+    genreHint.textContent='Assign or clear genres and subgenres for several games at once.';
     const genreButton=document.createElement('button');
     genreButton.type='button';
     genreButton.className='btn-ghost btn-danger';
@@ -15502,50 +15502,56 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function openBatchGenres(){
     if(!games.length){toast('Add a game before updating genres.');return;}
     const library=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true}));
-    const originalGenres=new Map(library.map(game=>[game.id,normalizeGameGenre(game.genre)]));
+    const fields=['genre','subgenre'];
+    const originalGenres=new Map(library.map(game=>[game.id,Object.fromEntries(fields.map(field=>[field,normalizeGameGenre(game[field])]))]));
     d2Edit('Batch update genres',
-      '<label class="d2-field">Genre<input type="text" id="batch-genre-value" list="batch-genre-options" maxlength="80" autocomplete="off"></label>'+
-      '<label class="order-filter-option"><input type="checkbox" id="batch-genre-clear">Clear genre for selected games</label>'+
-      '<datalist id="batch-genre-options">'+gameGenreSuggestionsHtml()+'</datalist>'+
+      fields.map(field=>'<label class="d2-field">'+(field==='genre'?'Genre':'Subgenre')+'<input type="text" id="batch-'+field+'-value" list="batch-'+field+'-options" maxlength="80" autocomplete="off" placeholder="Leave unchanged"></label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-'+field+'-clear">Clear '+field+' for selected games</label>'+
+      '<datalist id="batch-'+field+'-options">'+gameGenreSuggestionsHtml(field)+'</datalist>').join('')+
       '<label class="d2-field">Search games<input type="text" id="batch-genre-search" autocomplete="off"></label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-active">Active games only (Playing or Backlog)</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-missing">Only games with no genre</label>'+
+      '<label class="order-filter-option"><input type="checkbox" id="batch-subgenre-missing">Only games with no subgenre</label>'+
       '<label class="order-filter-option"><input type="checkbox" id="batch-genre-all">Select all shown games</label>'+
       '<p id="batch-genre-count" class="backup-hint" role="status"></p>'+
       '<div class="play-order-choices" id="batch-genre-games">'+library.map(game=>
         '<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(game.id)+'"><span>'+
-        escHtml(game.name)+' · '+escHtml(originalGenres.get(game.id)||'No genre')+'</span></label>').join('')+'</div>'+
+        escHtml(game.name)+' · '+escHtml(originalGenres.get(game.id).genre||'No genre')+' · '+escHtml(originalGenres.get(game.id).subgenre||'No subgenre')+'</span></label>').join('')+'</div>'+
       '<p class="backup-hint" id="batch-genre-empty" hidden>No matching games.</p>'+
-      '<p class="backup-hint">Apply genre updates every selected game.</p>',()=>{
-        const clear=document.getElementById('batch-genre-clear').checked;
-        const genre=normalizeGameGenre(document.getElementById('batch-genre-value').value);
-        if(!clear&&!genre)throw Error('Enter a genre or select Clear genre.');
+      '<p class="backup-hint">Only entered or explicitly cleared fields are updated.</p>',()=>{
+        const updates=fields.map(field=>({field,clear:document.getElementById('batch-'+field+'-clear').checked,value:normalizeGameGenre(document.getElementById('batch-'+field+'-value').value)})).filter(update=>update.clear||update.value);
+        if(!updates.length)throw Error('Enter a genre or subgenre, or select a Clear option.');
         const selected=new Set(rows.filter(row=>row.firstElementChild.checked).map(row=>row.firstElementChild.value));
         if(!selected.size)throw Error('Select at least one game.');
         const current=games.filter(game=>selected.has(game.id));
-        if(current.length!==selected.size||current.some(game=>normalizeGameGenre(game.genre)!==originalGenres.get(game.id))){
+        if(current.length!==selected.size||current.some(game=>updates.some(({field})=>normalizeGameGenre(game[field])!==originalGenres.get(game.id)[field]))){
           throw Error('A selected game changed. Reopen Batch update genres to review it.');
         }
-        if(current.some(game=>clear?Object.hasOwn(game,'genre'):game.genre!==genre)){
+        if(current.some(game=>updates.some(({field,clear,value})=>clear?Object.hasOwn(game,field):game[field]!==value))){
           const next=structuredClone(games);
           for(const game of next){
             if(!selected.has(game.id))continue;
-            if(clear)delete game.genre;
-            else game.genre=genre;
+            for(const {field,clear,value} of updates){
+              if(clear)delete game[field];
+              else game[field]=value;
+            }
           }
           d2SaveLibrary(next);
         }
-        toast((clear?'Genre cleared for ':'Genre saved for ')+selected.size+(selected.size===1?' game':' games'));
-      },'Apply genre');
+        toast('Genres updated for '+selected.size+(selected.size===1?' game':' games'));
+      },'Apply updates');
 
-    const clear=document.getElementById('batch-genre-clear');
-    const genreField=document.getElementById('batch-genre-value');
-    clear.onchange=()=>{genreField.disabled=clear.checked;};
+    for(const field of fields){
+      const clear=document.getElementById('batch-'+field+'-clear');
+      const genreField=document.getElementById('batch-'+field+'-value');
+      clear.onchange=()=>{genreField.disabled=clear.checked;};
+    }
     const list=document.getElementById('batch-genre-games');
     const rows=[...list.children];
     const search=document.getElementById('batch-genre-search');
     const active=document.getElementById('batch-genre-active');
     const missing=document.getElementById('batch-genre-missing');
+    const missingSubgenre=document.getElementById('batch-subgenre-missing');
     const all=document.getElementById('batch-genre-all');
     function updateSelection(){
       const query=search.value.trim().toLowerCase();
@@ -15553,7 +15559,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         const game=library[index];
         row.hidden=!game.name.toLowerCase().includes(query)||
           (active.checked&&gameLibraryStatus(game)==='archived')||
-          (missing.checked&&!!originalGenres.get(game.id));
+          (missing.checked&&!!originalGenres.get(game.id).genre)||
+          (missingSubgenre.checked&&!!originalGenres.get(game.id).subgenre);
       });
       const shown=rows.filter(row=>!row.hidden);
       const checked=shown.filter(row=>row.firstElementChild.checked).length;
@@ -15563,7 +15570,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       document.getElementById('batch-genre-empty').hidden=!!shown.length;
       document.getElementById('batch-genre-count').textContent=rows.filter(row=>row.firstElementChild.checked).length+' selected';
     }
-    search.oninput=missing.onchange=list.onchange=updateSelection;
+    search.oninput=missing.onchange=missingSubgenre.onchange=list.onchange=updateSelection;
     active.onchange=()=>{
       if(active.checked)rows.forEach((row,index)=>{
         if(gameLibraryStatus(library[index])==='archived')row.firstElementChild.checked=false;
@@ -17801,7 +17808,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.7.1';
+    const APP_VERSION = '7.8.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
