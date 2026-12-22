@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.5.0</span>
+    <span class="version-badge">7.6.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -13260,12 +13260,11 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
   function showSeriesForecast(){
-    const seriesList=playOrderForecastSeries(playOrderNodes());
-    if(!seriesList.length){toast('Connect at least two games in Play order to forecast a series.');return;}
-    const options=seriesList.map(({first,nodes})=>{
-      const label=playOrderName(first)+(seriesForecastHasMissingHltb(nodes)?' [Missing HLTB]':'');
-      return '<option value="'+milestoneAttr(first.id)+'">'+escHtml(label)+'</option>';
-    }).join('');
+    const connectedSeries=playOrderForecastSeries(playOrderNodes());
+    if(!connectedSeries.length){toast('Connect at least two games in Play order to forecast a series.');return;}
+    const seriesList=connectedSeries.filter(({nodes})=>!seriesForecastHasMissingHltb(nodes));
+    if(!seriesList.length){toast('No series has both HLTB estimates for every unfinished game.');return;}
+    const options=seriesList.map(({first})=>'<option value="'+milestoneAttr(first.id)+'">'+escHtml(playOrderName(first))+'</option>').join('');
     d2Edit('Series completion forecast','<label class="d2-field">Series starting with<select id="series-forecast-node">'+options+'</select></label>'+
       '<label class="d2-field">Estimate<select id="series-forecast-track"><option>Main Story</option><option>Main + Extra</option></select></label>'+
       '<div id="series-forecast-result"></div>',()=>{},'Done',null,{acknowledge:true,startAtTop:true});
@@ -17751,7 +17750,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.5.0';
+    const APP_VERSION = '7.6.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
