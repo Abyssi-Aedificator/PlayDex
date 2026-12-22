@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Reorder Games filters to group game attributes, playtime, progression and library details logically.
+
 Version 7.5.0
 -------------------
 - Mark games as F2P independently of Coop in game profiles and game CSV transfers.

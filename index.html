@@ -6670,8 +6670,8 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="games-filter-body">
       <button class="btn-ghost" id="games-clear-filters" type="button">Clear filters</button>
       <button class="btn-ghost" id="games-missing-info" type="button" aria-pressed="false" aria-controls="games-list">Missing information</button>
-      <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+      <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div id="games-attribute-filters"></div>
       <div class="games-filter-label">Tags</div>
       <div class="game-tag-filters" id="game-tag-filters"></div>
@@ -7794,15 +7794,15 @@ var EXTRA_ACCENT_PRESETS = {
   let gamesArchiveFilter = 'all';
   let gamesMissingInfoOnly = false;
   const gameAttributeFilters = {
-    coop: ['Coop', { yes:'Marked Coop', no:'Not marked Coop' }],
-    pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
-    cover: ['Cover', { yes:'Has cover', no:'No cover' }],
     genre: ['Genre', {}],
+    coop: ['Coop', { yes:'Marked Coop', no:'Not marked Coop' }],
     hltb: ['HLTB', { set:'Estimates set', partial:'Partial estimates', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
-    milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
+    milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
     rotation: ['Weekly rotation', { yes:'In rotation', no:'Not in rotation' }],
-    played: ['Play history', { yes:'Played', no:'Never played' }]
+    played: ['Play history', { yes:'Played', no:'Never played' }],
+    pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
+    cover: ['Cover', { yes:'Has cover', no:'No cover' }]
   };
   const gameAttributeSelections = {};
   const unlimitedHltb = 201;
