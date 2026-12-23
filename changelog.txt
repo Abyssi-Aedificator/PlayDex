@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 7.9.1
 -------------------
+- Add Android as a game platform option.
 - Replace the Mobile platform with an independent Mobile button in game profiles and matching Games and Play order filters, preserving existing Mobile games and supporting CSV transfers.
 
 Version 7.9.0
