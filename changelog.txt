@@ -1,9 +1,10 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 7.9.2
 -------------------
 - Remove Upcoming game priorities, including badges, filters, the priority guide and priority-based release reminders.
+- Group Upcoming games into a chronological monthly release timeline with a count for each month.
 
 Version 7.9.1
 -------------------

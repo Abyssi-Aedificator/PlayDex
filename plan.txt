@@ -31,3 +31,15 @@ PlayDex feature ideas
 
 12. Subscription and availability tracking
    Track subscription games with optional availability expiration dates, show days remaining on Today, estimate completion before expiration, and prioritize expiring games in weekly planning.
+
+13. Flexible upcoming release dates
+   Support exact dates, release months, quarters, years and TBA, with appropriate countdowns and release filters.
+
+14. Upcoming purchase tracking
+   Mark upcoming games as wishlisted, preordered or purchased, with an optional price.
+
+15. Upcoming sequels
+   Link upcoming games to their predecessors and show whether those games have been completed.
+
+16. Release date change history
+   Keep previous release dates and highlight titles that have been delayed or moved forward.

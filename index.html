@@ -1803,6 +1803,9 @@ opacity: 0.18;
   .upcoming-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
   .upcoming-heading .card-header { margin:0; }
   .upcoming-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; border-top:1px solid var(--border); }
+  .upcoming-month { margin-top:12px; }
+  .upcoming-month-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:12px 0 8px; color:var(--text2); font-size:.8rem; font-weight:700; }
+  .upcoming-month-heading span { color:var(--text3); font-size:.75rem; font-weight:400; }
   .upcoming-info { flex:1; min-width:0; overflow-wrap:anywhere; }
   .upcoming-info .release-popup-name { margin:0; color:var(--text); font-size:.875rem; font-weight:400; }
   .upcoming-info h3 { margin:0 0 5px; font-size:.9rem; }
@@ -6150,7 +6153,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.9.1</span>
+    <span class="version-badge">7.9.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -13357,7 +13360,17 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('upcoming-release-filter').value=upcomingFilters.release;
     const items=all.filter(item=>matchesUpcomingFilters(item)).slice().sort((a,b)=>a.releaseDate.localeCompare(b.releaseDate)||compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
     document.getElementById('upcoming-count').textContent=items.length+' of '+all.length+' upcoming games';
-    host.innerHTML=items.length?items.map(item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+'<button type="button" class="btn-ghost" data-upcoming-library="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>').join(''):'<p class="backup-hint">'+(all.length?'No upcoming games match these filters.':'No upcoming games yet. Add a game and its release date.')+'</p>';
+    const months=new Map();
+    for(const item of items){
+      const month=item.releaseDate.slice(0,7);
+      if(!months.has(month))months.set(month,[]);
+      months.get(month).push(item);
+    }
+    const rowHtml=item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+'<button type="button" class="btn-ghost" data-upcoming-library="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>';
+    host.innerHTML=items.length?Array.from(months,([month,releases])=>{
+      const label=new Date(month+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+      return '<section class="upcoming-month"><h3 class="upcoming-month-heading">'+escHtml(label)+'<span>'+releases.length+' '+(releases.length===1?'release':'releases')+'</span></h3>'+releases.map(rowHtml).join('')+'</section>';
+    }).join(''):'<p class="backup-hint">'+(all.length?'No upcoming games match these filters.':'No upcoming games yet. Add a game and its release date.')+'</p>';
   }
   function prepareUpcomingLibraryGame(library,preferences,id){
     const source=(preferences.upcomingGames||[]).find(item=>item.id===id);if(!source)throw Error('This upcoming entry no longer exists.');
@@ -17801,7 +17814,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.9.1';
+    const APP_VERSION = '7.9.2';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
