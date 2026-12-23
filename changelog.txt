@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Replace the Mobile platform with an independent Mobile button in game profiles and matching Games and Play order filters, preserving existing Mobile games and supporting CSV transfers.
+
 Version 7.9.0
 -------------------
 - Include games without a subgenre in the Missing information filter.

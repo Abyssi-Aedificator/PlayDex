@@ -5229,7 +5229,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
-#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,#dashboard-f2p,.backloggd-link,#dashboard-status,.mx-select-button) {
+#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,#dashboard-f2p,#dashboard-mobile,.backloggd-link,#dashboard-status,.mx-select-button) {
   box-sizing:border-box;
   height:var(--dashboard-control-height,44px);
   min-height:var(--dashboard-control-height,44px);
@@ -7411,6 +7411,7 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn-ghost" type="button" id="dashboard-edit">Edit</button>
         <button class="btn-ghost" type="button" id="dashboard-coop" aria-pressed="false">Coop</button>
         <button class="btn-ghost" type="button" id="dashboard-f2p" aria-pressed="false" title="Free to play">F2P</button>
+        <button class="btn-ghost" type="button" id="dashboard-mobile" aria-pressed="false" title="Available on mobile">Mobile</button>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
@@ -7689,6 +7690,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
+      if (g.mobile === true || (typeof g.platform==='string' && g.platform.trim().toLowerCase()==='mobile')) o.mobile = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
       for(const run of o.playthroughs||[])run.content={base:run.content?.base||{milestones:[]}};
@@ -7823,6 +7825,7 @@ var EXTRA_ACCENT_PRESETS = {
     subgenre: ['Subgenre', {}],
     coop: ['Coop', { yes:'Marked Coop', no:'Not marked Coop' }],
     freeToPlay: ['F2P', { yes:'Free to play', no:'Not marked F2P' }],
+    mobile: ['Mobile', { yes:'Mobile games', no:'Not marked Mobile' }],
     hltb: ['HLTB', { set:'Estimates set', partial:'Partial estimates', missing:'HLTB not set', unavailable:'HLTB not available', exempt:'HLTB not needed' }],
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
     milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
@@ -9184,9 +9187,10 @@ var EXTRA_ACCENT_PRESETS = {
   });
 
   // --- Start game ---
-  const PLATFORM_CHOICES = ['PC', 'PlayStation', 'Xbox', 'Nintendo', 'Mobile'];
+  const PLATFORM_CHOICES = ['PC', 'PlayStation', 'Xbox', 'Nintendo'];
   function normalizePlatform(value) {
     const platform = typeof value === 'string' ? value.trim().slice(0, 40) : '';
+    if(platform.toLowerCase()==='mobile')return '';
     return platform === 'Switch' ? 'Nintendo' : platform;
   }
   function setupPlatformField(id) {
@@ -12572,6 +12576,7 @@ var EXTRA_ACCENT_PRESETS = {
     ['subgenre', 'Subgenre', []],
     ['coop', gameAttributeFilters.coop[0], Object.entries(gameAttributeFilters.coop[1])],
     ['freeToPlay', gameAttributeFilters.freeToPlay[0], Object.entries(gameAttributeFilters.freeToPlay[1])],
+    ['mobile', gameAttributeFilters.mobile[0], Object.entries(gameAttributeFilters.mobile[1])],
     ['hltb', gameAttributeFilters.hltb[0], Object.entries(gameAttributeFilters.hltb[1])],
     ['tags', 'Tags', []],
     ['release', 'Upcoming release', [['released','Released'], ['today','Today'], ['7','Next 7 days'], ['30','Next 30 days']]]
@@ -12673,6 +12678,7 @@ var EXTRA_ACCENT_PRESETS = {
         }
         case 'coop': return hasLibraryGame && selected.includes(game.coop===true?'yes':'no');
         case 'freeToPlay': return hasLibraryGame && selected.includes(game.freeToPlay===true?'yes':'no');
+        case 'mobile': return hasLibraryGame && selected.includes(game.mobile===true?'yes':'no');
         case 'hltb': return hasLibraryGame && selected.includes(gameHltbStatus(game));
         case 'genre':
         case 'subgenre': {
@@ -13520,7 +13526,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderGameFilterChips();
     const tagMatch = g => !gamesTagFilter.length || (g.tags || []).some(t => gamesTagFilter.some(sel => sel.toLowerCase() === t.toLowerCase()));
     const textMatch = g => !q || g.name.toLowerCase().includes(q) || (g.tags || []).some(t => t.toLowerCase().includes(q));
-    const platformMatch = g => !gamesPlatformFilter || (gamesPlatformFilter==='missing' ? !normalizePlatform(g.platform) : normalizePlatform(g.platform)===gamesPlatformFilter);
+    const platformMatch = g => !gamesPlatformFilter || (gamesPlatformFilter==='missing' ? !normalizePlatform(g.platform)&&g.mobile!==true : normalizePlatform(g.platform)===gamesPlatformFilter);
     const rotationIds = new Set(rotationGameIds());
     const playedIds = new Set(sessions.filter(session=>session.stop!==null).map(session=>session.gameId));
     const attributesMatch = g => {
@@ -13533,6 +13539,7 @@ var EXTRA_ACCENT_PRESETS = {
         pinned: g.pinned ? 'yes' : 'no',
         coop: g.coop===true?'yes':'no',
         freeToPlay: g.freeToPlay===true?'yes':'no',
+        mobile: g.mobile===true?'yes':'no',
         cover: g.image ? 'yes' : 'no',
         hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
@@ -13540,7 +13547,7 @@ var EXTRA_ACCENT_PRESETS = {
         played: playedIds.has(g.id) ? 'yes' : 'no'
       };
       if (gamesMissingInfoOnly && g.archived) return false;
-      if (gamesMissingInfoOnly && genre && subgenre && normalizePlatform(g.platform) && values.cover === 'yes' &&
+      if (gamesMissingInfoOnly && genre && subgenre && (normalizePlatform(g.platform)||g.mobile===true) && values.cover === 'yes' &&
           values.hltb !== 'missing') return false;
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
@@ -13566,7 +13573,7 @@ var EXTRA_ACCENT_PRESETS = {
     const matches = g => matchesHltbLimits(g,gamesHltbLimits) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter) && fitsBudget(g);
     const platformFilter=document.getElementById('games-platform-filter');
     const platforms=[...new Set([...PLATFORM_CHOICES,...games.map(g=>normalizePlatform(g.platform)).filter(Boolean)])];
-    platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
+    platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)&&g.mobile!==true).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
     platformFilter.value=gamesPlatformFilter;
     document.getElementById('games-archive-filter').value=gamesArchiveFilter;
     document.querySelectorAll('#games-attribute-filters select[data-attribute]').forEach(select => { select.value = gameAttributeSelections[select.dataset.attribute] || ''; });
@@ -13705,7 +13712,8 @@ var EXTRA_ACCENT_PRESETS = {
 
   const dashboardGameFlags=[
     {button:document.getElementById('dashboard-coop'),field:'coop',label:'Coop'},
-    {button:document.getElementById('dashboard-f2p'),field:'freeToPlay',label:'F2P'}
+    {button:document.getElementById('dashboard-f2p'),field:'freeToPlay',label:'F2P'},
+    {button:document.getElementById('dashboard-mobile'),field:'mobile',label:'Mobile'}
   ];
   function showDashboardGameFlags(game){
     for(const {button,field} of dashboardGameFlags){
@@ -14652,11 +14660,11 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
+  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
   function gameCsvValues(game){
     return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizeGameGenre(game.subgenre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
-      gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',gameHltbStatus(game),
+      gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',game.mobile?'Yes':'No',gameHltbStatus(game),
       game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:''];
   }
   function gameDetailsImportPlan(data,library){
@@ -14696,6 +14704,7 @@ var EXTRA_ACCENT_PRESETS = {
         const platform=value('platform');
         if(platform.length>40)fail('Platform exceeds 40 characters.');
         next.platform=normalizePlatform(platform);
+        if(platform.toLowerCase()==='mobile')next.mobile=true;
       }
       if(has('tags'))next.tags=normalizeTags(value('tags').split(','));
       if(has('cover')){
@@ -14716,7 +14725,7 @@ var EXTRA_ACCENT_PRESETS = {
         delete next.trial;
         if(status==='playing')delete next.backlog;
       }
-      for(const column of ['pinned','coop','f2p'])if(has(column)){
+      for(const column of ['pinned','coop','f2p','mobile'])if(has(column)){
         const flag=value(column).toLowerCase();
         if(!['yes','no','true','false','1','0',''].includes(flag))fail(column+' must be Yes or No.');
         const enabled=['yes','true','1'].includes(flag);
@@ -16200,7 +16209,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       (game.beatNotNeeded ? '<p class="backup-hint">Not needed for this game.</p>' : game.beatUnavailable ? '<p class="backup-hint">HLTB not available.</p>' : [['Main Story',game.mainStoryHours],['Main + Extra',game.mainExtraHours]].map(([label,hours])=>'<div class="beat-progress-row"><div class="beat-progress-label"><strong>'+label+'</strong><span>'+(hours?escHtml(String(hours))+'h':'Not set')+'</span></div></div>').join('')) + '</section>';
   }
   function missingPlatformBadge(game) {
-    return normalizePlatform(game.platform)?'':' <span class="game-platform-badge">No platform</span>';
+    return normalizePlatform(game.platform)||game.mobile===true?'':' <span class="game-platform-badge">No platform</span>';
   }
   function missingGenreBadge(game) {
     return normalizeGameGenre(game.genre) ? '' : ' <span class="game-platform-badge">No genre</span>';
