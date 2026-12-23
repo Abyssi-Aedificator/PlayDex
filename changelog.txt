@@ -1,9 +1,10 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 7.9.0
 -------------------
 - Include games without a subgenre in the Missing information filter.
+- Explain High, Medium and Low release priorities in a guide below the Upcoming release summary.
 
 Version 7.8.0
 -------------------

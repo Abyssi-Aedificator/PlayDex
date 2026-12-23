@@ -1795,6 +1795,12 @@ opacity: 0.18;
   .upcoming-filters > button { grid-column:1 / -1; justify-self:end; }
   @media(max-width:599px) { .upcoming-filters { grid-template-columns:1fr; } }
   #tab-upcoming > .card { min-width:0; }
+  .upcoming-sidebar { display:flex; flex-direction:column; gap:20px; min-width:0; }
+  .upcoming-sidebar > .card { margin:0; min-width:0; }
+  .upcoming-priority-guide { display:grid; gap:14px; margin:0; }
+  .upcoming-priority-guide dt { margin:0 0 5px; }
+  .upcoming-priority-guide dt .upcoming-priority { margin-left:0; }
+  .upcoming-priority-guide dd { margin:0; color:var(--text2); font-size:.8rem; line-height:1.55; }
   .upcoming-summary-metrics { margin:12px 0 20px; }
   .upcoming-summary-metrics > div { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:.8rem; }
   .upcoming-summary-metrics dt { color:var(--text2); }
@@ -6157,7 +6163,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.8.0</span>
+    <span class="version-badge">7.9.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6649,7 +6655,17 @@ var EXTRA_ACCENT_PRESETS = {
   </div>
   <div id="tab-upcoming" class="tab-panel">
     <section class="card"><div class="upcoming-heading"><h2 class="card-header">Upcoming games</h2><button class="btn-primary" type="button" id="upcoming-add">+ Add game</button></div><div class="upcoming-filters"><label class="field-group">Search<input id="upcoming-search" type="text" placeholder="Search game names" autocomplete="off"></label><label class="field-group">Release<select id="upcoming-release-filter"><option value="">All releases</option><option value="upcoming">Upcoming</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option><option value="released">Released</option></select></label><label class="field-group">Priority<select id="upcoming-priority-filter"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label><button id="upcoming-clear-filters" class="btn-ghost" type="button">Clear filters</button></div><p id="upcoming-count" class="backup-hint" role="status"></p><div id="upcoming-list"></div></section>
-    <aside class="card upcoming-summary-card" aria-labelledby="upcoming-summary-title"><h2 class="card-header" id="upcoming-summary-title">Release summary</h2><p class="backup-hint">All saved entries, regardless of filters.</p><div id="upcoming-summary"></div></aside>
+    <aside class="upcoming-sidebar">
+      <section class="card upcoming-summary-card" aria-labelledby="upcoming-summary-title"><h2 class="card-header" id="upcoming-summary-title">Release summary</h2><p class="backup-hint">All saved entries, regardless of filters.</p><div id="upcoming-summary"></div></section>
+      <section class="card" aria-labelledby="upcoming-priority-guide-title">
+        <h2 class="card-header" id="upcoming-priority-guide-title">Priority guide</h2>
+        <dl class="upcoming-priority-guide">
+          <div><dt><span class="upcoming-priority" data-priority="high">High</span></dt><dd>Games you plan to purchase on release day.</dd></div>
+          <div><dt><span class="upcoming-priority" data-priority="medium">Medium</span></dt><dd>Games you are highly interested in, but may postpone because of unfinished prerequisites or other releases you want to prioritize.</dd></div>
+          <div><dt><span class="upcoming-priority" data-priority="low">Low</span></dt><dd>Games you want to keep an eye on and may pick up in the future.</dd></div>
+        </dl>
+      </section>
+    </aside>
   </div>
   <div id="tab-games" class="tab-panel">
     <div class="games-layout">
@@ -17808,7 +17824,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.8.0';
+    const APP_VERSION = '7.9.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
