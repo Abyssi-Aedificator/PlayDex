@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Remove Upcoming game priorities, including badges, filters, the priority guide and priority-based release reminders.
+
 Version 7.9.1
 -------------------
 - Add Android as a game platform option.
