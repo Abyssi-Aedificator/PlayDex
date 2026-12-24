@@ -7944,9 +7944,9 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function addDays(dateStr, n) {
-    const d = new Date(dateStr + 'T00:00:00');
-    d.setDate(d.getDate() + n);
-    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const date = new Date(dateStr + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + n);
+    return date.toISOString().split('T')[0];
   }
 
   function totalMsForDate(dateStr) {
