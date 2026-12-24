@@ -13993,11 +13993,11 @@ var EXTRA_ACCENT_PRESETS = {
   function togglePinGame(id) {
     const game = games.find(g => g.id === id);
     if (!game) return;
-    game.pinned = !game.pinned;
-    saveGames(games);
-    toast(game.pinned ? 'Pinned to top' : 'Unpinned');
-    renderGamesTab();
-    renderTodayTab();
+    const pinned=!game.pinned;
+    const next=games.map(entry=>entry.id===id?{...entry,pinned}:entry);
+    try { d2SaveLibrary(next); }
+    catch(error) { toast(error.message); return; }
+    toast(pinned ? 'Pinned to top' : 'Unpinned');
   }
 
   function addGame(name) {
