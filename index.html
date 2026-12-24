@@ -14002,24 +14002,24 @@ var EXTRA_ACCENT_PRESETS = {
       toast('Game already exists');
       return;
     }
-    games.push({ id: uid(), name: name, archived: false, image: null, pinned: false, tags: [] });
-    saveGames(games);
+    const next=structuredClone(games);
+    next.push({ id: uid(), name: name, archived: false, image: null, pinned: false, tags: [] });
+    try { d2SaveLibrary(next); }
+    catch(error) { toast(error.message); return false; }
     toast('Added: ' + name);
-    render();
+    return true;
   }
 
   // Add game on Games tab
   document.getElementById('add-game-btn').addEventListener('click', () => {
     const inp = document.getElementById('add-game-input');
-    addGame(inp.value);
-    inp.value = '';
+    if(addGame(inp.value))inp.value = '';
   });
 
   document.getElementById('add-game-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') {
       const inp = document.getElementById('add-game-input');
-      addGame(inp.value);
-      inp.value = '';
+      if(addGame(inp.value))inp.value = '';
     }
   });
 
