@@ -16252,8 +16252,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   });
   document.getElementById('beat-time-form').addEventListener('submit', event => {
     event.preventDefault();
-    checkStorageFresh();
-    const game = contentData(beatTimeModal.dataset.gameId);
+    const library = structuredClone(games);
+    const game = library.find(entry=>entry.id===beatTimeModal.dataset.gameId);
     if (!game) return;
     if (beatStatus.value === 'partial' && !beatTimeFields.some(([, field])=>field.value)) {
       beatTimeFields[0][1].setCustomValidity('Enter at least one estimate.');
@@ -16271,8 +16271,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         else delete game[key];
       }
     }
-    saveGames(games);
-    renderGamesTab();
+    try { d2SaveLibrary(library); }
+    catch(error) { toast(error.message); return; }
     renderDashboardBody(contentEntry(beatTimeModal.dataset.gameId));
     closeBeatTimeEditor();
   });
