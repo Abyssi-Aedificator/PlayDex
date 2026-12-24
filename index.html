@@ -13341,8 +13341,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
   function upcomingDays(releaseDate,today=todayStr()){
-    const utc=value=>{const [y,m,d]=value.split('-').map(Number);return Date.UTC(y,m-1,d);};
-    return Math.round((utc(releaseDate)-utc(today))/86400000);
+    return (Date.parse(releaseDate+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000;
   }
   function upcomingCountdown(date){
     const days=upcomingDays(date);
@@ -16111,8 +16110,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   function milestoneTargetDateHtml(item) {
     if(item.completedAt||!milestoneValidDate(item.targetDate))return '';
-    const calendarDay=value=>{const [y,m,d]=value.split('-').map(Number);return Date.UTC(y,m-1,d);};
-    const days=Math.round((calendarDay(item.targetDate)-calendarDay(todayStr()))/86400000);
+    const days=upcomingDays(item.targetDate);
     const text=days===0?'Due today':days>0?days+' day'+(days===1?'':'s')+' left':'Overdue by '+(-days)+' day'+(days===-1?'':'s');
     return '<span class="milestone-due">Target: '+escHtml(item.targetDate)+' / '+text+'</span>';
   }
