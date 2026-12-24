@@ -1,9 +1,10 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 8.0.0
 -------------------
 - Put archived games in a separate collapsible section in Games, closed by default.
+- Remove the dotted divider above the Archived section.
 - Visually dim the disabled Mobile button when the game's platform is Android.
 - Keep stale tabs from overwriting newer changes after a library save rolls back.
 - Show the weekly rotation reset prompt when saving or importing a library crosses the week boundary.

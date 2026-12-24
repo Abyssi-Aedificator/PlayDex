@@ -2274,7 +2274,7 @@ opacity: 0.18;
 
   /* No border on the last active game when it's followed by the Archived section (its dashed line separates them) */
   .game-item:has(+ .archive-section-label) { border-bottom: none; }
-  .games-archive > summary { cursor:pointer; padding-bottom:10px; }
+  .games-archive > summary { border-top:0; cursor:pointer; padding-bottom:10px; }
 
   /* Add game form */
   .add-game-form {
@@ -6157,7 +6157,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">7.9.3</span>
+    <span class="version-badge">8.0.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -17845,7 +17845,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '7.9.3';
+    const APP_VERSION = '8.0.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
