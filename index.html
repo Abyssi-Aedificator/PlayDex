@@ -7748,7 +7748,7 @@ var EXTRA_ACCENT_PRESETS = {
       const restore=written.filter(entry=>localStorage.getItem(entry.key)===entry.text);
       for(const entry of restore)localStorage.removeItem(entry.key);
       for(const entry of restore)if(entry.previous!==null)localStorage.setItem(entry.key,entry.previous);
-      for(const entry of prepared)storageBaseline[entry.key]=localStorage.getItem(entry.key);
+      for(const entry of restore)storageBaseline[entry.key]=entry.previous;
       throw error;
     }
     games=nextGames;sessions=nextSessions;settings=nextSettings;

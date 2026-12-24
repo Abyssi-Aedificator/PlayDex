@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep stale tabs from overwriting newer changes after a library save rolls back.
 - Preserve the running timer state if saving a pause or resume fails.
 - Preserve session history if deleting or undoing a deletion fails to save.
 - Keep bulk session sync changes atomic and let Undo work after a session has been edited.
