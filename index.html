@@ -9289,6 +9289,7 @@ var EXTRA_ACCENT_PRESETS = {
   function restoredContentFitsBudget(keys) {
     const selected = keys.filter(key => unavailableRotationIds().includes(key));
     const additional = selected.reduce((sum,key) => sum + rotationTargetMinutes(key),0);
+    if(additional===0)return true;
     const budget = weeklyRotationBudgetMinutes();
     return !(budget || settings.autoDailyGoal || settings.plannerDayBudgets) || rotationCommittedMinutes() + additional <= budget;
   }
