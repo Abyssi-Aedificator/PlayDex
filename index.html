@@ -7670,7 +7670,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
-      if (g.mobile === true || (typeof g.platform==='string' && g.platform.trim().toLowerCase()==='mobile')) o.mobile = true;
+      if (o.platform !== 'Android' && (g.mobile === true || (typeof g.platform==='string' && g.platform.trim().toLowerCase()==='mobile'))) o.mobile = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
       for(const run of o.playthroughs||[])run.content={base:run.content?.base||{milestones:[]}};
@@ -9169,6 +9169,7 @@ var EXTRA_ACCENT_PRESETS = {
   function normalizePlatform(value) {
     const platform = typeof value === 'string' ? value.trim().slice(0, 40) : '';
     if(platform.toLowerCase()==='mobile')return '';
+    if(platform.toLowerCase()==='android')return 'Android';
     return platform === 'Switch' ? 'Nintendo' : platform;
   }
   function setupPlatformField(id) {
@@ -13698,7 +13699,10 @@ var EXTRA_ACCENT_PRESETS = {
   ];
   function showDashboardGameFlags(game){
     for(const {button,field} of dashboardGameFlags){
-      const marked=game[field]===true;
+      const androidMobile=field==='mobile'&&normalizePlatform(game.platform)==='Android';
+      button.disabled=androidMobile;
+      if(field==='mobile')button.title=androidMobile?'Android already indicates mobile availability':'Available on mobile';
+      const marked=!androidMobile&&game[field]===true;
       button.setAttribute('aria-pressed',String(marked));
       button.classList.toggle('btn-accent',marked);
     }
@@ -13707,6 +13711,7 @@ var EXTRA_ACCENT_PRESETS = {
     button.addEventListener('click',()=>{
       const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
       if(!game)return;
+      if(field==='mobile'&&normalizePlatform(game.platform)==='Android')return;
       const library=structuredClone(games);
       const next=library.find(entry=>entry.id===game.id);
       if(game[field]!==true)next[field]=true;
@@ -14150,6 +14155,7 @@ var EXTRA_ACCENT_PRESETS = {
     if (game) {
       const library=structuredClone(games),next=library.find(entry=>entry.id===game.id),preferences=structuredClone(settings);
       next.name=name;next.tags=normalizeTags(document.getElementById('rename-tags').value.split(','));next.platform=gamePlatformField.value;
+      if(next.platform==='Android')delete next.mobile;
       const genre = normalizeGameGenre(document.getElementById('rename-genre').value);
       if (genre) next.genre = genre;
       else delete next.genre;
@@ -14713,6 +14719,7 @@ var EXTRA_ACCENT_PRESETS = {
         const field=column==='f2p'?'freeToPlay':column;
         if(enabled||column==='pinned')next[field]=enabled;else delete next[field];
       }
+      if(normalizePlatform(next.platform)==='Android')delete next.mobile;
       for(const [column,field] of [['main story hours','mainStoryHours'],['main + extra hours','mainExtraHours']])if(has(column)){
         const raw=value(column),hours=Number(raw.replace(',','.'));
         if(raw&&(!Number.isFinite(hours)||hours<=0))fail(column+' must be a positive number.');

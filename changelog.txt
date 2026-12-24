@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Disable the separate Mobile toggle for Android games and clear it when Android is selected.
+
 Version 7.9.2
 -------------------
 - Remove Upcoming game priorities, including badges, filters, the priority guide and priority-based release reminders.
