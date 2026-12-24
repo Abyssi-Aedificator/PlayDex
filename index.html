@@ -9175,6 +9175,9 @@ var EXTRA_ACCENT_PRESETS = {
     if(platform.toLowerCase()==='android')return 'Android';
     return platform === 'Switch' ? 'Nintendo' : platform;
   }
+  function gameHasPlatform(game) {
+    return !!normalizePlatform(game.platform) || game.mobile===true;
+  }
   function setupPlatformField(id) {
     const select = document.getElementById(id);
     select.innerHTML = '<option value="">Unspecified</option>' + PLATFORM_CHOICES.map(name =>
@@ -12667,7 +12670,7 @@ var EXTRA_ACCENT_PRESETS = {
         case 'tags': {
           if(!hasLibraryGame)return false;
           const values=key==='tags' ? (game.tags || []) : [normalizePlatform(game.platform)].filter(Boolean);
-          return values.length ? values.some(value=>selected.includes('value:'+value.toLowerCase())) : selected.includes('missing');
+          return values.length ? values.some(value=>selected.includes('value:'+value.toLowerCase())) : selected.includes('missing')&&(key!=='platform'||!gameHasPlatform(game));
         }
         case 'release': {
           if(category!=='upcoming')return false;
@@ -13514,7 +13517,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderGameFilterChips();
     const tagMatch = g => !gamesTagFilter.length || (g.tags || []).some(t => gamesTagFilter.some(sel => sel.toLowerCase() === t.toLowerCase()));
     const textMatch = g => !q || g.name.toLowerCase().includes(q) || (g.tags || []).some(t => t.toLowerCase().includes(q));
-    const platformMatch = g => !gamesPlatformFilter || (gamesPlatformFilter==='missing' ? !normalizePlatform(g.platform)&&g.mobile!==true : normalizePlatform(g.platform)===gamesPlatformFilter);
+    const platformMatch = g => !gamesPlatformFilter || (gamesPlatformFilter==='missing' ? !gameHasPlatform(g) : normalizePlatform(g.platform)===gamesPlatformFilter);
     const rotationIds = new Set(rotationGameIds());
     const playedIds = new Set(sessions.filter(session=>session.stop!==null).map(session=>session.gameId));
     const attributesMatch = g => {
@@ -13535,7 +13538,7 @@ var EXTRA_ACCENT_PRESETS = {
         played: playedIds.has(g.id) ? 'yes' : 'no'
       };
       if (gamesMissingInfoOnly && g.archived) return false;
-      if (gamesMissingInfoOnly && genre && subgenre && (normalizePlatform(g.platform)||g.mobile===true) && values.cover === 'yes' &&
+      if (gamesMissingInfoOnly && genre && subgenre && gameHasPlatform(g) && values.cover === 'yes' &&
           values.hltb !== 'missing') return false;
       return Object.entries(gameAttributeSelections).every(([key, value]) =>
         key==='playthroughs'?matchesPlaythroughFilter(g,value):values[key] === value);
@@ -13561,7 +13564,7 @@ var EXTRA_ACCENT_PRESETS = {
     const matches = g => matchesHltbLimits(g,gamesHltbLimits) && textMatch(g) && tagMatch(g) && platformMatch(g) && attributesMatch(g) && (gamesArchiveFilter==='all' || gameLibraryStatus(g)===gamesArchiveFilter) && fitsBudget(g);
     const platformFilter=document.getElementById('games-platform-filter');
     const platforms=[...new Set([...PLATFORM_CHOICES,...games.map(g=>normalizePlatform(g.platform)).filter(Boolean)])];
-    platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!normalizePlatform(g.platform)&&g.mobile!==true).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
+    platformFilter.innerHTML='<option value="">All platforms</option><option value="missing">No platform selected ('+games.filter(g=>!gameHasPlatform(g)).length+')</option>'+platforms.map(name=>'<option value="'+escHtml(name)+'">'+escHtml(name)+'</option>').join('');
     platformFilter.value=gamesPlatformFilter;
     document.getElementById('games-archive-filter').value=gamesArchiveFilter;
     document.querySelectorAll('#games-attribute-filters select[data-attribute]').forEach(select => { select.value = gameAttributeSelections[select.dataset.attribute] || ''; });
@@ -16203,7 +16206,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       (game.beatUnavailable ? '<p class="backup-hint">HLTB not available.</p>' : [['Main Story',game.mainStoryHours],['Main + Extra',game.mainExtraHours]].map(([label,hours])=>'<div class="beat-progress-row"><div class="beat-progress-label"><strong>'+label+'</strong><span>'+(hours?escHtml(String(hours))+'h':'Not set')+'</span></div></div>').join('')) + '</section>';
   }
   function missingPlatformBadge(game) {
-    return normalizePlatform(game.platform)||game.mobile===true?'':' <span class="game-platform-badge">No platform</span>';
+    return gameHasPlatform(game)?'':' <span class="game-platform-badge">No platform</span>';
   }
   function missingGenreBadge(game) {
     return normalizeGameGenre(game.genre) ? '' : ' <span class="game-platform-badge">No genre</span>';

@@ -4,6 +4,7 @@ PlayDex - Changelog
 Unreleased
 -------------------
 - Restore saved Play order views that used the retired HLTB not needed filter by matching HLTB not available instead.
+- Exclude games marked Mobile from the No platform filter in Play order, matching the Games tab.
 
 Version 7.9.3
 -------------------
