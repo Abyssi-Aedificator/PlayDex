@@ -7711,12 +7711,20 @@ var EXTRA_ACCENT_PRESETS = {
   function saveSessions(nextSessions) {
     checkStorageFresh();
     const nextGames=structuredClone(games),result=reconcileMilestoneLibrary(nextGames,nextSessions);
-    const oldGames=localStorage.getItem(KEYS.games),oldSessions=localStorage.getItem(KEYS.sessions);
+    const oldGames=storageBaseline[KEYS.games];
+    let writtenGames;
     try {
-      if(result.changed)writeLocalData(KEYS.games,nextGames);
+      if(result.changed){
+        writeLocalData(KEYS.games,nextGames);
+        writtenGames=storageBaseline[KEYS.games];
+      }
       writeLocalData(KEYS.sessions,nextSessions);
     } catch(error) {
-      for(const [key,value] of [[KEYS.games,oldGames],[KEYS.sessions,oldSessions]]){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);storageBaseline[key]=value;}
+      if(writtenGames!==undefined&&localStorage.getItem(KEYS.games)===writtenGames){
+        if(oldGames===null)localStorage.removeItem(KEYS.games);
+        else localStorage.setItem(KEYS.games,oldGames);
+        storageBaseline[KEYS.games]=oldGames;
+      }
       throw error;
     }
     if(result.changed)games=nextGames;
