@@ -7736,7 +7736,8 @@ var EXTRA_ACCENT_PRESETS = {
     checkStorageFresh();
     const converted=validateBackupData(structuredClone({games:library,sessions:history,settings:preferences}));
     const nextGames=normalizeGames(converted.games),nextSessions=converted.sessions,nextSettings=converted.settings;
-    rollWeeklyRotation(nextSettings);
+    const rotationChange={};
+    rollWeeklyRotation(nextSettings,new Date(),rotationChange);
     const result=reconcileMilestoneLibrary(nextGames,nextSessions);
     const records=[[KEYS.games,nextGames],[KEYS.sessions,nextSessions],[KEYS.settings,nextSettings]];
     // Serialize before changing storage, and publish in-memory state only after every write succeeds.
@@ -7753,6 +7754,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     games=nextGames;sessions=nextSessions;settings=nextSettings;
     activeSession=sessions.find(session=>session.stop===null)||null;
+    if(rotationChange.reset)queueRotationResetPrompt(settings.weeklyRotationWeek);
     milestoneCompletionNotice(result.completed);
     scheduleAutoUpload();
   }
