@@ -14634,7 +14634,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   function parseGameDetailsCsv(text) {
     text=text.replace(/^\uFEFF/,'');
-    const header=text.split(/\r?\n/,1)[0];
+    const header=text.split(/\r\n|\r|\n/,1)[0];
     const separator=header.includes(';')&&!header.includes(',')?';':',';
     const rows=[];
     let row=[],field='',quoted=false,closedQuote=false;
