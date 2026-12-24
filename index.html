@@ -10529,8 +10529,8 @@ var EXTRA_ACCENT_PRESETS = {
           const s = sessions.find(x => x.id === btn.dataset.id);
           if (!s) return;
           const idx = sessions.indexOf(s);
-          sessions = sessions.filter(x => x.id !== s.id);
-          saveSessions(sessions);
+          try { persistSessionReplacement(sessions.filter(x => x.id !== s.id)); }
+          catch(error) { toast(error.message); return; }
           renderSessionsTab(false);
           renderTodayTab();
           renderStatsTab();
@@ -10538,8 +10538,11 @@ var EXTRA_ACCENT_PRESETS = {
           renderProfileTab();
           renderGamesTab();
           toast('Session deleted', 'Undo', () => {
-            sessions.splice(Math.min(idx, sessions.length), 0, s);
-            saveSessions(sessions);
+            if(sessions.some(session=>session.id===s.id))return;
+            const next=sessions.slice();
+            next.splice(Math.min(idx, next.length), 0, s);
+            try { persistSessionReplacement(next); }
+            catch(error) { toast(error.message); return; }
             renderSessionsTab(false);
             renderTodayTab();
             renderStatsTab();
