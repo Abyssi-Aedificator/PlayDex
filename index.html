@@ -5226,6 +5226,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 }
 :root[data-ui="material"] .dashboard-header-actions { --dashboard-control-height:56px; }
 :root[data-ui="apple"] .dashboard-header-actions { --dashboard-control-height:46px; }
+#dashboard-mobile:disabled { opacity:.38; cursor:default; }
+#dashboard-mobile:disabled:hover { border-color:var(--border); color:var(--text2); transform:none; }
+#dashboard-mobile:disabled::after { opacity:0; }
 .dashboard-header-actions > :empty { display:none; }
 .dashboard-status select,.dashboard-status .mx-select-button { width:auto; min-width:112px; }
 #dashboard-body > * { min-width:0; }
