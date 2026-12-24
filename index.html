@@ -9515,16 +9515,18 @@ var EXTRA_ACCENT_PRESETS = {
 
   function togglePause() {
     if (!activeSession) return;
-    activeSession.pauses = activeSession.pauses || [];
-    if (activeSession.pausedAt) {
-      activeSession.pauses.push({ from: activeSession.pausedAt, to: new Date().toISOString() });
-      activeSession.pausedAt = null;
-      toast('Resumed');
+    const next=structuredClone(activeSession);
+    const resuming=!!next.pausedAt;
+    next.pauses ||= [];
+    if (resuming) {
+      next.pauses.push({ from: next.pausedAt, to: new Date().toISOString() });
+      next.pausedAt = null;
     } else {
-      activeSession.pausedAt = new Date().toISOString();
-      toast('Paused');
+      next.pausedAt = new Date().toISOString();
     }
-    saveSessions(sessions);
+    try { persistSessionReplacement(sessions.map(session=>session.id===next.id?next:session)); }
+    catch(error) { toast(error.message); return; }
+    toast(resuming?'Resumed':'Paused');
     updateLiveCardPauseState();
     renderPlayOrder();
   }
