@@ -8,6 +8,7 @@ Unreleased
 - Keep release and milestone countdowns accurate for dates before year 100.
 - Keep the HLTB editor open and preserve saved estimates if a save fails.
 - Preserve the entered title and library state when adding a game fails.
+- Preserve a game's status if archiving or restoring it fails, and show the save error.
 
 Version 7.9.3
 -------------------

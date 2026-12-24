@@ -14232,21 +14232,17 @@ var EXTRA_ACCENT_PRESETS = {
       toast('Stop the current session first');
       return;
     }
-    game.archived = true;
-    saveGames(games);
-    render();
+    try { updateGameStatuses([game],'archived'); }
+    catch(error) { toast(error.message); return; }
     toast('Archived: ' + game.name, 'Undo', () => restoreGame(id), 6000);
   }
 
   function restoreGame(id) {
     const game = games.find(g => g.id === id);
     if (!game || !game.archived) return;
-    const restoredKeys = [id];
-    if (game.backlog!==true && !restoredContentFitsBudget(restoredKeys)) { toast('Restoring this game would exceed the weekly rotation budget.'); return; }
-    game.archived = false;
-    saveGames(games);
+    try { updateGameStatuses([game],game.backlog===true?'backlog':'playing'); }
+    catch(error) { toast(error.message); return; }
     toast('Restored: ' + game.name);
-    render();
   }
 
   // Close modals on overlay click (except the target-reached alert, which needs explicit confirmation)
