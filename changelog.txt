@@ -5,6 +5,7 @@ Unreleased
 -------------------
 - Preserve the running timer state if saving a pause or resume fails.
 - Preserve session history if deleting or undoing a deletion fails to save.
+- Keep bulk session sync changes atomic and let Undo work after a session has been edited.
 - Restore saved Play order views that used the retired HLTB not needed filter by matching HLTB not available instead.
 - Exclude games marked Mobile from the No platform filter in Play order, matching the Games tab.
 - Keep release and milestone countdowns accurate for dates before year 100.

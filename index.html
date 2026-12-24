@@ -10474,14 +10474,14 @@ var EXTRA_ACCENT_PRESETS = {
       const markBtn = document.getElementById('mark-all-synced');
       if (markBtn) {
         markBtn.addEventListener('click', () => {
-          const prev = filtered.map(s => ({ s, synced: s.synced }));
-          const n = filtered.length;
-          filtered.forEach(s => s.synced = true);
-          saveSessions(sessions);
+          const prev = new Map(filtered.map(s => [s.id,s.synced]));
+          const n = prev.size;
+          try { persistSessionReplacement(sessions.map(s=>prev.has(s.id)?{...s,synced:true}:s)); }
+          catch(error) { toast(error.message); return; }
           renderSessionsTab(false);
           toast(n + ' session' + (n !== 1 ? 's' : '') + ' marked as synced', 'Undo', () => {
-            prev.forEach(p => p.s.synced = p.synced);
-            saveSessions(sessions);
+            try { persistSessionReplacement(sessions.map(s=>prev.has(s.id)?{...s,synced:prev.get(s.id)}:s)); }
+            catch(error) { toast(error.message); return; }
             renderSessionsTab(false);
           }, 6000);
         });
