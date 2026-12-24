@@ -10558,7 +10558,7 @@ var EXTRA_ACCENT_PRESETS = {
           const s = sessions.find(x => x.id === btn.dataset.id);
           if (!s) return;
           const synced = !s.synced;
-          setSessionSynced(s, synced);
+          if(!setSessionSynced(s, synced))return;
           toast(synced ? 'Marked as synced' : 'Unmarked as sync');
           renderSessionsTab(false);
         });
@@ -16533,9 +16533,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   let returnToFinishReview = false;
   function setSessionSynced(session, synced) {
     const next = sessions.map(entry => entry === session ? { ...entry, synced } : entry);
-    saveSessions(next);
-    sessions = next;
+    try { persistSessionReplacement(next); }
+    catch(error) { toast(error.message); return false; }
     scheduleAutoUpload();
+    return true;
   }
   function backloggdLinkHtml(name) {
     const slug=(name||'').replace(/:/g,'').trim().toLowerCase().replace(/\s+/g,'-');
@@ -16633,7 +16634,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.getElementById('session-finish-sync').onclick = () => {
     const session = sessions.find(entry => entry.id === finishReviewId);
     if (!session || session.synced) return;
-    setSessionSynced(session, true);
+    if(!setSessionSynced(session, true))return;
     renderSessionsTab(false);
     renderTodayTab();
     showFinishReview(session.id);
