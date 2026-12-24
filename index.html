@@ -2274,6 +2274,7 @@ opacity: 0.18;
 
   /* No border on the last active game when it's followed by the Archived section (its dashed line separates them) */
   .game-item:has(+ .archive-section-label) { border-bottom: none; }
+  .games-archive > summary { cursor:pointer; padding-bottom:10px; }
 
   /* Add game form */
   .add-game-form {
@@ -13683,7 +13684,8 @@ var EXTRA_ACCENT_PRESETS = {
     }
 
     if (archived.length > 0) {
-      html += '<div class="archive-section-label">Archived</div>';
+      const archiveOpen=container.querySelector('.games-archive')?.open;
+      html += '<details class="games-archive"'+(archiveOpen?' open':'')+'><summary class="archive-section-label">Archived ('+archived.length+')</summary>';
       html += archived.map((g, i) => {
         const count = sessions.filter(s => s.gameId === g.id).length;
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
@@ -13703,6 +13705,7 @@ var EXTRA_ACCENT_PRESETS = {
           '</div>' +
         '</div>';
       }).join('');
+      html += '</details>';
     }
 
     container.innerHTML = html;
