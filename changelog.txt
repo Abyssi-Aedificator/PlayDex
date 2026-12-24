@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 7.9.3
 -------------------
+- Remove the HLTB not needed status and show existing entries as HLTB not available.
 - Disable the separate Mobile toggle for Android games and clear it when Android is selected.
 
 Version 7.9.2
