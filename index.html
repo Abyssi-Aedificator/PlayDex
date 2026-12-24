@@ -13057,7 +13057,10 @@ var EXTRA_ACCENT_PRESETS = {
     }
     filters.mode=raw.mode==='matches'?'matches':'timeline';
     for(const {key} of playOrderFilterGroups){
-      if(Array.isArray(raw[key]))filters[key]=[...new Set(raw[key].filter(value=>typeof value==='string'))];
+      if(Array.isArray(raw[key])){
+        const values=raw[key].filter(value=>typeof value==='string');
+        filters[key]=[...new Set(values.map(value=>key==='hltb'&&value==='exempt'?'unavailable':value))];
+      }
     }
     return filters;
   }

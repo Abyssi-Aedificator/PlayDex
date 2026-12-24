@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Restore saved Play order views that used the retired HLTB not needed filter by matching HLTB not available instead.
+
 Version 7.9.3
 -------------------
 - Remove the HLTB not needed status and show existing entries as HLTB not available.
