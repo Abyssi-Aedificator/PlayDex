@@ -7741,6 +7741,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.freeToPlay === true) o.freeToPlay = true;
       if (g.gacha === true) o.gacha = true;
       if (validGachaPass(g.gachaPass)) o.gachaPass = structuredClone(g.gachaPass);
+      if (Array.isArray(g.gachaPassHistory) && g.gachaPassHistory.every(validGachaPass)) o.gachaPassHistory=structuredClone(g.gachaPassHistory);
       if (o.platform !== 'Android' && (g.mobile === true || (typeof g.platform==='string' && g.platform.trim().toLowerCase()==='mobile'))) o.mobile = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
@@ -8546,6 +8547,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(game.backlog!==undefined&&typeof game.backlog!=='boolean')throw Error('Invalid game backlog status');
       if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
       if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
+      if(game.gachaPassHistory!==undefined&&(!Array.isArray(game.gachaPassHistory)||!game.gachaPassHistory.every(validGachaPass)))throw Error('Invalid Gacha pass history');
       gameIds.add(game.id);
     });
     let running=0;
@@ -13588,6 +13590,8 @@ var EXTRA_ACCENT_PRESETS = {
       typeof pass.reset!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(pass.reset)||
       typeof pass.zone!=='string'||!pass.zone||!Array.isArray(pass.claims)||!pass.claims.every(validGachaDate)||
       new Set(pass.claims).size!==pass.claims.length)return false;
+    if(pass.price!==undefined&&(!Number.isFinite(pass.price)||pass.price<0||
+      typeof pass.currency!=='string'||!/^[A-Z]{3}$/.test(pass.currency)))return false;
     try{gachaClock(pass.zone);return true;}catch{return false;}
   }
 
@@ -13623,32 +13627,55 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   let lastGachaRender='';
+  function gachaPassReport(pass,now,finished=false) {
+    const dateMs=86400000;
+    const start=Date.parse(pass.purchased),end=Date.parse(pass.expires);
+    const current=finished?end+dateMs:Date.parse(gachaRewardWindow(pass,now).day);
+    const claimed=pass.claims.filter(day=>day>=pass.purchased&&day<=pass.expires&&Date.parse(day)<=current);
+    const past=Math.max(0,(Math.min(current,end+dateMs)-start)/dateMs);
+    const missed=past-claimed.filter(day=>Date.parse(day)<current).length;
+    const remaining=Math.max(0,(end-Math.max(start,current))/dateMs+1)-
+      (claimed.some(day=>Date.parse(day)===current)?1:0);
+    return {claimed,missed,remaining};
+  }
+
+  function gachaPassReportHtml(pass,report) {
+    const price=pass.price===undefined?'':new Intl.NumberFormat(undefined,{style:'currency',currency:pass.currency}).format(pass.price)+' · ';
+    return '<p class="backup-hint">'+escHtml(price)+report.claimed.length+' claimed · '+report.missed+' missed · '+report.remaining+' remaining</p>';
+  }
+
   function renderGachaPasses() {
     const host=document.getElementById('gacha-passes');
     const now=Date.now();
     const entries=games.filter(game=>game.gacha&&!game.archived)
-      .map(game=>({game,status:gachaPassStatus(game.gachaPass,now)}))
+      .map(game=>({game,status:gachaPassStatus(game.gachaPass,now),report:game.gachaPass?gachaPassReport(game.gachaPass,now):null}))
       .sort((a,b)=>a.status.order-b.status.order||
         (a.game.gachaPass?.expires||'').localeCompare(b.game.gachaPass?.expires||'')||
         compareAlphabeticalTitles(a.game.name,b.game.name));
-    const signature=JSON.stringify(entries.map(({game,status})=>[game.id,game.name,game.gachaPass,status]));
+    const signature=JSON.stringify(entries.map(({game,status,report})=>[game.id,game.name,game.gachaPass,game.gachaPassHistory,status,report]));
     if(lastGachaRender===signature)return;
-    const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame));
+    const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
     const previous=document.activeElement?.closest('[data-gacha-action]');
     const focusedGame=previous?.closest('[data-gacha-game]')?.dataset.gachaGame;
     lastGachaRender=signature;
-    host.innerHTML=entries.map(({game,status})=>{
+    host.innerHTML=entries.map(({game,status,report})=>{
       const pass=game.gachaPass;
       const history=pass?.claims.slice().sort().reverse();
+      const pastPasses=game.gachaPassHistory||[];
       return '<article class="gacha-pass" data-gacha-game="'+milestoneAttr(game.id)+'">'+
         '<div class="gacha-pass-head"><strong>'+escHtml(game.name)+'</strong><span class="play-order-cleanup-status">'+status.label+'</span></div>'+
         (status.day?'<p class="backup-hint">'+(status.claimed?'Claimed today':'Reward unclaimed')+
           ' · Next reset '+escHtml(new Date(status.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</p>':'')+
+        (pass?gachaPassReportHtml(pass,report):'')+
         '<div class="gacha-pass-actions"><button class="btn-ghost btn-sm" type="button" data-gacha-action="profile">Game details</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">'+(pass?'Edit pass':'Record purchase')+'</button>'+
+        (status.order===4?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="renew">Record new pass</button>':'')+
         (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'">'+
           (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+'</div>'+
-        (history?.length?'<details'+(historyOpen.has(game.id)?' open':'')+'><summary>Claim history ('+history.length+')</summary><p>'+history.join(' · ')+'</p></details>':'')+'</article>';
+        (history?.length?'<details data-history="claims"'+(historyOpen.has(game.id+':claims')?' open':'')+'><summary>Claim history ('+history.length+')</summary><p>'+history.join(' · ')+'</p></details>':'')+
+        (pastPasses.length?'<details data-history="passes"'+(historyOpen.has(game.id+':passes')?' open':'')+'><summary>Past passes ('+pastPasses.length+')</summary>'+pastPasses.slice().reverse().map(previous=>
+          '<p><strong>'+previous.purchased+' to '+previous.expires+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now,true))
+        ).join('')+'</details>':'')+'</article>';
     }).join('')||'<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>';
     if(focusedGame){
       const row=[...host.querySelectorAll('[data-gacha-game]')].find(element=>element.dataset.gachaGame===focusedGame);
@@ -13656,29 +13683,47 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
 
-  function saveGachaPass(gameId,pass) {
+  function saveGachaPass(gameId,pass,renew=false) {
     if(!validGachaPass(pass))throw Error('Enter valid purchase and expiry dates, a reset time, and a time zone such as Asia/Tokyo.');
     const library=structuredClone(games);
     const game=library.find(entry=>entry.id===gameId&&entry.gacha&&!entry.archived);
     if(!game)throw Error('This game is no longer available in Gacha.');
+    if(renew){
+      if(gachaPassStatus(game.gachaPass,Date.now()).order!==4||pass.purchased<=game.gachaPass.expires){
+        throw Error('The new purchase date must follow the previous pass expiry.');
+      }
+      game.gachaPassHistory=[...(game.gachaPassHistory||[]),game.gachaPass];
+    }else if(game.gachaPassHistory?.some(previous=>previous.expires>=pass.purchased)){
+      throw Error('The purchase date must follow the last saved pass expiry.');
+    }
     game.gachaPass=pass;
     d2SaveLibrary(library);
   }
 
-  function editGachaPass(game) {
+  function editGachaPass(game,renew=false) {
     const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
-    const pass=game.gachaPass||{purchased:todayStr(),expires:'',reset:'00:00',zone:localZone,claims:[]};
+    const existing=game.gachaPass;
+    const pass=existing&&!renew?existing:{purchased:existing?gachaRewardWindow(existing).day:todayStr(),
+      expires:'',reset:existing?.reset||'00:00',zone:existing?.zone||localZone,currency:existing?.currency||''};
     const field=(key,label,type)=>'<div class="field-group"><label for="gacha-'+key+'">'+label+'</label>'+
       '<input id="gacha-'+key+'" type="'+type+'" value="'+milestoneAttr(pass[key])+'" required></div>';
-    d2Edit(game.gachaPass?'Edit monthly pass':'Record monthly pass',
+    d2Edit(existing&&!renew?'Edit monthly pass':'Record monthly pass',
       '<p class="backup-hint">'+escHtml(game.name)+' · Use the game’s reset time and time zone. Expiry is the last day you can claim.</p>'+
       field('purchased','Purchase date','date')+field('expires','Expiry date','date')+
-      field('reset','Daily reset time','time')+field('zone','Reset time zone (e.g. Asia/Tokyo)','text'),
+      field('reset','Daily reset time','time')+field('zone','Reset time zone (e.g. Asia/Tokyo)','text')+
+      '<div class="field-group"><label for="gacha-price">Price (optional)</label><input id="gacha-price" type="number" min="0" step="any" value="'+(pass.price??'')+'"></div>'+
+      '<div class="field-group"><label for="gacha-currency">Currency code (e.g. CAD)</label><input id="gacha-currency" type="text" maxlength="3" value="'+milestoneAttr(pass.currency||'')+'"></div>',
       ()=>{
         const latest=games.find(entry=>entry.id===game.id);
-        const next={claims:[...(latest?.gachaPass?.claims||[])]};
+        const next={claims:renew?[]:[...(latest?.gachaPass?.claims||[])]};
         for(const key of ['purchased','expires','reset','zone'])next[key]=document.getElementById('gacha-'+key).value.trim();
-        saveGachaPass(game.id,next);
+        const price=document.getElementById('gacha-price').value;
+        if(price!==''){
+          next.price=Number(price);
+          next.currency=document.getElementById('gacha-currency').value.trim().toUpperCase();
+          if(!/^[A-Z]{3}$/.test(next.currency))throw Error('Enter a three-letter currency code for the price.');
+        }
+        saveGachaPass(game.id,next,renew);
       });
   }
 
@@ -13688,6 +13733,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(!game)return;
     if(button.dataset.gachaAction==='profile'){openDashboard(game.id);return;}
     if(button.dataset.gachaAction==='edit'){editGachaPass(game);return;}
+    if(button.dataset.gachaAction==='renew'){editGachaPass(game,true);return;}
     const status=gachaPassStatus(game.gachaPass,Date.now());
     if(status.day!==button.dataset.rewardDay){renderGachaPasses();return;}
     const claims=status.claimed?game.gachaPass.claims.filter(day=>day!==status.day):[...game.gachaPass.claims,status.day];
