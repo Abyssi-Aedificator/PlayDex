@@ -1901,10 +1901,7 @@ opacity: 0.18;
   .gacha-title-copy small { display:block; color:var(--text2); margin-top:2px; }
   .gacha-pass.is-due { border-inline-start:3px solid var(--accent); }
   .gacha-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
-  .gacha-card-footer .gacha-options { margin:0; }
-  .gacha-options > summary { display:list-item; cursor:pointer; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); }
-  .gacha-options[open] { flex:1 1 100%; }
-  .gacha-options .gacha-pass-actions { padding:8px; background:var(--surface); border-radius:var(--radius-sm); }
+  .gacha-card-footer .gacha-pass-actions { box-sizing:border-box; flex:1 1 100%; margin:0; padding:8px; background:var(--surface); border-radius:var(--radius-sm); }
   @media (max-width:580px) { .gacha-filters { grid-template-columns:minmax(0,1fr) auto; } .gacha-filters > :first-child { grid-column:1 / -1; } }
   #d2-editor-body input[id^="gacha-"] { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); background:var(--surface2); font:inherit; }
   .play-order-cleanup-copy { margin:0 0 14px; color:var(--text2); font-size:.85rem; line-height:1.5; }
@@ -13907,15 +13904,14 @@ var EXTRA_ACCENT_PRESETS = {
         (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'" data-period="'+milestoneAttr(pass.id)+'">'+
           (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+
         (!pass?'<button class="btn-primary btn-sm" type="button" data-gacha-action="edit">Record purchase</button>':'')+
-        '<details class="gacha-options" data-history="options"'+(historyOpen.has(game.id+':options')?' open':'')+'><summary>Pass options</summary>'+
-        '<div class="gacha-pass-actions">'+
+        '<div class="gacha-pass-actions" role="group" aria-label="Pass actions">'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="manage">Manage account</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="goal">Savings goal</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="codes">Redeem codes</button>'+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">Edit pass</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="renew">Renew</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="correct">Correct claim</button>':'')+
-        '</div></details></div>'+
+        '</div></div>'+
         (history?.length?'<details data-history="claims"'+(historyOpen.has(game.id+':claims')?' open':'')+'><summary>Claim history ('+history.length+')</summary><p>'+history.join(' · ')+'</p></details>':'')+
         (pastPasses.length?'<details data-history="passes"'+(historyOpen.has(game.id+':passes')?' open':'')+'><summary>Other purchases ('+pastPasses.length+')</summary>'+pastPasses.slice().reverse().map(previous=>
           '<p><strong>'+previous.purchased+' to '+previous.expires+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now))
