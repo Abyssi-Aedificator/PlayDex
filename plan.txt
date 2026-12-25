@@ -58,3 +58,12 @@ PlayDex feature ideas
 
 21. Pin personal records to Profile
    Let players choose records to display, such as their longest session in a particular game or most hours played in a single week. Show each record and the date it was set.
+
+22. Gacha currency savings goals
+   Record the current premium currency balance and a savings target per game. Show how much is left and how much an active pass could contribute.
+
+23. Gacha redeem code tracker
+   Save promo codes with an optional expiry date and mark them redeemed per game.
+
+24. Multiple Gacha accounts per game
+   Track monthly passes and daily claims separately for each account or server.
