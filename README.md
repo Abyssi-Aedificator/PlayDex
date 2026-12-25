@@ -73,6 +73,8 @@ In **Edit pass**, choose how early to be reminded about an unclaimed reward. All
 
 The Gacha overview charts claimed, missed, and remaining rewards by game and groups recorded spending by currency. Use **Show passes** to find unclaimed rewards, passes in their last seven reward days, or expired passes.
 
+**Claim history** charts the last 30 days of recorded rewards from current and past passes, grouped by each game’s reward date. Expand **View daily counts** to read the values.
+
 ## Personal milestones
 
 

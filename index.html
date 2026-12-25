@@ -1871,6 +1871,18 @@ opacity: 0.18;
   .gacha-chart-missed { background:var(--red); }
   .gacha-chart-remaining { background:var(--border); }
   .gacha-filter { max-width:280px; }
+  .app-content:has(#tab-gacha.active) { max-width:1600px; }
+  .gacha-layout { display:grid; gap:16px; align-items:start; }
+  .gacha-layout > * { min-width:0; }
+  @media (min-width:960px) {
+    .gacha-layout { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:22px; }
+  }
+  .gacha-history-bars { display:grid; grid-template-columns:repeat(30,minmax(0,1fr)); gap:clamp(2px,.45vw,6px); align-items:end; height:125px; margin-top:12px; }
+  .gacha-history-bar { display:block; min-height:2px; background:var(--accent); border-radius:3px 3px 0 0; }
+  .gacha-history-bar.is-empty { background:var(--border); }
+  .gacha-history-axis { display:flex; justify-content:space-between; gap:8px; margin-top:6px; color:var(--text2); font-size:.75rem; }
+  .gacha-history-data { margin-top:12px; font-size:.82rem; color:var(--text2); }
+  .gacha-history-data ul { margin:8px 0 0; padding-left:20px; }
   #d2-editor-body input[id^="gacha-"] { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); background:var(--surface2); font:inherit; }
   .play-order-cleanup-copy { margin:0 0 14px; color:var(--text2); font-size:.85rem; line-height:1.5; }
   .play-order-cleanup-list { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
@@ -6653,10 +6665,10 @@ var EXTRA_ACCENT_PRESETS = {
   </div>
 
   <!-- GAMES TAB -->
-<div id="tab-gacha" class="tab-panel">
+  <div id="tab-gacha" class="tab-panel">
+    <div class="gacha-layout">
     <section class="card">
       <div class="card-header">Gacha · Monthly passes</div>
-      <div class="gacha-overview" id="gacha-overview"></div>
       <div class="field-group gacha-filter">
         <label for="gacha-status-filter">Show passes</label>
         <select id="gacha-status-filter">
@@ -6668,6 +6680,14 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
       <div id="gacha-passes"></div>
     </section>
+    <aside>
+      <section class="card">
+        <div class="card-header">Claim history</div>
+        <div id="gacha-history"></div>
+      </section>
+      <div class="gacha-overview" id="gacha-overview"></div>
+    </aside>
+    </div>
   </div>
 
   <div id="tab-playorder" class="tab-panel">
@@ -13699,6 +13719,38 @@ var EXTRA_ACCENT_PRESETS = {
         escHtml(totals.join(' · '))+'</strong></section>':''):'';
   }
 
+  function gachaClaimHistory(entries,lastDay) {
+    const last=Date.parse(lastDay);
+    const days=new Map(Array.from({length:30},(_,index)=>[
+      new Date(last-(29-index)*86400000).toISOString().slice(0,10),0
+    ]));
+    for(const {game} of entries){
+      const claimed=new Set();
+      for(const pass of [...(game.gachaPassHistory||[]),game.gachaPass].filter(Boolean)){
+        for(const day of pass.claims){
+          if(days.has(day)&&day>=pass.purchased&&day<=pass.expires)claimed.add(day);
+        }
+      }
+      for(const day of claimed)days.set(day,days.get(day)+1);
+    }
+    return [...days];
+  }
+
+  function renderGachaClaimHistory(entries,lastDay) {
+    const days=gachaClaimHistory(entries,lastDay);
+    const peak=Math.max(1,...days.map(([,count])=>count));
+    const total=days.reduce((sum,[,count])=>sum+count,0);
+    const label=(day,count)=>day+' · '+count+(count===1?' claim':' claims');
+    const bars=days.map(([day,count])=>'<span class="gacha-history-bar'+(count?'':' is-empty')+
+      '" style="height:'+(count/peak*100)+'%" title="'+label(day,count)+'"></span>').join('');
+    const details=days.filter(([,count])=>count).reverse().map(([day,count])=>'<li>'+label(day,count)+'</li>').join('');
+    document.getElementById('gacha-history').innerHTML=
+      '<p class="backup-hint">'+total+(total===1?' claim':' claims')+' over 30 days, grouped by game reward date.</p>'+
+      '<div class="gacha-history-bars" aria-hidden="true">'+bars+'</div>'+
+      '<div class="gacha-history-axis"><span>'+days[0][0]+'</span><span>'+lastDay+'</span></div>'+
+      (details?'<details class="gacha-history-data"><summary>View daily counts</summary><ul>'+details+'</ul></details>':'');
+  }
+
   function renderGachaPasses() {
     const host=document.getElementById('gacha-passes');
     const now=Date.now();
@@ -13708,6 +13760,15 @@ var EXTRA_ACCENT_PRESETS = {
         (a.game.gachaPass?.expires||'').localeCompare(b.game.gachaPass?.expires||'')||
         compareAlphabeticalTitles(a.game.name,b.game.name));
     const filter=document.getElementById('gacha-status-filter').value;
+    const lastDay=entries.reduce((latest,{status})=>status.day>latest?status.day:latest,todayStr());
+    const historySignature=JSON.stringify([lastDay,entries.map(({game})=>[game.id,game.gachaPass,game.gachaPassHistory])]);
+    const historyPanel=document.getElementById('gacha-history');
+    if(historyPanel.dataset.rendered!==historySignature){
+      const wasOpen=historyPanel.querySelector('details[open]');
+      renderGachaClaimHistory(entries,lastDay);
+      if(wasOpen&&historyPanel.querySelector('details'))historyPanel.querySelector('details').open=true;
+      historyPanel.dataset.rendered=historySignature;
+    }
     const signature=JSON.stringify([filter,entries.map(({game,status,report})=>[game.id,game.name,game.gachaPass,game.gachaPassHistory,status,report])]);
     if(lastGachaRender===signature)return;
     const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
