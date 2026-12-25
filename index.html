@@ -916,7 +916,6 @@ opacity: 0.18;
   .live-stop-time { margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--surface2) 72%,transparent); text-align:left; }
   .live-stop-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .live-stop-controls label { font-size:.82rem; font-weight:600; }
-  .live-stop-controls input[type="time"] { width:auto; }
   .live-stop-time [hidden] { display:none; }
 
   .target-progress { margin: 12px 0 2px; }
@@ -5137,6 +5136,20 @@ opacity: 0.18;
   .mx-clock-center { position:absolute; width:8px; height:8px; left:120px; top:120px; border-radius:50%; background:var(--md-primary); }
   .mx-time-inputs { display:flex; gap:12px; }
   .mx-time-inputs label { flex:1; min-width:0; }
+  :root:not([data-ui="material"]) #mx-picker.mx-stop-time {
+    --md-on-surface:var(--text); --md-on-surface-variant:var(--text2); --md-outline:var(--border);
+    --md-surface-container-high:var(--surface); --md-surface-container-highest:var(--surface2);
+    --md-primary:var(--accent); --md-on-primary:var(--accent-on,#fff);
+    --md-primary-container:var(--accent-dim); --md-on-primary-container:var(--text);
+    --md-error:var(--red); --md-elev-3:var(--shadow); --md-font:system-ui,sans-serif;
+    font-family:inherit;
+  }
+  #mx-picker.mx-stop-time { max-width:calc(100vw - 16px); padding:16px; }
+  .mx-stop-time .mx-time-selection { display:flex; align-items:center; justify-content:center; gap:8px; margin:12px 0 16px; }
+  .mx-stop-time .mx-time-display,.mx-stop-time .mx-period { margin:0; }
+  .mx-stop-time .mx-period { flex-direction:column; gap:2px; }
+  .mx-stop-time .mx-period button { padding:4px 8px; min-height:34px; }
+  .mx-stop-time .mx-time-part { min-width:66px; padding-inline:8px; }
   .mx-picker-error { color:var(--md-error); margin:8px 0; min-height:20px; }
   #mx-filter-sheet { position:fixed; inset:auto 0 0; margin:0; width:100%; max-width:none; max-height:88dvh; border-radius:28px 28px 0 0; box-sizing:border-box; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
   #mx-filter-sheet #games-filter-body { display:block!important; }
@@ -6198,12 +6211,10 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn btn-stop" id="btn-stop" style="flex:1">Stop Session</button>
       </div>
       <section class="live-stop-time" aria-label="Session stop time">
-        <form id="stop-time-form" class="live-stop-controls">
-          <label for="stop-time-input">Stop at</label>
-          <input type="time" id="stop-time-input" required>
-          <button class="btn-ghost" type="submit">Set time</button>
+        <div class="live-stop-controls">
+          <button class="btn-ghost" type="button" id="stop-time-picker" aria-haspopup="dialog">Set stop time</button>
           <button class="btn-ghost" type="button" id="stop-time-clear" hidden>Clear</button>
-        </form>
+        </div>
         <div class="target-progress" id="target-progress" hidden>
           <div class="target-text" id="target-text" role="timer"></div>
           <div class="progress-track" id="stop-time-progress" role="progressbar" aria-label="Time elapsed toward stop time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="target-fill"></div></div>
@@ -9342,7 +9353,6 @@ var EXTRA_ACCENT_PRESETS = {
     };
     targetToastShown = false;
     persistSessionReplacement([...sessions, session]);
-    document.getElementById('stop-time-input').value = '';
     toast('Started: ' + game.name);
     render();
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
@@ -14098,7 +14108,6 @@ var EXTRA_ACCENT_PRESETS = {
     try{persistSessionReplacement(sessions.map(entry=>entry.id===session.id?session:entry));}
     catch(error){toast(error.message);return;}
     targetToastShown=false;
-    document.getElementById('stop-time-input').value='';
     renderStopCountdown(false);
   }
 
@@ -14106,6 +14115,9 @@ var EXTRA_ACCENT_PRESETS = {
     const deadline=activeSession?.plannedStop;
     document.getElementById('target-progress').hidden=!deadline;
     document.getElementById('stop-time-clear').hidden=!deadline;
+    const picker=document.getElementById('stop-time-picker');
+    const pickerLabel=deadline?'Change stop time':'Set stop time';
+    if(picker.textContent!==pickerLabel)picker.textContent=pickerLabel;
     if(!deadline)return;
     const {at,setAt}=deadline;
     const remaining=Math.max(0,at-Date.now());
@@ -14125,10 +14137,14 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
 
-  document.getElementById('stop-time-form').addEventListener('submit',event=>{
-    event.preventDefault();
-    saveSessionStopTime(document.getElementById('stop-time-input').value);
-  });
+  document.getElementById('stop-time-picker').onclick=event=>{
+    if(!activeSession||document.getElementById('mx-picker'))return;
+    const sessionId=activeSession.id;
+    const initial=activeSession.plannedStop?.at??Date.now()+3600000;
+    void mxTimePicker({field:{value:fmtTime(initial)},stopTime:true,onChange:value=>{
+      if(activeSession?.id===sessionId)saveSessionStopTime(value);
+    }},event.currentTarget);
+  };
   document.getElementById('stop-time-clear').onclick=()=>saveSessionStopTime('');
 
   // --- Filter date ---
@@ -15822,19 +15838,26 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     render();dialog.showModal();if(await result){binding.field.value=draft;if(binding.onChange)binding.onChange(draft);}trigger.focus();
   }
   async function mxTimePicker(binding,trigger) {
-    const {dialog,result,finish}=mxPickerDialog('Select time','time');const parts=(binding.field.value||'00:00').split(':').map(Number);let hour=parts[0],minute=parts[1],phase='hour',typed=false,cleared=false;
+    const title=binding.stopTime?'Select end time':'Select time';
+    const {dialog,result,finish}=mxPickerDialog(title,'time');const parts=(binding.field.value||'00:00').split(':').map(Number);let hour=parts[0],minute=parts[1],phase='hour',typed=false,cleared=false;
+    if(binding.stopTime)dialog.classList.add('mx-stop-time');
     function readInput(){if(!typed)return true;const h=Number(dialog.querySelector('#mx-hour-input').value),m=Number(dialog.querySelector('#mx-minute-input').value);if(!Number.isInteger(h)||h<1||h>12||!Number.isInteger(m)||m<0||m>59||!dialog.querySelector('#mx-hour-input').value||!dialog.querySelector('#mx-minute-input').value){dialog.querySelector('[role="alert"]').textContent='Enter hours from 1 to 12 and minutes from 00 to 59.';return false;}hour=(h%12)+(hour>=12?12:0);minute=m;cleared=false;return true;}
     function render(){
       const h12=hour%12||12;
-      dialog.innerHTML='<div class="mx-picker-head"><h2>Select time</h2><button type="button" data-mode aria-label="'+(typed?'Show clock dial':'Type a time')+'">'+mxSymbol(typed?'schedule':'keyboard')+'</button></div>'+(typed?'<div class="mx-time-inputs"><label class="mx-typed-field">Hour<input id="mx-hour-input" type="number" min="1" max="12" value="'+h12+'"></label><label class="mx-typed-field">Minute<input id="mx-minute-input" type="number" min="0" max="59" value="'+calPad(minute)+'"></label></div>':'<div class="mx-time-display"><button class="mx-time-part" type="button" data-phase="hour" aria-label="Choose hour" aria-pressed="'+(phase==='hour')+'">'+calPad(h12)+'</button><span>:</span><button class="mx-time-part" type="button" data-phase="minute" aria-label="Choose minute" aria-pressed="'+(phase==='minute')+'">'+calPad(minute)+'</button></div>')+'<div class="mx-period"><button type="button" data-period="am" aria-pressed="'+(hour<12)+'">AM</button><button type="button" data-period="pm" aria-pressed="'+(hour>=12)+'">PM</button></div>'+(typed?'':'<div class="mx-dial" role="group" aria-label="'+(phase==='hour'?'Choose hour':'Choose minute')+'"><span class="mx-clock-hand"></span><span class="mx-clock-center"></span></div>')+'<p class="mx-picker-error" role="alert">'+(cleared?'Time cleared; choose OK to confirm.':'')+'</p><div class="mx-picker-actions"><button type="button" data-clear>Clear</button><button type="button" data-now>Now</button><button type="button" data-cancel>Cancel</button><button type="button" data-ok>OK</button></div>';
+      dialog.innerHTML='<div class="mx-picker-head"><h2>'+title+'</h2><button type="button" data-mode aria-label="'+(typed?'Show clock dial':'Type a time')+'">'+mxSymbol(typed?'schedule':'keyboard')+'</button></div><div class="mx-time-selection">'+(typed?'<div class="mx-time-inputs"><label class="mx-typed-field">Hour<input id="mx-hour-input" type="number" min="1" max="12" value="'+h12+'"></label><label class="mx-typed-field">Minute<input id="mx-minute-input" type="number" min="0" max="59" value="'+calPad(minute)+'"></label></div>':'<div class="mx-time-display"><button class="mx-time-part" type="button" data-phase="hour" aria-label="Choose hour" aria-pressed="'+(phase==='hour')+'">'+calPad(h12)+'</button><span>:</span><button class="mx-time-part" type="button" data-phase="minute" aria-label="Choose minute" aria-pressed="'+(phase==='minute')+'">'+calPad(minute)+'</button></div>')+'<div class="mx-period"><button type="button" data-period="am" aria-pressed="'+(hour<12)+'">AM</button><button type="button" data-period="pm" aria-pressed="'+(hour>=12)+'">PM</button></div></div>'+(typed?'':'<div class="mx-dial" role="group" aria-label="'+(phase==='hour'?'Choose hour':'Choose minute')+'"><span class="mx-clock-hand"></span><span class="mx-clock-center"></span></div>')+'<p class="mx-picker-error" role="alert">'+(cleared?'Time cleared; choose OK to confirm.':'')+'</p><div class="mx-picker-actions">'+(binding.stopTime?'':'<button type="button" data-clear>Clear</button><button type="button" data-now>Now</button>')+'<button type="button" data-cancel>Cancel</button><button type="button" data-ok>'+(binding.stopTime?'Set':'OK')+'</button></div>';
       dialog.querySelector('[data-mode]').onclick=()=>{if(!readInput())return;typed=!typed;render();};
       if(typed)dialog.querySelectorAll('.mx-time-inputs input').forEach(input=>input.addEventListener('input',()=>cleared=false));
       dialog.querySelectorAll('[data-phase]').forEach(button=>button.onclick=()=>{phase=button.dataset.phase;render();});
       dialog.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{if(!readInput())return;hour=hour%12+(button.dataset.period==='pm'?12:0);render();});
       if(!typed){const dial=dialog.querySelector('.mx-dial');dial.querySelector('.mx-clock-hand').style.transform='rotate('+(phase==='hour'?(hour%12)*30:minute*6)+'deg)';for(let index=0;index<12;index++){const value=phase==='hour'?(index||12):index*5,angle=index*Math.PI/6,button=document.createElement('button');button.type='button';button.textContent=phase==='hour'?value:calPad(value);button.style.left=100+Math.sin(angle)*99+'px';button.style.top=100-Math.cos(angle)*99+'px';button.setAttribute('aria-label',value+(phase==='hour'?' hours':' minutes'));button.setAttribute('aria-pressed',String(phase==='hour'?value===h12:value===minute));button.onclick=()=>{cleared=false;if(phase==='hour'){hour=value%12+(hour>=12?12:0);phase='minute';}else minute=value;render();};dial.append(button);}}
-      dialog.querySelector('[data-clear]').onclick=()=>{cleared=true;hour=0;minute=0;typed=false;render();};dialog.querySelector('[data-now]').onclick=()=>{const now=new Date();hour=now.getHours();minute=now.getMinutes();cleared=false;render();};dialog.querySelector('[data-cancel]').onclick=()=>finish(false);dialog.querySelector('[data-ok]').onclick=()=>{if(!cleared&&!readInput())return;finish(true);};
+      if(!binding.stopTime)dialog.querySelector('[data-clear]').onclick=()=>{cleared=true;hour=0;minute=0;typed=false;render();};if(!binding.stopTime)dialog.querySelector('[data-now]').onclick=()=>{const now=new Date();hour=now.getHours();minute=now.getMinutes();cleared=false;render();};dialog.querySelector('[data-cancel]').onclick=()=>finish(false);dialog.querySelector('[data-ok]').onclick=()=>{if(!cleared&&!readInput())return;finish(true);};
     }
-    render();dialog.showModal();if(await result)binding.field.value=cleared?'':calPad(hour)+':'+calPad(minute);trigger.focus();
+    render();dialog.showModal();
+    if(await result){
+      binding.field.value=cleared?'':calPad(hour)+':'+calPad(minute);
+      binding.onChange?.(binding.field.value);
+    }
+    trigger.focus();
   }
   document.addEventListener('click',event=>{
     if(!mxMaterial())return;const trigger=event.target.closest('.cal-trigger');if(!trigger)return;
