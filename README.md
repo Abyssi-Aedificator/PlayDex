@@ -69,6 +69,8 @@ Open a game’s details and turn on **Gacha** to show it in the Gacha tab. Recor
 
 Add an optional price and currency to each pass. The report counts closed reward windows without a recorded claim as missed. Once a pass expires, **Record new pass** saves the old pass to **Past passes** for comparison.
 
+In **Edit pass**, choose how early to be reminded about an unclaimed reward. Allow browser notifications to receive system alerts while PlayDex is open. A visible PlayDex tab can also show the reminder in the app.
+
 ## Personal milestones
 
 

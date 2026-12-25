@@ -1,6 +1,6 @@
 /* PlayDex service worker */
 const SW_VERSION = '8.1.0';
-const CACHE_NAME = 'playdex-v0647';
+const CACHE_NAME = 'playdex-v0648';
 const UPDATE_CACHE = 'playdex-update-control';
 const APPROVED_KEY = new URL('./__approved-version__', self.registration.scope).href;
 const APP_SHELL = ['./', './index.html', './changelog.txt', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png', './assets/material/RobotoFlex.ttf'];
@@ -81,7 +81,7 @@ self.addEventListener('fetch', event => {
   })());
 });
 self.addEventListener('notificationclick', event => {
-  if (event.notification.tag !== 'playdex-target') return;
+  if (event.notification.tag !== 'playdex-target' && !event.notification.tag.startsWith('playdex-gacha:')) return;
   event.notification.close();
   event.waitUntil((async () => {
     const scope = self.registration.scope;

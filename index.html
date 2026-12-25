@@ -13592,6 +13592,7 @@ var EXTRA_ACCENT_PRESETS = {
       new Set(pass.claims).size!==pass.claims.length)return false;
     if(pass.price!==undefined&&(!Number.isFinite(pass.price)||pass.price<0||
       typeof pass.currency!=='string'||!/^[A-Z]{3}$/.test(pass.currency)))return false;
+    if(pass.reminderMinutes!==undefined&&![0,15,30,60,120].includes(pass.reminderMinutes))return false;
     try{gachaClock(pass.zone);return true;}catch{return false;}
   }
 
@@ -13712,11 +13713,15 @@ var EXTRA_ACCENT_PRESETS = {
       field('purchased','Purchase date','date')+field('expires','Expiry date','date')+
       field('reset','Daily reset time','time')+field('zone','Reset time zone (e.g. Asia/Tokyo)','text')+
       '<div class="field-group"><label for="gacha-price">Price (optional)</label><input id="gacha-price" type="number" min="0" step="any" value="'+(pass.price??'')+'"></div>'+
-      '<div class="field-group"><label for="gacha-currency">Currency code (e.g. CAD)</label><input id="gacha-currency" type="text" maxlength="3" value="'+milestoneAttr(pass.currency||'')+'"></div>',
+      '<div class="field-group"><label for="gacha-currency">Currency code (e.g. CAD)</label><input id="gacha-currency" type="text" maxlength="3" value="'+milestoneAttr(pass.currency||'')+'"></div>'+
+      '<div class="field-group"><label for="gacha-reminder">Remind me before reset</label><select id="gacha-reminder">'+
+      [0,15,30,60,120].map(minutes=>'<option value="'+minutes+'"'+(minutes===(existing?.reminderMinutes||0)?' selected':'')+'>'+
+        (minutes?minutes+' minutes':'Off')+'</option>').join('')+'</select></div>',
       ()=>{
         const latest=games.find(entry=>entry.id===game.id);
         const next={claims:renew?[]:[...(latest?.gachaPass?.claims||[])]};
         for(const key of ['purchased','expires','reset','zone'])next[key]=document.getElementById('gacha-'+key).value.trim();
+        next.reminderMinutes=Number(document.getElementById('gacha-reminder').value);
         const price=document.getElementById('gacha-price').value;
         if(price!==''){
           next.price=Number(price);
@@ -13724,6 +13729,10 @@ var EXTRA_ACCENT_PRESETS = {
           if(!/^[A-Z]{3}$/.test(next.currency))throw Error('Enter a three-letter currency code for the price.');
         }
         saveGachaPass(game.id,next,renew);
+        if(next.reminderMinutes&&'Notification' in window&&Notification.permission==='default'){
+          try{void Notification.requestPermission().then(refreshGachaPasses,refreshGachaPasses);}
+          catch{refreshGachaPasses();}
+        }else refreshGachaPasses();
       });
   }
 
@@ -13740,8 +13749,48 @@ var EXTRA_ACCENT_PRESETS = {
     try{saveGachaPass(game.id,{...game.gachaPass,claims});}
     catch(error){toast(error.message);}
   });
+  const gachaReminderKey='playdex.gacha.reminders';
+  const gachaReminderMemory=new Map();
+  function gachaReminderDue(game,now) {
+    if(!game.gacha||game.archived||!game.gachaPass?.reminderMinutes)return null;
+    const status=gachaPassStatus(game.gachaPass,now);
+    if(!status.day||status.claimed||status.nextReset-now>game.gachaPass.reminderMinutes*60000)return null;
+    return status.day;
+  }
+  function checkGachaReminders() {
+    const canNotify='Notification' in window&&Notification.permission==='granted';
+    if(document.hidden&&!canNotify)return;
+    const now=Date.now();
+    const notifications=Object.create(null);
+    try{Object.assign(notifications,JSON.parse(localStorage.getItem(gachaReminderKey)||'{}'));}catch{}
+    for(const game of games){
+      const day=gachaReminderDue(game,now);
+      if(!day||notifications[game.id]===day||gachaReminderMemory.get(game.id)===day)continue;
+      gachaReminderMemory.set(game.id,day);
+      const message=game.name+' has an unclaimed monthly pass reward.';
+      const visible=!document.hidden;
+      if(visible)toast(message);
+      async function recordDelivery(){
+        const sent=canNotify&&await sendBrowserNotification('PlayDex — Gacha reward',message,'playdex-gacha:'+game.id);
+        if(!sent&&!visible){
+          if(gachaReminderMemory.get(game.id)===day)gachaReminderMemory.delete(game.id);
+          return;
+        }
+        try{
+          const recent=Object.assign(Object.create(null),JSON.parse(localStorage.getItem(gachaReminderKey)||'{}'));
+          if(!recent[game.id]||recent[game.id]<day){
+            recent[game.id]=day;
+            localStorage.setItem(gachaReminderKey,JSON.stringify(recent));
+          }
+        }catch{}
+      }
+      void recordDelivery();
+    }
+  }
+
   const refreshGachaPasses=()=>{
     if(currentTab==='gacha'&&!document.hidden)renderGachaPasses();
+    checkGachaReminders();
   };
   window.setInterval(refreshGachaPasses,15000);
   document.addEventListener('visibilitychange',refreshGachaPasses);
@@ -14424,12 +14473,12 @@ var EXTRA_ACCENT_PRESETS = {
 
   async function showStopTimeNotification(gameName) {
     if(!settings.targetNotif)return;
-    if(!await sendStopNotification('PlayDex — Stop time reached',gameName)){
+    if(!await sendBrowserNotification('PlayDex — Stop time reached',gameName,'playdex-target')){
       toast('Browser notification unavailable. The stop-time reminder is open in PlayDex.');
     }
   }
 
-  async function sendStopNotification(title,body,tag='playdex-target') {
+  async function sendBrowserNotification(title,body,tag) {
     if(!('Notification' in window)||Notification.permission!=='granted')return false;
     const options={body,tag,icon:new URL('./icon-192.png',location.href).href};
     try{
@@ -15611,7 +15660,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         toast('Allow notifications for PlayDex in your browser’s site settings.');
         return;
       }
-      const sent=await sendStopNotification('PlayDex — Test notification','Stop-time reminders use this notification.','playdex-notification-test');
+      const sent=await sendBrowserNotification('PlayDex — Test notification','Stop-time reminders use this notification.','playdex-notification-test');
       toast(sent?(settings.targetNotif?'Test notification sent.':'Test sent. Turn on stop-time notifications to receive reminders.'):'Could not send a notification. Try the hosted PlayDex app.');
     }catch{toast('Could not request notification permission in this browser.');}
   });
