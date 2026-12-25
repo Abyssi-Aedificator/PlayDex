@@ -7893,6 +7893,8 @@ var EXTRA_ACCENT_PRESETS = {
     input.previousElementSibling.textContent=label;
   }
   let targetToastShown = false;
+  let stopReminderAudio;
+  let stopReminderInterval;
   let pendingDeleteGameId = null;
   let pendingRenameGameId = null;
   let editSessionId = null;
@@ -14142,6 +14144,52 @@ var EXTRA_ACCENT_PRESETS = {
     renderStopCountdown(false);
   }
 
+  function unlockStopReminderAudio() {
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return;
+    try{
+      stopReminderAudio??=new AudioContextClass();
+      if(stopReminderAudio.state!=='running')void stopReminderAudio.resume().catch(()=>{});
+    }catch{}
+  }
+
+  function playStopReminderSound() {
+    const audio=stopReminderAudio;
+    if(audio?.state!=='running')return;
+    const start=audio.currentTime;
+    [660,880].forEach((frequency,index)=>{
+      const tone=audio.createOscillator();
+      const volume=audio.createGain();
+      const at=start+index*.2;
+      tone.type='sine';
+      tone.frequency.value=frequency;
+      volume.gain.setValueAtTime(.001,at);
+      volume.gain.exponentialRampToValueAtTime(.16,at+.025);
+      volume.gain.exponentialRampToValueAtTime(.001,at+.15);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(at);
+      tone.stop(at+.16);
+    });
+  }
+
+  function startStopReminderSound(deadline) {
+    clearInterval(stopReminderInterval);
+    const sessionId=activeSession.id;
+    playStopReminderSound();
+    stopReminderInterval=setInterval(()=>{
+      if(activeSession?.id!==sessionId||activeSession.plannedStop?.at!==deadline||
+        !document.getElementById('target-reached-modal').classList.contains('open')){
+        clearInterval(stopReminderInterval);
+        return;
+      }
+      playStopReminderSound();
+    },30000);
+  }
+
+  document.addEventListener('click',event=>{
+    if(activeSession?.plannedStop||event.target.closest('#stop-time-picker'))unlockStopReminderAudio();
+  },true);
+
   function renderStopCountdown(notify) {
     const deadline=activeSession?.plannedStop;
     document.getElementById('target-progress').hidden=!deadline;
@@ -14171,6 +14219,7 @@ var EXTRA_ACCENT_PRESETS = {
       targetToastShown=true;
       if(navigator.vibrate)navigator.vibrate([80,60,80]);
       document.getElementById('target-reached-modal').classList.add('open');
+      startStopReminderSound(at);
       if(settings.targetNotif&&'Notification' in window&&Notification.permission==='granted'){
         try{new Notification('PlayDex — Stop time reached',{body:activeSession.gameName,tag:'playdex-target'});}catch{}
       }
@@ -17914,6 +17963,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     deferredInstallPrompt = null;
   });
   document.getElementById('target-reached-ok').addEventListener('click', () => {
+    clearInterval(stopReminderInterval);
     document.getElementById('target-reached-modal').classList.remove('open');
   });
   const changelogModal=document.getElementById('changelog-modal'),changelogBody=document.getElementById('changelog-body');

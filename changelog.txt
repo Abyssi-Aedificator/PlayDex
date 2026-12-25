@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Play a stop-time chime when the reminder opens and repeat it every 30 seconds until confirmed.
 - Select any minute by tapping or dragging on the session stop-time dial.
 - Replace session duration targets with a live stop-time picker, countdown, progress bar, and reminder.
 - Use a clock dial with AM/PM and optional keyboard entry to select the session stop time.
