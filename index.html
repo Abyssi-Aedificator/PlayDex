@@ -13676,7 +13676,7 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function validGachaPass(pass) {
-    if(!pass||!validGachaDate(pass.purchased)||!validGachaDate(pass.expires)||pass.expires<(pass.startsOn||pass.purchased)||
+    if(!pass||!validGachaDate(pass.purchased)||(pass.expires!=null&&pass.expires!==''&&(!validGachaDate(pass.expires)||pass.expires<(pass.startsOn||pass.purchased)))||
       typeof pass.reset!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(pass.reset)||
       typeof pass.zone!=='string'||!pass.zone||!Array.isArray(pass.claims)||!pass.claims.every(validGachaDate)||
       new Set(pass.claims).size!==pass.claims.length)return false;
@@ -13692,7 +13692,7 @@ var EXTRA_ACCENT_PRESETS = {
     return Array.isArray(accounts)&&accounts.every(account=>named(account)&&validGachaAccountExtras(account)&&Array.isArray(account.passTypes)&&
       account.passTypes.every(type=>named(type)&&Array.isArray(type.periods)&&
         type.periods.every(period=>period&&typeof period.id==='string'&&validGachaDate(period.startsOn)&&
-          period.startsOn<=period.expires&&validGachaPass(period))&&unique(type.periods))&&unique(account.passTypes))&&unique(accounts);
+          validGachaPass(period))&&unique(type.periods))&&unique(account.passTypes))&&unique(accounts);
   }
 
   function validGachaCodes(codes) {
@@ -13749,36 +13749,36 @@ var EXTRA_ACCENT_PRESETS = {
   function gachaPassStatus(pass,now) {
     if(!pass)return {label:'No pass recorded',order:3};
     const {day,nextReset}=gachaRewardWindow(pass,now);
-    if(day>pass.expires)return {label:'Expired',order:4};
+    if(pass.expires&&day>pass.expires)return {label:'Expired',order:4};
     if(day<(pass.startsOn||pass.purchased))return {label:'Starts '+(pass.startsOn||pass.purchased),order:2};
     const claimed=pass.claims.includes(day);
     const remaining=(Date.parse(pass.expires)-Date.parse(day))/86400000+1;
-    const label=remaining===1?'Last day':remaining+' days left';
+    const label=!pass.expires?'No expiry':remaining===1?'Last day':remaining+' days left';
     return {label,day,nextReset,claimed,order:claimed?1:0};
   }
 
   let lastGachaRender='';
-  function gachaPassReport(pass,now,finished=false) {
+  function gachaPassReport(pass,now) {
     const dateMs=86400000;
-    const start=Date.parse(pass.startsOn||pass.purchased),end=Date.parse(pass.expires);
-    const current=finished?end+dateMs:Date.parse(gachaRewardWindow(pass,now).day);
-    const claimed=pass.claims.filter(day=>day>=(pass.startsOn||pass.purchased)&&day<=pass.expires&&Date.parse(day)<=current);
+    const start=Date.parse(pass.startsOn||pass.purchased),end=pass.expires?Date.parse(pass.expires):Infinity;
+    const current=Date.parse(gachaRewardWindow(pass,now).day);
+    const claimed=pass.claims.filter(day=>day>=(pass.startsOn||pass.purchased)&&(!pass.expires||day<=pass.expires)&&Date.parse(day)<=current);
     const past=Math.max(0,(Math.min(current,end+dateMs)-start)/dateMs);
     const missed=past-claimed.filter(day=>Date.parse(day)<current).length;
-    const remaining=Math.max(0,(end-Math.max(start,current))/dateMs+1)-
-      (claimed.some(day=>Date.parse(day)===current)?1:0);
+    const remaining=pass.expires?Math.max(0,(end-Math.max(start,current))/dateMs+1)-
+      (claimed.some(day=>Date.parse(day)===current)?1:0):null;
     return {claimed,missed,remaining};
   }
 
   function gachaPassReportHtml(pass,report) {
     const price=pass.price===undefined?'':new Intl.NumberFormat(undefined,{style:'currency',currency:pass.currency}).format(pass.price)+' · ';
-    return '<p class="backup-hint">'+escHtml(price)+report.claimed.length+' claimed · '+report.missed+' missed · '+report.remaining+' remaining</p>';
+    return '<p class="backup-hint">'+escHtml(price)+report.claimed.length+' claimed · '+report.missed+' missed · '+(report.remaining===null?'No expiry':report.remaining+' remaining')+'</p>';
   }
 
   function gachaPassMatches(filter,pass,status) {
     if(filter==='unclaimed')return status.order===0;
     if(filter==='expired')return status.order===4;
-    if(filter==='expiring')return !!status.day&&(Date.parse(pass.expires)-Date.parse(status.day))/86400000<7;
+    if(filter==='expiring')return !!status.day&&!!pass.expires&&(Date.parse(pass.expires)-Date.parse(status.day))/86400000<7;
     return true;
   }
 
@@ -13807,7 +13807,7 @@ var EXTRA_ACCENT_PRESETS = {
         '<span class="gacha-chart-'+key+'" style="flex-grow:'+count+'"></span>').join('');
       return '<div class="gacha-chart-row"><div class="gacha-chart-title">'+escHtml(game.name)+'</div>'+
         '<div class="gacha-chart-bar" aria-hidden="true">'+bars+'</div><div class="backup-hint">'+
-        segments.map(([key,count])=>count+' '+key).join(' · ')+'</div></div>';
+        segments.map(([key,count])=>count===null?'No expiry':count+' '+key).join(' · ')+'</div></div>';
     }).join('');
     document.getElementById('gacha-overview').innerHTML=recorded.length?
       '<section><h3>Reward progress by game</h3>'+rows+'</section>'+
@@ -13832,7 +13832,7 @@ var EXTRA_ACCENT_PRESETS = {
         const today=gachaRewardWindow(pass,now).day;
         const claimed=new Set(pass.claims);
         for(const [day,count] of days){
-          if(day<(pass.startsOn||pass.purchased)||day>pass.expires||day>today)continue;
+          if(day<(pass.startsOn||pass.purchased)||(pass.expires&&day>pass.expires)||day>today)continue;
           if(claimed.has(day))count.claimed++;
           else if(day<today)count.missed++;
         }
@@ -13927,7 +13927,7 @@ var EXTRA_ACCENT_PRESETS = {
             new Date(day+'T00:00:00Z').toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
           )+'</time></li>').join('')+'</ul></details>':'')+
         (pastPasses.length?'<details data-history="passes"'+(historyOpen.has(game.id+':passes')?' open':'')+'><summary>Other purchases ('+pastPasses.length+')</summary>'+pastPasses.slice().reverse().map(previous=>
-          '<p><strong>'+previous.purchased+' to '+previous.expires+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now))
+          '<p><strong>'+previous.purchased+' to '+(previous.expires||'no expiry')+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now))
         ).join('')+'</details>':'')+'</article>';
     }).join('')||(entries.length?'<p class="backup-hint">No passes match this filter.</p>':
       '<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>');
@@ -13955,7 +13955,7 @@ var EXTRA_ACCENT_PRESETS = {
       const claimed=document.getElementById('gacha-correct-state').value==='claimed';
       updateGachaGame(row.gameId,accounts=>{
         const type=accounts.find(a=>a.id===row.account.id)?.passTypes.find(t=>t.id===row.type.id);
-        const period=type?.periods.find(p=>p.startsOn<=day&&day<=p.expires&&day<gachaRewardWindow(p).day);
+        const period=type?.periods.find(p=>p.startsOn<=day&&(!p.expires||day<=p.expires)&&day<gachaRewardWindow(p).day);
         if(!period)throw Error('Choose a closed reward date in this pass’s purchase history.');
         period.claims=period.claims.filter(date=>date!==day);
         if(claimed)period.claims.push(day);
@@ -13994,9 +13994,9 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function saveGachaPass(row,pass,renew=false) {
-    if(!validGachaPass(pass)||!validGachaDate(pass.startsOn)||pass.expires<pass.startsOn)
+    if(!validGachaPass(pass)||!validGachaDate(pass.startsOn)||(pass.expires&&pass.expires<pass.startsOn))
       throw Error('Enter valid dates, a reset time and a time zone.');
-    if(pass.claims.some(day=>day<pass.startsOn||day>pass.expires))
+    if(pass.claims.some(day=>day<pass.startsOn||(pass.expires&&day>pass.expires)))
       throw Error('The dates must include all recorded claims.');
     updateGachaGame(row.gameId,accounts=>{
       const account=accounts.find(item=>item.id===row.account.id&&!item.archived);
@@ -14004,7 +14004,7 @@ var EXTRA_ACCENT_PRESETS = {
       let type=account.passTypes.find(item=>item.id===row.type.id);
       if(!type){type={id:row.type.id,name:row.type.name,periods:[]};account.passTypes.push(type);}
       const id=renew||!row.gachaPass?crypto.randomUUID():row.gachaPass.id;
-      if(type.periods.some(period=>period.id!==id&&period.startsOn<=pass.expires&&pass.startsOn<=period.expires))
+      if(type.periods.some(period=>period.id!==id&&(!pass.expires||period.startsOn<=pass.expires)&&(!period.expires||pass.startsOn<=period.expires)))
         throw Error('Reward dates overlap another purchase of this pass.');
       type.periods=[...type.periods.filter(period=>period.id!==id),{...pass,id}];
     });
@@ -14013,17 +14013,20 @@ var EXTRA_ACCENT_PRESETS = {
   function editGachaPass(game,renew=false) {
     const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
     const existing=game.gachaPass;
+    if(renew&&game.type.periods.some(period=>!period.expires)){
+      toast('Set an expiry date on the open-ended pass before renewing.');
+      return;
+    }
     const previousPurchase=renew?game.type.periods.reduce((latest,period)=>
       !latest||period.expires>latest.expires?period:latest,null):existing;
     const pass=existing&&!renew?existing:{purchased:existing?gachaRewardWindow(existing).day:todayStr(),
-      startsOn:existing?new Date(Math.max(Date.parse(gachaRewardWindow(existing).day),...game.type.periods.map(period=>Date.parse(period.expires)+86400000))).toISOString().slice(0,10):todayStr(),
       expires:'',reset:existing?.reset||'00:00',zone:existing?.zone||localZone,
       price:previousPurchase?.price,currency:previousPurchase?.currency||''};
-    const field=(key,label,type)=>'<div class="field-group"><label for="gacha-'+key+'">'+label+'</label>'+
-      '<input id="gacha-'+key+'" type="'+type+'" value="'+milestoneAttr(pass[key])+'" required></div>';
+    const field=(key,label,type,required=true)=>'<div class="field-group"><label for="gacha-'+key+'">'+label+'</label>'+
+      '<input id="gacha-'+key+'" type="'+type+'" value="'+milestoneAttr(pass[key]||'')+'"'+(required?' required':'')+'></div>';
     d2Edit(existing&&!renew?'Edit monthly pass':'Record monthly pass',
-      '<p class="backup-hint">'+escHtml(game.name)+' · Use the game’s reset time and time zone. Expiry is the last day you can claim.</p>'+
-      field('purchased','Purchase date','date')+field('startsOn','First reward date','date')+field('expires','Expiry date','date')+
+      '<p class="backup-hint">'+escHtml(game.name)+' · Use the game’s reset time and time zone. Leave expiry blank for a pass with no end date.</p>'+
+      field('purchased','Purchase date','date')+field('expires','Expiry date (optional)','date',false)+
       field('reset','Daily reset time','time')+field('zone','Reset time zone (e.g. Asia/Tokyo)','text')+
       '<div class="field-group"><label for="gacha-price">Price (optional)</label><input id="gacha-price" type="number" min="0" step="any" value="'+(pass.price??'')+'"></div>'+
       '<div class="field-group"><label for="gacha-currency">Currency code (e.g. CAD)</label><input id="gacha-currency" type="text" maxlength="3" value="'+milestoneAttr(pass.currency||'')+'"></div>'+
@@ -14034,7 +14037,10 @@ var EXTRA_ACCENT_PRESETS = {
         const latest=games.find(entry=>entry.id===game.gameId);
         const period=latest&&gachaAccounts(latest).find(a=>a.id===game.account.id)?.passTypes.find(t=>t.id===game.type.id)?.periods.find(p=>p.id===existing?.id);
         const next={claims:renew?[]:[...(period?.claims||[])]};
-        for(const key of ['purchased','startsOn','expires','reset','zone'])next[key]=document.getElementById('gacha-'+key).value.trim();
+        for(const key of ['purchased','expires','reset','zone'])next[key]=document.getElementById('gacha-'+key).value.trim();
+        const purchase=Date.parse(next.purchased);
+        if(!Number.isFinite(purchase))throw Error('Enter a valid purchase date.');
+        next.startsOn=renew?new Date(Math.max(purchase,...game.type.periods.map(period=>Date.parse(period.expires)+86400000))).toISOString().slice(0,10):period?.startsOn||next.purchased;
         next.reminderMinutes=Number(document.getElementById('gacha-reminder').value);
         const price=document.getElementById('gacha-price').value;
         if(price!==''){

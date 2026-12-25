@@ -65,9 +65,9 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 
 ## Gacha monthly passes
 
-Open a game’s details and turn on **Gacha** to show it in the Gacha tab. Record the purchase date and last claim date, then enter the game’s daily reset time and time zone. Use **Mark as claimed** after collecting the reward in the game. The next reset opens a new claim window and keeps earlier claims in history. Pass details and claims are included in backups and Dropbox sync.
+Open a game’s details and turn on **Gacha** to show it in the Gacha tab. Record the purchase date and an optional expiry date, then enter the game’s daily reset time and time zone. Use **Mark as claimed** after collecting the reward in the game. The next reset opens a new claim window and keeps earlier claims in history. Pass details and claims are included in backups and Dropbox sync.
 
-Add an optional price and currency to each pass. The report counts closed reward windows without a recorded claim as missed. Once a pass expires, **Record new pass** saves the old pass to **Past passes** for comparison.
+Add an optional price and currency to each pass. The report counts closed reward windows without a recorded claim as missed. Renewing preserves the previous purchase under **Other purchases**.
 
 In **Edit pass**, choose how early to be reminded about an unclaimed reward. Allow browser notifications to receive system alerts while PlayDex is open. A visible PlayDex tab can also show the reminder in the app.
 
@@ -75,7 +75,7 @@ The Gacha overview charts claimed, missed, and remaining rewards by game and gro
 
 **Claim history** charts the last 30 days of recorded rewards from current and past passes, grouped by each game’s reward date. Expand **View daily counts** to read the values.
 
-Use **Manage games** to show library games in Gacha. Use **Renew** to schedule another purchase for the same pass type. The purchase date and first reward date are separate. Use **Correct claim** for past reward dates. Search and status filters also narrow the reports. Claim history supports 7, 30 and 90 days.
+Use **Manage games** to show library games in Gacha. Use **Renew** to schedule another purchase for the same pass type. Renewals begin after the last scheduled pass. Give an open-ended pass an expiry date before renewing it. Use **Correct claim** for past reward dates. Search and status filters also narrow the reports. Claim history supports 7, 30 and 90 days.
 
 ## Personal milestones
 
