@@ -1859,7 +1859,7 @@ opacity: 0.18;
   .gacha-pass-actions { margin-top:10px; }
   .gacha-pass details { margin-top:10px; color:var(--text2); font-size:.82rem; }
   .gacha-pass details p { margin-top:6px; overflow-wrap:anywhere; }
-  .gacha-reset-row { display:flex; align-items:center; gap:12px; margin:12px 0; }
+  .gacha-reset-row { display:flex; align-items:center; gap:10px; flex:0 1 auto; min-width:0; }
   .gacha-reset-ring { display:grid; place-items:center; flex:0 0 74px; height:74px; padding:5px; border-radius:50%; background:conic-gradient(var(--accent) var(--remaining,0%),var(--border) 0); }
   .gacha-reset-ring span { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:var(--surface2); color:var(--text); font-size:.76rem; font-weight:700; font-variant-numeric:tabular-nums; }
   .gacha-reset-copy { min-width:0; color:var(--text2); font-size:.82rem; }
@@ -13920,11 +13920,12 @@ var EXTRA_ACCENT_PRESETS = {
         '<div class="gacha-pass-head"><div class="gacha-cover-title">'+gameCoverHtml(game)+
         '<div class="gacha-title-copy"><button class="gacha-game-link" type="button" data-gacha-action="profile">'+escHtml(gameTitle)+'</button><small>'+
         escHtml(game.account.name+(game.account.server?' · '+game.account.server:'')+' · '+game.type.name)+
-        '</small></div></div><span class="play-order-cleanup-status">'+status.label+'</span></div>'+
+        '</small></div></div>'+
         (status.day?'<div class="gacha-reset-row"><div class="gacha-reset-ring" data-gacha-reset="'+status.nextReset+
           '" role="progressbar" aria-label="Time remaining in the 24-hour reset cycle" aria-valuemin="0" aria-valuemax="1440"><span></span></div>'+
           '<div class="gacha-reset-copy"><strong>'+(status.claimed?'Claimed today':'Reward unclaimed')+
           '</strong><div>Next reset '+escHtml(new Date(status.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
+        '<span class="play-order-cleanup-status">'+status.label+'</span></div>'+
         (pass?gachaPassReportHtml(pass,report):'')+
         '<div class="gacha-card-footer">'+
         (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'" data-period="'+milestoneAttr(pass.id)+'">'+
