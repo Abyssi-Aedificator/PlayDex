@@ -71,6 +71,8 @@ Add an optional price and currency to each pass. The report counts closed reward
 
 In **Edit pass**, choose how early to be reminded about an unclaimed reward. Allow browser notifications to receive system alerts while PlayDex is open. A visible PlayDex tab can also show the reminder in the app.
 
+The Gacha overview charts claimed, missed, and remaining rewards by game and groups recorded spending by currency. Use **Show passes** to find unclaimed rewards, passes in their last seven reward days, or expired passes.
+
 ## Personal milestones
 
 

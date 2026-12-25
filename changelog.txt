@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show reward progress and spending totals in Gacha, with filters for unclaimed, expiring, and expired passes.
 - Offer optional reminders before a Gacha game resets when its monthly pass reward is still unclaimed.
 - Record monthly pass prices, compare claimed, missed, and remaining rewards, and retain expired passes when recording a renewal.
 - Track monthly pass purchases, expiry dates, and daily reward claims in a new Gacha tab with a configurable reset time per game.
