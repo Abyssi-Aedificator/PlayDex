@@ -63,7 +63,12 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 - **Upcoming** tracks a title, release date, and optional cover URL. Games are grouped chronologically by release month, with a release count for each month. Search and filter the list by release timing. **Add to Games** moves the title and cover into the library and preserves its Play order connections.
 - On release day, eligible Upcoming entries appear in a popup with **Add to Games** and **Delete**. In **Settings → Session tracking → Upcoming releases**, set an optional reminder window of 7 or 30 days for reminders on Today.
 
+## Gacha monthly passes
+
+Open a game’s details and turn on **Gacha** to show it in the Gacha tab. Record the purchase date and last claim date, then enter the game’s daily reset time and time zone. Use **Mark as claimed** after collecting the reward in the game. The next reset opens a new claim window and keeps earlier claims in history. Pass details and claims are included in backups and Dropbox sync.
+
 ## Personal milestones
+
 
 Create **Manual**, **Checklist**, **Counter**, or **Tracked playtime** milestones for a game or playthrough. Set optional target dates, add prerequisites, or pin a milestone for quick access during play and in rotation. Progress can be entered while prerequisites are incomplete. Completion waits for those prerequisites, and corrections can reopen objectives.
 

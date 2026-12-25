@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Track monthly pass purchases, expiry dates, and daily reward claims in a new Gacha tab with a configurable reset time per game.
 - Ask whether to remove archived or deleted library games from the map when opening Play order.
 - Style the Play order cleanup prompt with themed game rows and status badges.
 - Schedule stop-time notifications independently of animation frames so reminders can fire in background tabs.

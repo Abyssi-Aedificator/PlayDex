@@ -1853,6 +1853,13 @@ opacity: 0.18;
   .play-order-node-actions button { font-size:.75rem; padding:7px 10px; }
   .play-order-picker-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:0 12px; }
   .play-order-editor-title { margin-bottom:16px; }
+  .gacha-pass { padding:14px; margin:10px 0; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
+  .gacha-pass-head,.gacha-pass-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .gacha-pass-head { justify-content:space-between; overflow-wrap:anywhere; }
+  .gacha-pass-actions { margin-top:10px; }
+  .gacha-pass details { margin-top:10px; color:var(--text2); font-size:.82rem; }
+  .gacha-pass details p { margin-top:6px; overflow-wrap:anywhere; }
+  #d2-editor-body input[id^="gacha-"] { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); background:var(--surface2); font:inherit; }
   .play-order-cleanup-copy { margin:0 0 14px; color:var(--text2); font-size:.85rem; line-height:1.5; }
   .play-order-cleanup-list { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
   .play-order-cleanup-list li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
@@ -5266,7 +5273,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .backloggd-link:hover { border-color:var(--accent); background:var(--accent-dim); color:var(--text); }
 .backloggd-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .dashboard-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
-#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,#dashboard-f2p,#dashboard-mobile,.backloggd-link,#dashboard-status,.mx-select-button) {
+#dashboard-modal .dashboard-header-actions :is(#dashboard-edit,#dashboard-coop,#dashboard-f2p,#dashboard-gacha,#dashboard-mobile,.backloggd-link,#dashboard-status,.mx-select-button) {
   box-sizing:border-box;
   height:var(--dashboard-control-height,44px);
   min-height:var(--dashboard-control-height,44px);
@@ -6634,6 +6641,13 @@ var EXTRA_ACCENT_PRESETS = {
   </div>
 
   <!-- GAMES TAB -->
+<div id="tab-gacha" class="tab-panel">
+    <section class="card">
+      <div class="card-header">Gacha · Monthly passes</div>
+      <div id="gacha-passes"></div>
+    </section>
+  </div>
+
   <div id="tab-playorder" class="tab-panel">
     <section class="card">
       <div class="play-order-toolbar">
@@ -7055,6 +7069,10 @@ var EXTRA_ACCENT_PRESETS = {
     <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.94 3.56L2 15.56a2.5 2.5 0 0 0 3.32 2.61l1.82-.68a1 1 0 0 1 .82 0l3.13 1.04a2.5 2.5 0 0 0 1.9 0l3.13-1.04a1 1 0 0 1 .82 0l1.82.68A2.5 2.5 0 0 0 22 15.56l-1.06-7A4 4 0 0 0 17.32 5z"/></svg></span>
     Games
   </button>
+  <button class="tab-btn" data-tab="gacha">
+    <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></span>
+    Gacha
+  </button>
   <button class="tab-btn" data-tab="upcoming">
     <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2-2 2 2 2-2"/></svg></span>
     Upcoming
@@ -7441,6 +7459,7 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn-ghost" type="button" id="dashboard-edit">Edit</button>
         <button class="btn-ghost" type="button" id="dashboard-coop" aria-pressed="false">Coop</button>
         <button class="btn-ghost" type="button" id="dashboard-f2p" aria-pressed="false" title="Free to play">F2P</button>
+        <button class="btn-ghost" type="button" id="dashboard-gacha" aria-pressed="false">Gacha</button>
         <button class="btn-ghost" type="button" id="dashboard-mobile" aria-pressed="false" title="Available on mobile">Mobile</button>
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
@@ -7720,6 +7739,8 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
+      if (g.gacha === true) o.gacha = true;
+      if (validGachaPass(g.gachaPass)) o.gachaPass = structuredClone(g.gachaPass);
       if (o.platform !== 'Android' && (g.mobile === true || (typeof g.platform==='string' && g.platform.trim().toLowerCase()==='mobile'))) o.mobile = true;
       if (Array.isArray(g.playthroughs)) o.playthroughs = structuredClone(g.playthroughs);
       if (typeof g.defaultPlaythroughId === 'string' && o.playthroughs?.some(run=>run.id===g.defaultPlaythroughId&&!run.finishedAt)) o.defaultPlaythroughId=g.defaultPlaythroughId;
@@ -8523,6 +8544,8 @@ var EXTRA_ACCENT_PRESETS = {
     data.games.forEach(game=>{
       if (!record(game) || !text(game.id) || !text(game.name) || gameIds.has(game.id)) throw new Error('Invalid or duplicate game');
       if(game.backlog!==undefined&&typeof game.backlog!=='boolean')throw Error('Invalid game backlog status');
+      if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
+      if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
       gameIds.add(game.id);
     });
     let running=0;
@@ -9704,6 +9727,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderProfileTab();
     renderGamesTab();
     renderUpcomingGames();
+    if(currentTab==='gacha')renderGachaPasses();
     renderPlayOrder();
     renderGeneralNote();
     renderTop();
@@ -13546,6 +13570,136 @@ var EXTRA_ACCENT_PRESETS = {
   document.addEventListener('playdex-ready',()=>requestAnimationFrame(maybeShowTodayReleases));
   window.setInterval(()=>{if(currentTab==='upcoming'&&!document.hidden&&renderUpcomingGames.lastDay!==todayStr())renderUpcomingGames();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentTab==='upcoming'&&renderUpcomingGames.lastDay!==todayStr())renderUpcomingGames();});
+  function validGachaDate(value) {
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+    const date=new Date(value+'T00:00:00Z');
+    return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
+  }
+
+  function gachaClock(zone) {
+    return new Intl.DateTimeFormat('en-GB',{
+      timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',
+      hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+    });
+  }
+
+  function validGachaPass(pass) {
+    if(!pass||!validGachaDate(pass.purchased)||!validGachaDate(pass.expires)||pass.expires<pass.purchased||
+      typeof pass.reset!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(pass.reset)||
+      typeof pass.zone!=='string'||!pass.zone||!Array.isArray(pass.claims)||!pass.claims.every(validGachaDate)||
+      new Set(pass.claims).size!==pass.claims.length)return false;
+    try{gachaClock(pass.zone);return true;}catch{return false;}
+  }
+
+  function gachaRewardWindow(pass,now=Date.now()) {
+    const clock=gachaClock(pass.zone);
+    const wallTime=instant=>{
+      const parts=Object.fromEntries(clock.formatToParts(instant).map(({type,value})=>[type,value]));
+      return Date.parse(parts.year.padStart(4,'0')+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+'Z');
+    };
+    const dayMs=86400000;
+    const dayKey=instant=>new Date(instant).toISOString().slice(0,10);
+    const wallDay=Math.floor(wallTime(now)/dayMs)*dayMs;
+    function resetOn(day){
+      const wall=Date.parse(dayKey(day)+'T'+pass.reset+'Z');
+      const candidates=[wall-dayMs,wall,wall+dayMs].map(probe=>wall-(wallTime(probe)-probe));
+      // Pick the first occurrence in an overlap. In a gap, move forward by the offset change.
+      return Math.min(...candidates.filter(instant=>wallTime(instant)>=wall));
+    }
+    const reset=resetOn(wallDay);
+    const rewardDay=now<reset?wallDay-dayMs:wallDay;
+    return {day:dayKey(rewardDay),nextReset:now<reset?reset:resetOn(wallDay+dayMs)};
+  }
+
+  function gachaPassStatus(pass,now) {
+    if(!pass)return {label:'No pass recorded',order:3};
+    const {day,nextReset}=gachaRewardWindow(pass,now);
+    if(day>pass.expires)return {label:'Expired',order:4};
+    if(day<pass.purchased)return {label:'Starts '+pass.purchased,order:2};
+    const claimed=pass.claims.includes(day);
+    const remaining=(Date.parse(pass.expires)-Date.parse(day))/86400000+1;
+    const label=remaining===1?'Last day':remaining+' days left';
+    return {label,day,nextReset,claimed,order:claimed?1:0};
+  }
+
+  let lastGachaRender='';
+  function renderGachaPasses() {
+    const host=document.getElementById('gacha-passes');
+    const now=Date.now();
+    const entries=games.filter(game=>game.gacha&&!game.archived)
+      .map(game=>({game,status:gachaPassStatus(game.gachaPass,now)}))
+      .sort((a,b)=>a.status.order-b.status.order||
+        (a.game.gachaPass?.expires||'').localeCompare(b.game.gachaPass?.expires||'')||
+        compareAlphabeticalTitles(a.game.name,b.game.name));
+    const signature=JSON.stringify(entries.map(({game,status})=>[game.id,game.name,game.gachaPass,status]));
+    if(lastGachaRender===signature)return;
+    const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame));
+    const previous=document.activeElement?.closest('[data-gacha-action]');
+    const focusedGame=previous?.closest('[data-gacha-game]')?.dataset.gachaGame;
+    lastGachaRender=signature;
+    host.innerHTML=entries.map(({game,status})=>{
+      const pass=game.gachaPass;
+      const history=pass?.claims.slice().sort().reverse();
+      return '<article class="gacha-pass" data-gacha-game="'+milestoneAttr(game.id)+'">'+
+        '<div class="gacha-pass-head"><strong>'+escHtml(game.name)+'</strong><span class="play-order-cleanup-status">'+status.label+'</span></div>'+
+        (status.day?'<p class="backup-hint">'+(status.claimed?'Claimed today':'Reward unclaimed')+
+          ' · Next reset '+escHtml(new Date(status.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</p>':'')+
+        '<div class="gacha-pass-actions"><button class="btn-ghost btn-sm" type="button" data-gacha-action="profile">Game details</button>'+
+        '<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">'+(pass?'Edit pass':'Record purchase')+'</button>'+
+        (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'">'+
+          (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+'</div>'+
+        (history?.length?'<details'+(historyOpen.has(game.id)?' open':'')+'><summary>Claim history ('+history.length+')</summary><p>'+history.join(' · ')+'</p></details>':'')+'</article>';
+    }).join('')||'<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>';
+    if(focusedGame){
+      const row=[...host.querySelectorAll('[data-gacha-game]')].find(element=>element.dataset.gachaGame===focusedGame);
+      (row?.querySelector('[data-gacha-action="'+previous.dataset.gachaAction+'"]')||row?.querySelector('button'))?.focus();
+    }
+  }
+
+  function saveGachaPass(gameId,pass) {
+    if(!validGachaPass(pass))throw Error('Enter valid purchase and expiry dates, a reset time, and a time zone such as Asia/Tokyo.');
+    const library=structuredClone(games);
+    const game=library.find(entry=>entry.id===gameId&&entry.gacha&&!entry.archived);
+    if(!game)throw Error('This game is no longer available in Gacha.');
+    game.gachaPass=pass;
+    d2SaveLibrary(library);
+  }
+
+  function editGachaPass(game) {
+    const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+    const pass=game.gachaPass||{purchased:todayStr(),expires:'',reset:'00:00',zone:localZone,claims:[]};
+    const field=(key,label,type)=>'<div class="field-group"><label for="gacha-'+key+'">'+label+'</label>'+
+      '<input id="gacha-'+key+'" type="'+type+'" value="'+milestoneAttr(pass[key])+'" required></div>';
+    d2Edit(game.gachaPass?'Edit monthly pass':'Record monthly pass',
+      '<p class="backup-hint">'+escHtml(game.name)+' · Use the game’s reset time and time zone. Expiry is the last day you can claim.</p>'+
+      field('purchased','Purchase date','date')+field('expires','Expiry date','date')+
+      field('reset','Daily reset time','time')+field('zone','Reset time zone (e.g. Asia/Tokyo)','text'),
+      ()=>{
+        const latest=games.find(entry=>entry.id===game.id);
+        const next={claims:[...(latest?.gachaPass?.claims||[])]};
+        for(const key of ['purchased','expires','reset','zone'])next[key]=document.getElementById('gacha-'+key).value.trim();
+        saveGachaPass(game.id,next);
+      });
+  }
+
+  document.getElementById('gacha-passes').addEventListener('click',event=>{
+    const button=event.target.closest('[data-gacha-action]');
+    const game=games.find(entry=>entry.id===button?.closest('[data-gacha-game]').dataset.gachaGame);
+    if(!game)return;
+    if(button.dataset.gachaAction==='profile'){openDashboard(game.id);return;}
+    if(button.dataset.gachaAction==='edit'){editGachaPass(game);return;}
+    const status=gachaPassStatus(game.gachaPass,Date.now());
+    if(status.day!==button.dataset.rewardDay){renderGachaPasses();return;}
+    const claims=status.claimed?game.gachaPass.claims.filter(day=>day!==status.day):[...game.gachaPass.claims,status.day];
+    try{saveGachaPass(game.id,{...game.gachaPass,claims});}
+    catch(error){toast(error.message);}
+  });
+  const refreshGachaPasses=()=>{
+    if(currentTab==='gacha'&&!document.hidden)renderGachaPasses();
+  };
+  window.setInterval(refreshGachaPasses,15000);
+  document.addEventListener('visibilitychange',refreshGachaPasses);
+
   function gameCoverHtml(game) {
     return '<span class="library-game-cover">'+(game.image?'<img src="'+milestoneAttr(game.image)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span aria-hidden="true">&#127918;</span></span>';
   }
@@ -13789,6 +13943,7 @@ var EXTRA_ACCENT_PRESETS = {
   const dashboardGameFlags=[
     {button:document.getElementById('dashboard-coop'),field:'coop',label:'Coop'},
     {button:document.getElementById('dashboard-f2p'),field:'freeToPlay',label:'F2P'},
+    {button:document.getElementById('dashboard-gacha'),field:'gacha',label:'Gacha'},
     {button:document.getElementById('dashboard-mobile'),field:'mobile',label:'Mobile'}
   ];
   function showDashboardGameFlags(game){
@@ -17106,6 +17261,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     else if(healthModal.classList.contains('open'))document.getElementById('history-health-rescan').focus();
     else if(currentTab==='games')document.querySelector('[data-general-action="add"]')?.focus();
     else if(currentTab==='playorder')document.getElementById('play-order-add')?.focus();
+    else if(currentTab==='gacha')document.querySelector('#gacha-passes [data-gacha-action="edit"]')?.focus();
     else if(currentTab==='settings')document.getElementById('dbxUploadBtn')?.focus();
     else if(activeSession&&currentTab==='today')document.getElementById('btn-pause')?.focus();
   }
