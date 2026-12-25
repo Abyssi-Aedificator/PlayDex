@@ -14133,9 +14133,12 @@ var EXTRA_ACCENT_PRESETS = {
   function editGachaPass(game,renew=false) {
     const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
     const existing=game.gachaPass;
+    const previousPurchase=renew?game.type.periods.reduce((latest,period)=>
+      !latest||period.expires>latest.expires?period:latest,null):existing;
     const pass=existing&&!renew?existing:{purchased:existing?gachaRewardWindow(existing).day:todayStr(),
       startsOn:existing?new Date(Math.max(Date.parse(gachaRewardWindow(existing).day),...game.type.periods.map(period=>Date.parse(period.expires)+86400000))).toISOString().slice(0,10):todayStr(),
-      expires:'',reset:existing?.reset||'00:00',zone:existing?.zone||localZone,currency:existing?.currency||''};
+      expires:'',reset:existing?.reset||'00:00',zone:existing?.zone||localZone,
+      price:previousPurchase?.price,currency:previousPurchase?.currency||''};
     const field=(key,label,type)=>'<div class="field-group"><label for="gacha-'+key+'">'+label+'</label>'+
       '<input id="gacha-'+key+'" type="'+type+'" value="'+milestoneAttr(pass[key])+'" required></div>';
     d2Edit(existing&&!renew?'Edit monthly pass':'Record monthly pass',

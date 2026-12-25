@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Prefill the previous price and currency when renewing a Gacha pass.
 - Redesign the Gacha account and savings goal dialogs and fix oversized checkboxes.
 - Keep pass actions visible on each Gacha card.
 - Open Game details by selecting the game title on a Gacha pass card.
