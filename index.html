@@ -1853,6 +1853,11 @@ opacity: 0.18;
   .play-order-node-actions button { font-size:.75rem; padding:7px 10px; }
   .play-order-picker-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:0 12px; }
   .play-order-editor-title { margin-bottom:16px; }
+  .play-order-cleanup-copy { margin:0 0 14px; color:var(--text2); font-size:.85rem; line-height:1.5; }
+  .play-order-cleanup-list { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
+  .play-order-cleanup-list li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
+  .play-order-cleanup-name { flex:1 1 12rem; min-width:0; color:var(--text); font-size:.88rem; font-weight:600; overflow-wrap:anywhere; }
+  .play-order-cleanup-status { padding:3px 8px; border:1px solid var(--border); border-radius:999px; color:var(--text2); font-size:.72rem; white-space:nowrap; }
   .play-order-choices { display:grid; gap:8px; max-height:36vh; overflow:auto; padding:4px; margin:12px 0; }
   .play-order-choice { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:10px; overflow-wrap:anywhere; }
   .play-order-choice input { flex-shrink:0; }
@@ -13289,17 +13294,17 @@ var EXTRA_ACCENT_PRESETS = {
   function promptPlayOrderCleanup(){
     const candidates=playOrderNodes().filter(playOrderCleanupReason).sort(comparePlayOrderNames);
     if(!candidates.length)return;
-    const rows=candidates.map(node=>'<li>'+escHtml(playOrderName(node))+' · '+playOrderCleanupReason(node)+'</li>').join('');
+    const rows=candidates.map(node=>'<li><span class="play-order-cleanup-name">'+escHtml(playOrderName(node))+'</span><span class="play-order-cleanup-status">'+playOrderCleanupReason(node)+'</span></li>').join('');
     const original=JSON.stringify(playOrderNodes());
     d2Edit('Remove games from Play order?',
-      '<p>Remove these archived or deleted games and their links from the map? Archived games will stay in your library.</p><ul>'+rows+'</ul>',
+      '<p class="play-order-cleanup-copy">Remove these games and their links from the map. Archived games stay in your library.</p><ul class="play-order-cleanup-list">'+rows+'</ul>',
       ()=>{
         const latest=playOrderNodes();
         if(JSON.stringify(latest)!==original||candidates.some(node=>!playOrderCleanupReason(node))){
           throw Error('The map or game statuses changed. Reopen Play order to review the list.');
         }
         removePlayOrderNodes(new Set(candidates.map(node=>node.id)));
-      },'Remove from map',null,{destructive:true,startAtTop:true});
+      },'Remove from map',null,{destructive:true});
   }
   function completedPlayOrderMatches(nodes,result){
     return new Set(nodes.filter(node=>result.matches.has(node.id)&&playOrderStatus(node)==='completed').map(node=>node.id));
