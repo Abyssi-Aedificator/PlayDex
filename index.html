@@ -13914,7 +13914,6 @@ var EXTRA_ACCENT_PRESETS = {
           (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+
         (!pass?'<button class="btn-primary btn-sm" type="button" data-gacha-action="edit">Record purchase</button>':'')+
         '<div class="gacha-pass-actions" role="group" aria-label="Pass actions">'+
-        '<button class="btn-ghost btn-sm" type="button" data-gacha-action="manage">Manage account</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="goal">Savings goal</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="codes">Redeem codes</button>'+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">Edit pass</button>':'')+
@@ -13942,47 +13941,6 @@ var EXTRA_ACCENT_PRESETS = {
       d2SaveLibrary(library);
     });
   };
-
-  function manageGachaAccount(row) {
-    const field=(id,label,value='')=>'<div class="field-group"><label for="'+id+'">'+label+'</label><input type="text" id="'+id+'" maxlength="80" value="'+milestoneAttr(value)+'"></div>';
-    const archived=gachaAccounts(games.find(game=>game.id===row.gameId)).filter(account=>account.archived);
-    d2Edit('Manage Gacha account','<div class="gacha-editor">'+
-      '<section class="gacha-editor-section"><h4>Account</h4><div class="gacha-editor-grid">'+
-      field('gacha-account-name','Account name',row.account.name)+field('gacha-account-server','Server (optional)',row.account.server||'')+
-      '</div></section><section class="gacha-editor-section"><h4>Pass type</h4><div class="gacha-editor-grid">'+
-      field('gacha-type-name','Pass name',row.type.name)+field('gacha-new-type','New pass type (optional)')+
-      '</div></section><section class="gacha-editor-section"><h4>Manage accounts</h4>'+
-      field('gacha-new-account','New account (optional)')+
-      '<label class="gacha-editor-choice"><input id="gacha-archive-account" type="checkbox"><span>Archive this account</span></label>'+
-      archived.map((account,index)=>'<label class="gacha-editor-choice"><input type="checkbox" data-gacha-restore="'+index+'"><span>Restore '+escHtml(account.name)+'</span></label>').join('')+
-      '</section></div>',()=>{
-      const value=id=>document.getElementById(id).value.trim();
-      const name=value('gacha-account-name'),typeName=value('gacha-type-name');
-      const newAccount=value('gacha-new-account'),newType=value('gacha-new-type');
-      if(!name||!typeName)throw Error('Enter an account name and a pass name.');
-      updateGachaGame(row.gameId,accounts=>{
-        const account=accounts.find(item=>item.id===row.account.id);
-        if(!account)throw Error('This account is no longer available.');
-        if(accounts.some(item=>item.id!==account.id&&[name,newAccount].includes(item.name))||name===newAccount)
-          throw Error('Use a different name for each account.');
-        if(account.passTypes.some(item=>item.id!==row.type.id&&[typeName,newType].includes(item.name))||typeName===newType)
-          throw Error('Use a different name for each pass type.');
-        account.name=name;
-        account.server=value('gacha-account-server');
-        account.archived=document.getElementById('gacha-archive-account').checked;
-        for(const input of document.querySelectorAll('[data-gacha-restore]:checked')){
-          const restored=accounts.find(item=>item.id===archived[Number(input.dataset.gachaRestore)].id);
-          if(restored)restored.archived=false;
-        }
-        let type=account.passTypes.find(item=>item.id===row.type.id);
-        if(!type){type={id:row.type.id,periods:[]};account.passTypes.push(type);}
-        type.name=typeName;
-        if(newType)account.passTypes.push({id:crypto.randomUUID(),name:newType,periods:[]});
-        if(newAccount)accounts.push({id:crypto.randomUUID(),name:newAccount,passTypes:[{id:'monthly',name:'Monthly pass',periods:[]}]});
-        if(accounts.every(item=>item.archived))throw Error('Keep at least one account available to manage this game.');
-      });
-    });
-  }
 
   function correctGachaClaim(row) {
     d2Edit('Correct a past claim','<p>'+escHtml(row.name)+'</p><div class="field-group"><label for="gacha-correct-date">Reward date</label>'+
@@ -14177,7 +14135,6 @@ var EXTRA_ACCENT_PRESETS = {
     if(button.dataset.gachaAction==='profile'){openDashboard(game.gameId);return;}
     if(button.dataset.gachaAction==='edit'){editGachaPass(game);return;}
     if(button.dataset.gachaAction==='renew'){editGachaPass(game,true);return;}
-    if(button.dataset.gachaAction==='manage'){manageGachaAccount(game);return;}
     if(button.dataset.gachaAction==='correct'){correctGachaClaim(game);return;}
     if(button.dataset.gachaAction==='goal'){editGachaGoal(game);return;}
     if(button.dataset.gachaAction==='codes'){editGachaCodes(game);return;}
