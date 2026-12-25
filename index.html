@@ -913,19 +913,20 @@ opacity: 0.18;
   .pick-name { font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
   .pick-meta { font-size: 0.78rem; color: var(--text2); margin-top: 6px; min-height: 1.1em; }
 
-  .live-stop-time { margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--surface2) 72%,transparent); text-align:left; }
-  .live-stop-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .live-stop-controls label { font-size:.82rem; font-weight:600; }
+  .live-stop-time { position:relative; margin-top:14px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--surface2) 50%,transparent); text-align:left; }
+  .live-stop-controls { display:flex; align-items:center; }
+  .live-stop-controls button { display:flex; align-items:center; min-height:46px; padding:8px 12px; border:0; border-radius:12px; background:transparent; color:var(--text); font:inherit; font-size:.84rem; font-weight:700; cursor:pointer; }
+  #stop-time-picker { position:static; flex:1; gap:10px; text-align:left; }
+  #stop-time-picker::before { content:""; position:absolute; inset:0; border-radius:12px; }
+  #stop-time-picker:hover::before, #stop-time-clear:hover { background:var(--accent-dim); }
+  #stop-time-picker:focus-visible::before, #stop-time-clear:focus-visible { outline:2px solid var(--accent); }
+  #stop-time-picker svg { color:var(--accent); flex:none; }
+  #stop-time-picker:not([aria-label])::after { content:""; margin-left:auto; width:7px; height:7px; border:solid var(--text2); border-width:2px 2px 0 0; transform:rotate(45deg); }
+  #stop-time-clear { position:relative; z-index:1; color:var(--text2); font-size:.78rem; font-weight:600; }
   .live-stop-time [hidden] { display:none; }
-
-  .target-progress { margin: 12px 0 2px; }
-
-  .target-text {
-    font-size: 0.75rem;
-    color: var(--text2);
-    text-align: center;
-    margin-top: 6px;
-  }
+  .target-progress { padding:0 12px 12px; pointer-events:none; }
+  #stop-time-progress { height:6px; margin:0; }
+  #target-text { color:var(--text2); font-size:.78rem; font-variant-numeric:tabular-nums; text-align:right; }
 
   /* Today summary */
   .big-time {
@@ -6238,11 +6239,14 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
       <section class="live-stop-time" aria-label="Session stop time">
         <div class="live-stop-controls">
-          <button class="btn-ghost" type="button" id="stop-time-picker" aria-haspopup="dialog">Set stop time</button>
-          <button class="btn-ghost" type="button" id="stop-time-clear" hidden>Clear</button>
+          <button type="button" id="stop-time-picker" aria-haspopup="dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span id="stop-time-label">Set stop time</span>
+          </button>
+          <span id="target-text" role="timer" hidden></span>
+          <button type="button" id="stop-time-clear" aria-label="Clear stop time" hidden>Clear</button>
         </div>
         <div class="target-progress" id="target-progress" hidden>
-          <div class="target-text" id="target-text" role="timer"></div>
           <div class="progress-track" id="stop-time-progress" role="progressbar" aria-label="Time elapsed toward stop time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="target-fill"></div></div>
         </div>
       </section>
@@ -14142,9 +14146,14 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('target-progress').hidden=!deadline;
     document.getElementById('stop-time-clear').hidden=!deadline;
     const picker=document.getElementById('stop-time-picker');
-    const pickerLabel=deadline?'Change stop time':'Set stop time';
-    if(picker.textContent!==pickerLabel)picker.textContent=pickerLabel;
-    if(!deadline)return;
+    const title=document.getElementById('stop-time-label');
+    const timer=document.getElementById('target-text');
+    timer.hidden=!deadline;
+    if(!deadline){
+      if(title.textContent!=='Set stop time')title.textContent='Set stop time';
+      picker.removeAttribute('aria-label');
+      return;
+    }
     const {at,setAt}=deadline;
     const remaining=Math.max(0,at-Date.now());
     const percent=Math.max(0,Math.min(100,Math.floor((1-remaining/(at-setAt))*100)));
@@ -14152,7 +14161,11 @@ var EXTRA_ACCENT_PRESETS = {
     const label=fmtTime(at)+(dateKey(at)===todayStr()?'':' · '+stopDate.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
     document.getElementById('target-fill').style.width=percent+'%';
     document.getElementById('stop-time-progress').setAttribute('aria-valuenow',String(percent));
-    document.getElementById('target-text').textContent=remaining?fmtDuration(Math.ceil(remaining/1000)*1000)+' left · Stop at '+label:'Stop time reached · '+label;
+    if(title.textContent!=='Stop at '+label){
+      title.textContent='Stop at '+label;
+      picker.setAttribute('aria-label','Change stop time, currently '+label);
+    }
+    timer.textContent=remaining?fmtDuration(Math.ceil(remaining/1000)*1000)+' left':'Stop time reached';
     if(notify&&!remaining&&!targetToastShown){
       targetToastShown=true;
       if(navigator.vibrate)navigator.vibrate([80,60,80]);
@@ -14171,7 +14184,10 @@ var EXTRA_ACCENT_PRESETS = {
       if(activeSession?.id===sessionId)saveSessionStopTime(value);
     }},event.currentTarget);
   };
-  document.getElementById('stop-time-clear').onclick=()=>saveSessionStopTime('');
+  document.getElementById('stop-time-clear').onclick=()=>{
+    saveSessionStopTime('');
+    document.getElementById('stop-time-picker').focus();
+  };
 
   // --- Filter date ---
   const filterDateField = createCalField('filter-date', v => {

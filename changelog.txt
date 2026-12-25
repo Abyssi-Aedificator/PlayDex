@@ -6,6 +6,7 @@ Unreleased
 - Replace session duration targets with a live stop-time picker, countdown, progress bar, and reminder.
 - Use a clock dial with AM/PM and optional keyboard entry to select the session stop time.
 - Style the stop-time picker to match the selected PlayDex theme.
+- Tap the full stop-time row to set or change a reminder, with a live countdown, progress bar and separate Clear button.
 
 Version 8.0.0
 -------------------

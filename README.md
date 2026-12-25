@@ -12,7 +12,7 @@ For debugging, append `?debug=1` to the app URL to skip the simulated startup lo
 
 Add a game in **Games**, set its status to **Playing**, then use **Start a Game** on **Today**. Pause and resume the timer as needed. When you stop, the session review shows the recorded time and any relevant playthrough progress or pending milestones.
 
-Use **Stop at** on the live session card to set a countdown to the next occurrence of a local clock time. The countdown continues during pauses. When the time arrives, PlayDex reminds you to stop the session manually.
+Tap the **Set stop time** row on the live session card to set a countdown to the next occurrence of a local clock time. Tap the row again to change the time or **Clear** to remove the reminder. The countdown continues during pauses. When the time arrives, PlayDex reminds you to stop the session manually.
 
 Install PlayDex from the browser’s install action when available. On iOS, use Safari’s **Share → Add to Home Screen**. The installed app supports offline use after its app files are cached. When **Update available** appears, **What’s new** previews the pending release notes and **Update now** applies the update. Use **Settings → Data → About PlayDex → Check for update** to check manually.
 
