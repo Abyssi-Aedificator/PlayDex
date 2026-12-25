@@ -1859,6 +1859,12 @@ opacity: 0.18;
   .gacha-pass-actions { margin-top:10px; }
   .gacha-pass details { margin-top:10px; color:var(--text2); font-size:.82rem; }
   .gacha-pass details p { margin-top:6px; overflow-wrap:anywhere; }
+  .gacha-pass .gacha-claim-history { border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .gacha-claim-history summary { padding:10px 12px; color:var(--text); font-weight:600; cursor:pointer; }
+  .gacha-claim-history summary span { margin-inline-start:6px; padding:2px 7px; border-radius:999px; background:var(--accent-dim); }
+  .gacha-claim-history ul { list-style:none; margin:0; padding:0 12px; }
+  .gacha-claim-history li { display:flex; align-items:center; gap:9px; padding:8px 0; border-top:1px solid var(--border); }
+  .gacha-claim-history li span { color:var(--accent); font-weight:700; }
   .gacha-overview { display:grid; gap:12px; margin:12px 0 18px; }
   .gacha-overview:empty { display:none; }
   .gacha-overview h3 { font-size:.92rem; margin:0 0 8px; }
@@ -13903,7 +13909,11 @@ var EXTRA_ACCENT_PRESETS = {
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="renew">Renew</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="correct">Correct claim</button>':'')+
         '</div></div>'+
-        (history?.length?'<details data-history="claims"'+(historyOpen.has(game.id+':claims')?' open':'')+'><summary>Claim history ('+history.length+')</summary><p>'+history.join(' · ')+'</p></details>':'')+
+        (history?.length?'<details class="gacha-claim-history" data-history="claims"'+(historyOpen.has(game.id+':claims')?' open':'')+
+          '><summary>Claim history <span>'+history.length+'</span></summary><ul>'+
+          history.map(day=>'<li><span aria-hidden="true">✓</span><time datetime="'+day+'">'+escHtml(
+            new Date(day+'T00:00:00Z').toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
+          )+'</time></li>').join('')+'</ul></details>':'')+
         (pastPasses.length?'<details data-history="passes"'+(historyOpen.has(game.id+':passes')?' open':'')+'><summary>Other purchases ('+pastPasses.length+')</summary>'+pastPasses.slice().reverse().map(previous=>
           '<p><strong>'+previous.purchased+' to '+previous.expires+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now))
         ).join('')+'</details>':'')+'</article>';

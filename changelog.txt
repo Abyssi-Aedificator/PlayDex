@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Display Gacha claim history as individual rows with readable dates and a claim count.
 - Remove redeem codes from Gacha.
 - Remove savings goals from Gacha.
 - Remove the Manage Gacha account action.
