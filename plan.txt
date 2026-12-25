@@ -43,3 +43,18 @@ PlayDex feature ideas
 
 16. Release date change history
    Keep previous release dates and highlight titles that have been delayed or moved forward.
+
+17. Split a session between games
+   Choose when you switched games and assign each segment to the right game or playthrough. Preview the active time for each segment with pauses accounted for before saving.
+
+18. Save filter presets in Games
+   Save a combination such as PC backlog under 12 hours and reopen it in one click.
+
+19. Milestone queue in the live timer
+   Show the active playthrough's pinned objective. Let players check off steps or increment a counter without leaving the session.
+
+20. Export Play order as an image
+   Export the visible branches, game titles, and cover art as a PNG to share or keep as a snapshot.
+
+21. Pin personal records to Profile
+   Let players choose records to display, such as their longest session in a particular game or most hours played in a single week. Show each record and the date it was set.
