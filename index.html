@@ -6198,7 +6198,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">8.0.0</span>
+    <span class="version-badge">8.1.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6903,6 +6903,7 @@ var EXTRA_ACCENT_PRESETS = {
           <input type="checkbox" id="setTargetNotif">
           <span class="dbx-toggle-label">Notify me when my session stop time arrives</span>
         </label>
+        <button type="button" class="btn-ghost btn-sm" id="test-stop-notification">Test browser notification</button>
       </div>
       <div class="target-row" style="margin:14px 0 0;">
         <span class="target-label">Remind me when idle:</span>
@@ -14191,17 +14192,23 @@ var EXTRA_ACCENT_PRESETS = {
   },true);
 
   async function showStopTimeNotification(gameName) {
-    if(!settings.targetNotif||!('Notification' in window)||Notification.permission!=='granted')return;
-    const title='PlayDex — Stop time reached';
-    const options={body:gameName,tag:'playdex-target',icon:'./icon-192.png'};
+    if(!settings.targetNotif)return;
+    if(!await sendStopNotification('PlayDex — Stop time reached',gameName)){
+      toast('Browser notification unavailable. The stop-time reminder is open in PlayDex.');
+    }
+  }
+
+  async function sendStopNotification(title,body,tag='playdex-target') {
+    if(!('Notification' in window)||Notification.permission!=='granted')return false;
+    const options={body,tag,icon:new URL('./icon-192.png',location.href).href};
     try{
       const registration=await navigator.serviceWorker?.getRegistration();
       if(registration?.active){
         await registration.showNotification(title,options);
-        return;
+        return true;
       }
     }catch{}
-    try{new Notification(title,options);}catch{}
+    try{new Notification(title,options);return true;}catch{return false;}
   }
 
   function renderStopCountdown(notify) {
@@ -15346,6 +15353,21 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   });
 
   const setTargetNotifEl = document.getElementById('setTargetNotif');
+  document.getElementById('test-stop-notification').addEventListener('click',async()=>{
+    if(!('Notification' in window)){
+      toast('This browser does not expose notifications here. Try the hosted PlayDex app.');
+      return;
+    }
+    try{
+      const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+      if(permission!=='granted'){
+        toast('Allow notifications for PlayDex in your browser’s site settings.');
+        return;
+      }
+      const sent=await sendStopNotification('PlayDex — Test notification','Stop-time reminders use this notification.','playdex-notification-test');
+      toast(sent?(settings.targetNotif?'Test notification sent.':'Test sent. Turn on stop-time notifications to receive reminders.'):'Could not send a notification. Try the hosted PlayDex app.');
+    }catch{toast('Could not request notification permission in this browser.');}
+  });
   setTargetNotifEl.checked = !!settings.targetNotif;
   setTargetNotifEl.addEventListener('change', e => {
     if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') {
@@ -18032,7 +18054,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '8.0.0';
+    const APP_VERSION = '8.1.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

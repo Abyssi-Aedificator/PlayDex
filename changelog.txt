@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 8.1.0
 -------------------
+- Add a browser notification test in Settings and show when stop-time notification delivery fails.
 - Send stop-time reminders through browser notifications on desktop and system notifications on Android.
 - Play a stop-time chime when the reminder opens and repeat it every 30 seconds until confirmed.
 - Select any minute by tapping or dragging on the session stop-time dial.
