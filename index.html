@@ -7896,6 +7896,8 @@ var EXTRA_ACCENT_PRESETS = {
   let targetToastShown = false;
   let stopReminderAudio;
   let stopReminderInterval;
+  let stopReminderTimeout;
+  let scheduledStopDeadline;
   let pendingDeleteGameId = null;
   let pendingRenameGameId = null;
   let editSessionId = null;
@@ -14211,8 +14213,24 @@ var EXTRA_ACCENT_PRESETS = {
     try{new Notification(title,options);return true;}catch{return false;}
   }
 
+  function scheduleStopReminder(deadline) {
+    if(scheduledStopDeadline===deadline)return;
+    clearTimeout(stopReminderTimeout);
+    scheduledStopDeadline=deadline;
+    if(!deadline||deadline<=Date.now())return;
+    stopReminderTimeout=setTimeout(()=>{
+      scheduledStopDeadline=undefined;
+      renderStopCountdown(true);
+    },Math.min(Math.max(0,deadline-Date.now()),2147483647));
+  }
+
+  document.addEventListener('visibilitychange',()=>{
+    if(activeSession?.plannedStop)renderStopCountdown(true);
+  });
+
   function renderStopCountdown(notify) {
     const deadline=activeSession?.plannedStop;
+    scheduleStopReminder(deadline?.at);
     document.getElementById('target-progress').hidden=!deadline;
     document.getElementById('stop-time-clear').hidden=!deadline;
     const picker=document.getElementById('stop-time-picker');

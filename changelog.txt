@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Schedule stop-time notifications independently of animation frames so reminders can fire in background tabs.
+
 Version 8.1.0
 -------------------
 - Add a browser notification test in Settings and show when stop-time notification delivery fails.
