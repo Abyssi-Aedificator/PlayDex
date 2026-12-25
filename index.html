@@ -13944,7 +13944,7 @@ var EXTRA_ACCENT_PRESETS = {
       const library=structuredClone(games);
       for(const game of library)if(!game.archived&&selected.has(game.id))game.gacha=selected.get(game.id);
       d2SaveLibrary(library);
-    });
+    },'Save',null,{startAtTop:true});
   };
 
   function correctGachaClaim(row) {

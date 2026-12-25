@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Open Manage Gacha games at the top of the list.
 - Redesign recorded Gacha spending with separate currency totals and aligned monthly rows.
 - Display Gacha claim history as individual rows with readable dates and a claim count.
 - Remove redeem codes from Gacha.
