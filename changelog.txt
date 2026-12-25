@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Replace session duration targets with a live stop-time picker, countdown, progress bar, and reminder.
+
 Version 8.0.0
 -------------------
 - Put archived games in a separate collapsible section in Games, closed by default.

@@ -913,11 +913,11 @@ opacity: 0.18;
   .pick-name { font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
   .pick-meta { font-size: 0.78rem; color: var(--text2); margin-top: 6px; min-height: 1.1em; }
 
-  .target-custom {
-    width: 110px;
-    padding: 5px 10px;
-    font-size: 0.75rem;
-  }
+  .live-stop-time { margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--surface2) 72%,transparent); text-align:left; }
+  .live-stop-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .live-stop-controls label { font-size:.82rem; font-weight:600; }
+  .live-stop-controls input[type="time"] { width:auto; }
+  .live-stop-time [hidden] { display:none; }
 
   .target-progress { margin: 12px 0 2px; }
 
@@ -6197,10 +6197,18 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn btn-pause" id="btn-pause" style="flex:1">Pause</button>
         <button class="btn btn-stop" id="btn-stop" style="flex:1">Stop Session</button>
       </div>
-      <div class="target-progress" id="target-progress" style="display:none">
-        <div class="progress-track"><div class="progress-fill" id="target-fill"></div></div>
-        <div class="target-text" id="target-text"></div>
-      </div>
+      <section class="live-stop-time" aria-label="Session stop time">
+        <form id="stop-time-form" class="live-stop-controls">
+          <label for="stop-time-input">Stop at</label>
+          <input type="time" id="stop-time-input" required>
+          <button class="btn-ghost" type="submit">Set time</button>
+          <button class="btn-ghost" type="button" id="stop-time-clear" hidden>Clear</button>
+        </form>
+        <div class="target-progress" id="target-progress" hidden>
+          <div class="target-text" id="target-text" role="timer"></div>
+          <div class="progress-track" id="stop-time-progress" role="progressbar" aria-label="Time elapsed toward stop time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="target-fill"></div></div>
+        </div>
+      </section>
       <div id="live-hltb" hidden></div>
       <div class="live-chase" id="live-chase" style="display:none"></div>
     </div>
@@ -6253,16 +6261,6 @@ var EXTRA_ACCENT_PRESETS = {
 
     <div class="card" id="start-game-card">
       <div class="card-header">Start a Game</div>
-      <div class="target-row">
-        <span class="target-label">Target:</span>
-        <div class="target-presets" id="target-presets">
-          <button class="target-opt on" type="button" data-target="0">Off</button>
-          <button class="target-opt" type="button" data-target="30">30m</button>
-          <button class="target-opt" type="button" data-target="60">1h</button>
-          <button class="target-opt" type="button" data-target="120">2h</button>
-        </div>
-        <input class="target-custom" id="target-custom" type="number" min="1" max="1440" inputmode="numeric" placeholder="Custom min">
-      </div>
       <div class="field-group"><label for="start-platform">Platform</label><select id="start-platform"></select></div>
       <button class="btn-ghost btn-accent" id="pick-game-btn-today" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
       <div class="game-buttons" id="start-game-buttons">
@@ -6861,7 +6859,7 @@ var EXTRA_ACCENT_PRESETS = {
         </label>
         <label class="dbx-toggle">
           <input type="checkbox" id="setTargetNotif">
-          <span class="dbx-toggle-label">Notify me when a session hits its time target</span>
+          <span class="dbx-toggle-label">Notify me when my session stop time arrives</span>
         </label>
       </div>
       <div class="target-row" style="margin:14px 0 0;">
@@ -7499,8 +7497,8 @@ var EXTRA_ACCENT_PRESETS = {
 <!-- Target reached modal -->
 <div class="modal-overlay" id="target-reached-modal">
   <div class="modal">
-    <h3>Target reached!</h3>
-    <p class="modal-subheader">Your session has hit its time target. Keep going or wrap up whenever you're ready.</p>
+    <h3>Stop time reached</h3>
+    <p class="modal-subheader">Your planned stop time has arrived. Stop the session when you’re ready.</p>
     <div class="modal-actions">
       <button class="btn-primary" id="target-reached-ok">Got it</button>
     </div>
@@ -7852,7 +7850,6 @@ var EXTRA_ACCENT_PRESETS = {
     input.setAttribute('aria-valuetext',label);
     input.previousElementSibling.textContent=label;
   }
-  let pendingTargetMin = 0;
   let targetToastShown = false;
   let pendingDeleteGameId = null;
   let pendingRenameGameId = null;
@@ -8487,6 +8484,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (session.pauses!==undefined && (!Array.isArray(session.pauses) || session.pauses.some(pause=>!record(pause) || !date(pause.from) || !date(pause.to) || Date.parse(pause.to)<Date.parse(pause.from)))) throw new Error('Invalid session pauses');
       if (session.pausedAt!=null && !date(session.pausedAt)) throw new Error('Invalid pause date');
       if (session.targetMs!=null && (!Number.isFinite(session.targetMs) || session.targetMs<0)) throw new Error('Invalid session target');
+      if(session.plannedStop!=null&&(!Number.isFinite(session.plannedStop.setAt)||!Number.isFinite(session.plannedStop.at)||session.plannedStop.at<=session.plannedStop.setAt||!Number.isFinite(new Date(session.plannedStop.at).getTime())))throw new Error('Invalid session stop time');
       if(session.healthIgnored!==undefined&&typeof session.healthIgnored!=='boolean')throw Error('Invalid session health review status');
     });
     validateLegacyContentData(data);
@@ -9325,11 +9323,6 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function startGame(gameId, playthroughId) {
     if (activeSession) { toast('Stop the current session first'); return; }
-    const customTarget=document.getElementById('target-custom');
-    if(!customTarget.checkValidity()){
-      goTab('today');customTarget.reportValidity();
-      toast('Enter a whole-minute target from 1 to 1440, or choose Off.');return;
-    }
     const entry = contentEntry(gameId);
     const game = games.find(g => g.id === gameId);
     if (!rotationEntryEligible(game)) return;
@@ -9345,14 +9338,11 @@ var EXTRA_ACCENT_PRESETS = {
       durationMs: null,
       synced: false,
       pauses: [],
-      pausedAt: null,
-      targetMs: pendingTargetMin * 60000 || 0
+      pausedAt: null
     };
     targetToastShown = false;
     persistSessionReplacement([...sessions, session]);
-    pendingTargetMin = 0;
-    document.querySelectorAll('#target-presets .target-opt').forEach(button => button.classList.toggle('on', button.dataset.target === '0'));
-    document.getElementById('target-custom').value = '';
+    document.getElementById('stop-time-input').value = '';
     toast('Started: ' + game.name);
     render();
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
@@ -10333,7 +10323,7 @@ var EXTRA_ACCENT_PRESETS = {
     if (isActive) {
       document.getElementById('active-game-name').textContent = activeSession.gameName;
       document.getElementById('active-start').textContent = fmtTime(activeSession.start);
-      document.getElementById('target-progress').style.display = activeSession.targetMs ? '' : 'none';
+      renderStopCountdown(false);
       updateLiveCardPauseState();
       const activeGame = games.find(g => g.id === activeSession.gameId);
       const cover = activeGame && activeGame.image;
@@ -14086,22 +14076,60 @@ var EXTRA_ACCENT_PRESETS = {
   document.getElementById('btn-stop').addEventListener('click', stopSession);
   document.getElementById('btn-pause').addEventListener('click', togglePause);
 
-  // --- Session target picker ---
-  document.querySelectorAll('#target-presets .target-opt').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#target-presets .target-opt').forEach(b => b.classList.toggle('on', b === btn));
-      pendingTargetMin = Number(btn.dataset.target) || 0;
-      document.getElementById('target-custom').value = '';
-    });
-  });
+  // The next occurrence of the chosen local time may be tomorrow.
+  function nextSessionStopTime(value, now) {
+    const [hour,minute]=value.split(':').map(Number);
+    const date=new Date(now);
+    date.setHours(hour,minute,0,0);
+    if(date.getTime()<=now){
+      date.setDate(date.getDate()+1);
+      date.setHours(hour,minute,0,0);
+    }
+    return date.getTime();
+  }
 
-  document.getElementById('target-custom').addEventListener('input', e => {
-    const valid=e.target.checkValidity();
-    pendingTargetMin=valid?Number(e.target.value)||0:0;
-    document.querySelectorAll('#target-presets .target-opt').forEach(button=>button.classList.remove('on'));
-    const preset=valid?document.querySelector('#target-presets .target-opt[data-target="'+pendingTargetMin+'"]'):null;
-    if(preset)preset.classList.add('on');
+  function saveSessionStopTime(value) {
+    if(!activeSession)return;
+    const session={...activeSession};
+    if(value){
+      const setAt=Date.now();
+      session.plannedStop={setAt,at:nextSessionStopTime(value,setAt)};
+    }else delete session.plannedStop;
+    try{persistSessionReplacement(sessions.map(entry=>entry.id===session.id?session:entry));}
+    catch(error){toast(error.message);return;}
+    targetToastShown=false;
+    document.getElementById('stop-time-input').value='';
+    renderStopCountdown(false);
+  }
+
+  function renderStopCountdown(notify) {
+    const deadline=activeSession?.plannedStop;
+    document.getElementById('target-progress').hidden=!deadline;
+    document.getElementById('stop-time-clear').hidden=!deadline;
+    if(!deadline)return;
+    const {at,setAt}=deadline;
+    const remaining=Math.max(0,at-Date.now());
+    const percent=Math.max(0,Math.min(100,Math.floor((1-remaining/(at-setAt))*100)));
+    const stopDate=new Date(at);
+    const label=fmtTime(at)+(dateKey(at)===todayStr()?'':' · '+stopDate.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+    document.getElementById('target-fill').style.width=percent+'%';
+    document.getElementById('stop-time-progress').setAttribute('aria-valuenow',String(percent));
+    document.getElementById('target-text').textContent=remaining?fmtDuration(Math.ceil(remaining/1000)*1000)+' left · Stop at '+label:'Stop time reached · '+label;
+    if(notify&&!remaining&&!targetToastShown){
+      targetToastShown=true;
+      if(navigator.vibrate)navigator.vibrate([80,60,80]);
+      document.getElementById('target-reached-modal').classList.add('open');
+      if(settings.targetNotif&&'Notification' in window&&Notification.permission==='granted'){
+        try{new Notification('PlayDex — Stop time reached',{body:activeSession.gameName,tag:'playdex-target'});}catch{}
+      }
+    }
+  }
+
+  document.getElementById('stop-time-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    saveSessionStopTime(document.getElementById('stop-time-input').value);
   });
+  document.getElementById('stop-time-clear').onclick=()=>saveSessionStopTime('');
 
   // --- Filter date ---
   const filterDateField = createCalField('filter-date', v => {
@@ -15091,24 +15119,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
           }
         }
       }
-      const tgt = activeSession.targetMs;
-      const tp = document.getElementById('target-progress');
-      if (tgt > 0) {
-        tp.style.display = '';
-        const pct = Math.min(100, Math.round(elapsed / tgt * 100));
-        document.getElementById('target-fill').style.width = pct + '%';
-        document.getElementById('target-text').textContent = fmtDurationShort(elapsed) + ' of ' + fmtDurationShort(tgt) + ' (' + pct + '%)';
-        if (elapsed >= tgt && !targetToastShown) {
-          targetToastShown = true;
-          if (typeof navigator !== 'undefined' && navigator.vibrate) { navigator.vibrate([80, 60, 80]); }
-          document.getElementById('target-reached-modal').classList.add('open');
-          if (settings.targetNotif && 'Notification' in window && Notification.permission === 'granted') {
-            try { new Notification('PlayDex — Target reached!', { body: (activeSession.gameName || 'Session') + ' · ' + fmtDurationShort(elapsed), tag: 'playdex-target' }); } catch (_) {}
-          }
-        }
-      } else {
-        tp.style.display = 'none';
-      }
+      renderStopCountdown(true);
       if (settings.tabTitle) {
         const paused = !!activeSession && !!activeSession.pausedAt;
         const pausedMs = paused ? Date.now() - new Date(activeSession.pausedAt).getTime() : 0;
