@@ -14852,16 +14852,17 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function saveSessionStopTime(value) {
-    if(!activeSession)return;
+    if(!activeSession)return false;
     const session={...activeSession};
     if(value){
       const setAt=Date.now();
       session.plannedStop={setAt,at:nextSessionStopTime(value,setAt)};
     }else delete session.plannedStop;
     try{persistSessionReplacement(sessions.map(entry=>entry.id===session.id?session:entry));}
-    catch(error){toast(error.message);return;}
+    catch(error){toast(error.message);return false;}
     targetToastShown=false;
     renderStopCountdown(false);
+    return true;
   }
 
   function unlockStopReminderAudio() {
@@ -18733,6 +18734,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     deferredInstallPrompt = null;
   });
   document.getElementById('target-reached-ok').addEventListener('click', () => {
+    const deadline=activeSession?.plannedStop;
+    if(deadline&&deadline.at<=Date.now()&&!saveSessionStopTime(''))return;
     clearInterval(stopReminderInterval);
     document.getElementById('target-reached-modal').classList.remove('open');
   });
