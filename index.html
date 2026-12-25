@@ -1869,6 +1869,13 @@ opacity: 0.18;
   .gacha-overview:empty { display:none; }
   .gacha-overview h3 { font-size:.92rem; margin:0 0 8px; }
   .gacha-overview section { padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
+  .gacha-spending-totals { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .gacha-spending-totals strong { padding:6px 10px; border-radius:var(--radius-sm); background:var(--accent-dim); color:var(--text); font-variant-numeric:tabular-nums; }
+  .gacha-spending-months { list-style:none; padding:0; margin:0; }
+  .gacha-spending-months li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; padding:9px 0; border-top:1px solid var(--border); font-size:.84rem; }
+  .gacha-spending-months time { color:var(--text2); }
+  .gacha-spending-months li:last-child { padding-bottom:0; }
+  .gacha-spending-amount { font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .gacha-chart-row + .gacha-chart-row { margin-top:12px; }
   .gacha-chart-title { font-size:.84rem; font-weight:600; overflow-wrap:anywhere; }
   .gacha-chart-bar { display:flex; height:8px; margin:5px 0; border-radius:999px; overflow:hidden; background:var(--border); }
@@ -13793,7 +13800,7 @@ var EXTRA_ACCENT_PRESETS = {
       }
     }
     const formatTotals=values=>[...values].sort(([a],[b])=>a.localeCompare(b)).map(([currency,total])=>
-      new Intl.NumberFormat(undefined,{style:'currency',currency,currencyDisplay:'code'}).format(total)).join(' · ');
+      new Intl.NumberFormat(undefined,{style:'currency',currency,currencyDisplay:'code'}).format(total));
     const rows=recorded.map(({game,report})=>{
       const segments=[['claimed',report.claimed.length],['missed',report.missed],['remaining',report.remaining]];
       const bars=segments.filter(([,count])=>count>0).map(([key,count])=>
@@ -13804,9 +13811,14 @@ var EXTRA_ACCENT_PRESETS = {
     }).join('');
     document.getElementById('gacha-overview').innerHTML=recorded.length?
       '<section><h3>Reward progress by game</h3>'+rows+'</section>'+
-      '<section><h3>Recorded spending</h3><p class="backup-hint">'+unknownPrices+' purchases without a price</p>'+
-      (spending.size?'<strong>'+escHtml(formatTotals(spending))+'</strong><ul>'+
-        [...months].sort(([a],[b])=>b.localeCompare(a)).map(([month,totals])=>'<li>'+month+' · '+escHtml(formatTotals(totals))+'</li>').join('')+'</ul>':'')+
+      '<section><h3>Recorded spending</h3>'+
+      (unknownPrices?'<p class="backup-hint">'+unknownPrices+(unknownPrices===1?' purchase is missing a price.':' purchases are missing prices.')+'</p>':'')+
+      (spending.size?'<div class="gacha-spending-totals" role="group" aria-label="Total by currency">'+
+        formatTotals(spending).map(total=>'<strong>'+escHtml(total)+'</strong>').join('')+'</div><ul class="gacha-spending-months" aria-label="Monthly spending">'+
+        [...months].sort(([a],[b])=>b.localeCompare(a)).map(([month,totals])=>{
+          const label=new Date(month+'-01T00:00:00Z').toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+          return '<li><time datetime="'+month+'">'+escHtml(label)+'</time><span class="gacha-spending-amount">'+escHtml(formatTotals(totals).join(' · '))+'</span></li>';
+        }).join('')+'</ul>':'<p class="backup-hint">Add a pass price to see spending here.</p>')+
       '</section>':'';
   }
 
