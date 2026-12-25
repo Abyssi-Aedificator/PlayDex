@@ -1904,15 +1904,6 @@ opacity: 0.18;
   .gacha-card-footer .gacha-pass-actions { box-sizing:border-box; flex:1 1 100%; margin:0; padding:8px; background:var(--surface); border-radius:var(--radius-sm); }
   @media (max-width:580px) { .gacha-filters { grid-template-columns:minmax(0,1fr) auto; } .gacha-filters > :first-child { grid-column:1 / -1; } }
   #d2-editor-body input[id^="gacha-"]:not([type="checkbox"]) { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); background:var(--surface2); font:inherit; }
-  .gacha-editor { display:grid; gap:12px; }
-  .gacha-editor-section { min-width:0; padding:12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
-  .gacha-editor-section h4 { margin:0 0 10px; color:var(--text); font-size:.88rem; }
-  .gacha-editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-  .gacha-editor-grid .field-group { min-width:0; margin:0; }
-  .gacha-editor-choice { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 8px; border-radius:var(--radius-sm); cursor:pointer; overflow-wrap:anywhere; }
-  .gacha-editor-choice:hover { background:var(--accent-dim); }
-  #d2-editor-body .gacha-editor-choice input[type="checkbox"] { flex:0 0 18px; width:18px; height:18px; min-width:18px; min-height:18px; margin:0; padding:0; accent-color:var(--accent); }
-  @media(max-width:480px) { .gacha-editor-grid { grid-template-columns:minmax(0,1fr); } }
   .play-order-cleanup-copy { margin:0 0 14px; color:var(--text2); font-size:.85rem; line-height:1.5; }
   .play-order-cleanup-list { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
   .play-order-cleanup-list li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
@@ -13699,10 +13690,6 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function validGachaAccountExtras(account) {
-    const goal=account.goal;
-    if(goal!==undefined&&(!goal||typeof goal.currency!=='string'||!goal.currency.trim()||
-      ![goal.balance,goal.target,goal.daily].every(Number.isSafeInteger)||goal.balance<0||goal.target<=0||goal.daily<0||
-      typeof goal.typeId!=='string'))return false;
     return account.redeemed===undefined||(account.redeemed&&typeof account.redeemed==='object'&&
       !Array.isArray(account.redeemed)&&Object.values(account.redeemed).every(value=>typeof value==='string'&&Number.isFinite(Date.parse(value))));
   }
@@ -13887,7 +13874,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(wasOpen&&historyPanel.querySelector('details'))historyPanel.querySelector('details').open=true;
       historyPanel.dataset.rendered=historySignature;
     }
-    const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.image,game.gachaPass,game.gachaPassHistory,status,report,game.account.goal])]);
+    const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.image,game.gachaPass,game.gachaPassHistory,status,report])]);
     if(lastGachaRender===signature)return;
     const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
     const previous=document.activeElement?.closest('[data-gacha-action]');
@@ -13908,13 +13895,11 @@ var EXTRA_ACCENT_PRESETS = {
           ' · Resets in <span data-gacha-reset="'+status.nextReset+'">'+Math.max(0,Math.ceil((status.nextReset-now)/60000))+'m</span>'+
           ' · Next reset '+escHtml(new Date(status.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</p>':'')+
         (pass?gachaPassReportHtml(pass,report):'')+
-        gachaGoalSummary(game,now)+
         '<div class="gacha-card-footer">'+
         (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'" data-period="'+milestoneAttr(pass.id)+'">'+
           (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+
         (!pass?'<button class="btn-primary btn-sm" type="button" data-gacha-action="edit">Record purchase</button>':'')+
         '<div class="gacha-pass-actions" role="group" aria-label="Pass actions">'+
-        '<button class="btn-ghost btn-sm" type="button" data-gacha-action="goal">Savings goal</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="codes">Redeem codes</button>'+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">Edit pass</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="renew">Renew</button>':'')+
@@ -13975,38 +13960,6 @@ var EXTRA_ACCENT_PRESETS = {
   window.addEventListener('load',()=>{
     if(location.hash==='#gacha')goTab('gacha');
   });
-
-  function gachaGoalSummary(row,now) {
-    const goal=row.account.goal;
-    if(!goal||goal.typeId!==row.type.id)return '';
-    const remaining=row.type.periods.reduce((sum,period)=>sum+gachaPassReport(period,now).remaining,0);
-    return '<p class="backup-hint">'+escHtml(goal.currency)+' · '+goal.balance+' / '+goal.target+' saved · '+
-      Math.max(0,goal.target-goal.balance)+' to go · '+remaining*goal.daily+' projected from this pass</p>';
-  }
-
-  function editGachaGoal(row) {
-    const goal=row.account.goal||{};
-    const field=(key,label,type)=>'<div class="field-group"><label for="gacha-goal-'+key+'">'+label+'</label><input id="gacha-goal-'+key+
-      '" type="'+type+'" value="'+milestoneAttr(String(goal[key]??''))+'"></div>';
-    d2Edit('Savings goal','<div class="gacha-editor"><p class="backup-hint">Projected rewards use the remaining claims for '+escHtml(row.type.name)+'.</p>'+
-      '<section class="gacha-editor-section"><h4>Goal and rewards</h4><div class="gacha-editor-grid">'+
-      field('currency','Currency name','text')+field('balance','Current balance','number')+
-      field('target','Target balance','number')+field('daily','Reward per claim (optional)','number')+
-      '</div></section>'+
-      (row.account.goal?'<label class="gacha-editor-choice"><input id="gacha-goal-clear" type="checkbox"><span>Remove savings goal</span></label>':'')+
-      '</div>',()=>{
-      updateGachaGame(row.gameId,accounts=>{
-        const account=accounts.find(a=>a.id===row.account.id);
-        if(!account)throw Error('Account is unavailable.');
-        if(document.getElementById('gacha-goal-clear')?.checked){delete account.goal;return;}
-        const value=key=>document.getElementById('gacha-goal-'+key).value.trim();
-        const next={typeId:row.type.id,currency:value('currency'),balance:Number(value('balance')),
-          target:Number(value('target')),daily:Number(value('daily'))};
-        if(!validGachaAccountExtras({goal:next}))throw Error('Enter a currency, a nonnegative balance and a positive target.');
-        account.goal=next;
-      });
-    });
-  }
 
   function editGachaCodes(row) {
     const game=games.find(g=>g.id===row.gameId);
@@ -14136,7 +14089,6 @@ var EXTRA_ACCENT_PRESETS = {
     if(button.dataset.gachaAction==='edit'){editGachaPass(game);return;}
     if(button.dataset.gachaAction==='renew'){editGachaPass(game,true);return;}
     if(button.dataset.gachaAction==='correct'){correctGachaClaim(game);return;}
-    if(button.dataset.gachaAction==='goal'){editGachaGoal(game);return;}
     if(button.dataset.gachaAction==='codes'){editGachaCodes(game);return;}
     const status=gachaPassStatus(game.gachaPass,Date.now());
     if(status.day!==button.dataset.rewardDay||game.gachaPass?.id!==button.dataset.period){renderGachaPasses();return;}
