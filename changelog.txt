@@ -3,27 +3,13 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
-- Open Manage Gacha games at the top of the list.
-- Redesign recorded Gacha spending with separate currency totals and aligned monthly rows.
-- Display Gacha claim history as individual rows with readable dates and a claim count.
-- Remove redeem codes from Gacha.
-- Remove savings goals from Gacha.
-- Remove the Manage Gacha account action.
-- Clear the finished stop-time countdown when the reminder is confirmed.
-- Prefill the previous price and currency when renewing a Gacha pass.
-- Redesign the Gacha account and savings goal dialogs and fix oversized checkboxes.
-- Keep pass actions visible on each Gacha card.
-- Open Game details by selecting the game title on a Gacha pass card.
-- Restyle the Gacha dashboard with library covers, compact filters, and a separate menu for pass actions.
-- Expand Gacha with multiple accounts, independent pass types, early renewals, claim corrections, savings goals, redeem codes, and 7, 30, and 90-day reports.
-- Widen the Gacha tab and add a 30-day claim history graph alongside monthly passes.
-- Show reward progress and spending totals in Gacha, with filters for unclaimed, expiring, and expired passes.
-- Offer optional reminders before a Gacha game resets when its monthly pass reward is still unclaimed.
-- Record monthly pass prices, compare claimed, missed, and remaining rewards, and retain expired passes when recording a renewal.
-- Track monthly pass purchases, expiry dates, and daily reward claims in a new Gacha tab with a configurable reset time per game.
-- Ask whether to remove archived or deleted library games from the map when opening Play order.
-- Style the Play order cleanup prompt with themed game rows and status badges.
-- Schedule stop-time notifications independently of animation frames so reminders can fire in background tabs.
+- Track monthly pass purchases, expiry dates, and daily rewards in the new Gacha tab. Set each pass’s daily reset time and time zone, mark rewards as claimed, and correct past claims.
+- Schedule early renewals for Gacha passes. Renewals carry over the previous price and currency and keep earlier purchases in the history.
+- Find Gacha games, accounts, or passes with search and status filters. Select a game title to open Game details and use the pass actions directly from its card.
+- Review claimed, missed, and remaining Gacha rewards, chart daily claim history over 7, 30, or 90 days, and see monthly spending totals by currency.
+- Set optional Gacha reminders for unclaimed rewards before the next daily reset.
+- Review archived or deleted games when opening Play order and choose whether to remove them and their links from the map.
+- Schedule stop-time reminders independently of screen updates so they can fire in background tabs. Confirming a reminder clears the finished countdown and keeps the play session running.
 
 Version 8.1.0
 -------------------
