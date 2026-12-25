@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Redesign the Gacha account and savings goal dialogs and fix oversized checkboxes.
 - Keep pass actions visible on each Gacha card.
 - Open Game details by selecting the game title on a Gacha pass card.
 - Restyle the Gacha dashboard with library covers, compact filters, and a separate menu for pass actions.
