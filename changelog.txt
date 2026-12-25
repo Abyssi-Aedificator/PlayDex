@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show a circular 24-hour reset countdown on active Gacha passes.
 - Track monthly pass purchases, optional expiry dates, and daily rewards in the new Gacha tab. Set each pass’s daily reset time and time zone, mark rewards as claimed, and correct past claims.
 - Schedule early renewals for Gacha passes. Renewals carry over the previous price and currency and keep earlier purchases in the history.
 - Find Gacha games, accounts, or passes with search and status filters. Select a game title to open Game details and use the pass actions directly from its card.
