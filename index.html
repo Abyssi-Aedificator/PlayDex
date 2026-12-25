@@ -1857,6 +1857,7 @@ opacity: 0.18;
   .gacha-pass-head,.gacha-pass-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .gacha-pass-head { justify-content:flex-start; column-gap:14px; overflow-wrap:anywhere; }
   .gacha-pass-head > .play-order-cleanup-status { margin-inline-start:auto; }
+  .gacha-pass-head:has(.gacha-reset-row) { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
   .gacha-pass-actions { margin-top:10px; }
   .gacha-pass details { margin-top:10px; color:var(--text2); font-size:.82rem; }
   .gacha-pass details p { margin-top:6px; overflow-wrap:anywhere; }
@@ -1864,6 +1865,10 @@ opacity: 0.18;
   .gacha-reset-ring { display:grid; place-items:center; flex:0 0 74px; height:74px; padding:5px; border-radius:50%; background:conic-gradient(var(--accent) var(--remaining,0%),var(--border) 0); }
   .gacha-reset-ring span { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:var(--surface2); color:var(--text); font-size:.76rem; font-weight:700; font-variant-numeric:tabular-nums; }
   .gacha-reset-copy { min-width:0; color:var(--text2); font-size:.82rem; }
+  @media(max-width:600px) {
+    .gacha-pass-head:has(.gacha-reset-row) { grid-template-columns:minmax(0,1fr) auto; }
+    .gacha-pass-head > .gacha-reset-row { grid-column:1 / -1; grid-row:2; justify-self:center; }
+  }
   .gacha-pass .gacha-claim-history { border:1px solid var(--border); border-radius:var(--radius-sm); }
   .gacha-claim-history summary { padding:10px 12px; color:var(--text); font-weight:600; cursor:pointer; }
   .gacha-claim-history summary span { margin-inline-start:6px; padding:2px 7px; border-radius:999px; background:var(--accent-dim); }
