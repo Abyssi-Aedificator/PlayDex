@@ -1857,7 +1857,8 @@ opacity: 0.18;
   .gacha-pass-head,.gacha-pass-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .gacha-pass-head { justify-content:flex-start; column-gap:14px; overflow-wrap:anywhere; }
   .gacha-pass-head > .play-order-cleanup-status { margin-inline-start:auto; }
-  .gacha-pass-head:has(.gacha-reset-row) { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  .gacha-pass-head:has(.gacha-reset-row) { display:grid; grid-template-columns:fit-content(45%) minmax(0,1fr) auto; }
+  .gacha-pass-head > .gacha-reset-row { justify-self:center; }
   .gacha-pass-actions { margin-top:10px; }
   .gacha-pass details { margin-top:10px; color:var(--text2); font-size:.82rem; }
   .gacha-pass details p { margin-top:6px; overflow-wrap:anywhere; }
@@ -6276,7 +6277,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">8.1.0</span>
+    <span class="version-badge">9.0.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -18698,7 +18699,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '8.1.0';
+    const APP_VERSION = '9.0.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
