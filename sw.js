@@ -1,6 +1,6 @@
 /* PlayDex service worker */
 const SW_VERSION = '8.0.0';
-const CACHE_NAME = 'playdex-v0639';
+const CACHE_NAME = 'playdex-v0640';
 const UPDATE_CACHE = 'playdex-update-control';
 const APPROVED_KEY = new URL('./__approved-version__', self.registration.scope).href;
 const APP_SHELL = ['./', './index.html', './changelog.txt', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png', './assets/material/RobotoFlex.ttf'];
@@ -78,5 +78,16 @@ self.addEventListener('fetch', event => {
       return response;
     }
     return fetch(request);
+  })());
+});
+self.addEventListener('notificationclick', event => {
+  if (event.notification.tag !== 'playdex-target') return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const scope = self.registration.scope;
+    const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    const app = windows.find(client => client.url.startsWith(scope));
+    if (app) return app.focus();
+    return self.clients.openWindow(scope);
   })());
 });

@@ -14190,6 +14190,20 @@ var EXTRA_ACCENT_PRESETS = {
     if(activeSession?.plannedStop||event.target.closest('#stop-time-picker'))unlockStopReminderAudio();
   },true);
 
+  async function showStopTimeNotification(gameName) {
+    if(!settings.targetNotif||!('Notification' in window)||Notification.permission!=='granted')return;
+    const title='PlayDex — Stop time reached';
+    const options={body:gameName,tag:'playdex-target',icon:'./icon-192.png'};
+    try{
+      const registration=await navigator.serviceWorker?.getRegistration();
+      if(registration?.active){
+        await registration.showNotification(title,options);
+        return;
+      }
+    }catch{}
+    try{new Notification(title,options);}catch{}
+  }
+
   function renderStopCountdown(notify) {
     const deadline=activeSession?.plannedStop;
     document.getElementById('target-progress').hidden=!deadline;
@@ -14220,9 +14234,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(navigator.vibrate)navigator.vibrate([80,60,80]);
       document.getElementById('target-reached-modal').classList.add('open');
       startStopReminderSound(at);
-      if(settings.targetNotif&&'Notification' in window&&Notification.permission==='granted'){
-        try{new Notification('PlayDex — Stop time reached',{body:activeSession.gameName,tag:'playdex-target'});}catch{}
-      }
+      void showStopTimeNotification(activeSession.gameName);
     }
   }
 
