@@ -1885,7 +1885,6 @@ opacity: 0.18;
   .gacha-history-data { margin-top:12px; font-size:.82rem; color:var(--text2); }
   .gacha-history-data ul { margin:8px 0 0; padding-left:20px; }
   .gacha-history-bars { grid-template-columns:repeat(var(--history-days,30),minmax(0,1fr)); }
-  .gacha-purchase-tools { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
   #tab-gacha .gacha-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
   #tab-gacha .gacha-heading .card-header { margin:0; }
   .gacha-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto; align-items:end; gap:8px; padding:12px 0; border-block:1px solid var(--border); }
@@ -13900,7 +13899,6 @@ var EXTRA_ACCENT_PRESETS = {
           (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+
         (!pass?'<button class="btn-primary btn-sm" type="button" data-gacha-action="edit">Record purchase</button>':'')+
         '<div class="gacha-pass-actions" role="group" aria-label="Pass actions">'+
-        '<button class="btn-ghost btn-sm" type="button" data-gacha-action="codes">Redeem codes</button>'+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">Edit pass</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="renew">Renew</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="correct">Correct claim</button>':'')+
@@ -13961,63 +13959,12 @@ var EXTRA_ACCENT_PRESETS = {
     if(location.hash==='#gacha')goTab('gacha');
   });
 
-  function editGachaCodes(row) {
-    const game=games.find(g=>g.id===row.gameId);
-    if(!game)return;
-    const codes=(game.gachaCodes||[]).slice().sort((a,b)=>(a.expires||'9999-12-31').localeCompare(b.expires||'9999-12-31'));
-    const day=row.gachaPass?gachaRewardWindow(row.gachaPass).day:todayStr();
-    d2Edit('Redeem codes','<p class="backup-hint">'+escHtml(row.account.name)+' · Expiry is the last usable reward date.</p>'+
-      codes.map((code,index)=>{
-        const redeemed=Object.hasOwn(row.account.redeemed||{},code.id);
-        const expired=code.expires&&code.expires<day;
-        return '<div class="gacha-pass"><strong>'+escHtml(code.text)+'</strong>'+
-          (code.expires?'<p class="backup-hint">'+(expired?'Expired ':'Expires ')+code.expires+'</p>':'')+
-          '<div class="gacha-purchase-tools"><button class="btn-ghost" type="button" data-gacha-copy="'+index+'">Copy</button>'+
-          '<label><input type="checkbox" data-gacha-code="'+index+'"'+(redeemed?' checked':'')+(expired&&!redeemed?' disabled':'')+'> Redeemed</label>'+
-          '<label><input type="checkbox" data-gacha-delete="'+index+'"> Remove for all accounts</label></div>'+
-          '<details><summary>Edit code</summary><div class="field-group"><label for="gacha-code-text-'+index+'">Code</label>'+
-          '<input type="text" id="gacha-code-text-'+index+'" value="'+milestoneAttr(code.text)+'"></div>'+
-          '<div class="field-group"><label for="gacha-code-date-'+index+'">Expiry</label>'+
-          '<input type="date" id="gacha-code-date-'+index+'" value="'+(code.expires||'')+'"></div></details></div>';
-      }).join('')+
-      '<div class="field-group"><label for="gacha-code-new">New code</label><input id="gacha-code-new" type="text" maxlength="160"></div>'+
-      '<div class="field-group"><label for="gacha-code-expiry">Expiry (optional)</label><input id="gacha-code-expiry" type="date"></div>',()=>{
-      updateGachaGame(row.gameId,(accounts,draft)=>{
-        const account=accounts.find(a=>a.id===row.account.id);
-        if(!account)throw Error('Account is unavailable.');
-        let next=draft.gachaCodes||[];
-        account.redeemed=Object.assign(Object.create(null),account.redeemed);
-        for(const [index,code] of codes.entries()){
-          if(document.querySelector('[data-gacha-delete="'+index+'"]').checked){
-            next=next.filter(c=>c.id!==code.id);
-            for(const entry of accounts)if(entry.redeemed)delete entry.redeemed[code.id];
-          }else if(next.some(c=>c.id===code.id)){
-            next=next.map(item=>item.id===code.id?{...item,text:document.getElementById('gacha-code-text-'+index).value.trim(),
-              expires:document.getElementById('gacha-code-date-'+index).value}:item);
-            if(document.querySelector('[data-gacha-code="'+index+'"]').checked)
-              account.redeemed[code.id]||=new Date().toISOString();
-            else delete account.redeemed[code.id];
-          }
-        }
-        const text=document.getElementById('gacha-code-new').value.trim();
-        const expires=document.getElementById('gacha-code-expiry').value;
-        if(text)next=[...next,{id:crypto.randomUUID(),text,expires}];
-        if(!validGachaCodes(next))throw Error('Enter a unique code and a valid expiry date.');
-        draft.gachaCodes=next;
-      });
-    });
-    document.querySelectorAll('[data-gacha-copy]').forEach(button=>button.onclick=async()=>{
-      try{await navigator.clipboard.writeText(codes[Number(button.dataset.gachaCopy)].text);toast('Code copied.');}
-      catch{toast('Clipboard unavailable. Select the code text to copy it.');}
-    });
-  }
-
   function updateGachaGame(gameId,update) {
     const library=structuredClone(games);
     const game=library.find(entry=>entry.id===gameId&&entry.gacha&&!entry.archived);
     if(!game)throw Error('This game is no longer available in Gacha.');
     game.gachaAccounts=structuredClone(gachaAccounts(game));
-    update(game.gachaAccounts,game);
+    update(game.gachaAccounts);
     delete game.gachaPass;
     delete game.gachaPassHistory;
     if(games.some(entry=>entry.id===gameId&&!entry.gachaAccounts&&(entry.gachaPass||entry.gachaPassHistory?.length)))dbxRecovery();
@@ -14089,7 +14036,6 @@ var EXTRA_ACCENT_PRESETS = {
     if(button.dataset.gachaAction==='edit'){editGachaPass(game);return;}
     if(button.dataset.gachaAction==='renew'){editGachaPass(game,true);return;}
     if(button.dataset.gachaAction==='correct'){correctGachaClaim(game);return;}
-    if(button.dataset.gachaAction==='codes'){editGachaCodes(game);return;}
     const status=gachaPassStatus(game.gachaPass,Date.now());
     if(status.day!==button.dataset.rewardDay||game.gachaPass?.id!==button.dataset.period){renderGachaPasses();return;}
     const claims=status.claimed?game.gachaPass.claims.filter(day=>day!==status.day):[...game.gachaPass.claims,status.day];

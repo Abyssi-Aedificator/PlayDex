@@ -75,7 +75,7 @@ The Gacha overview charts claimed, missed, and remaining rewards by game and gro
 
 **Claim history** charts the last 30 days of recorded rewards from current and past passes, grouped by each game’s reward date. Expand **View daily counts** to read the values.
 
-Use **Manage games** to show library games in Gacha. Use **Renew** to schedule another purchase for the same pass type. The purchase date and first reward date are separate. Use **Correct claim** for past reward dates. **Redeem codes** tracks redemption separately for each account. Search and status filters also narrow the reports. Claim history supports 7, 30 and 90 days.
+Use **Manage games** to show library games in Gacha. Use **Renew** to schedule another purchase for the same pass type. The purchase date and first reward date are separate. Use **Correct claim** for past reward dates. Search and status filters also narrow the reports. Claim history supports 7, 30 and 90 days.
 
 ## Personal milestones
 
