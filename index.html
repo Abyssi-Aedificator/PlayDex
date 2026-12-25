@@ -5168,6 +5168,7 @@ opacity: 0.18;
   .mx-stop-time :is(.mx-time-part,.mx-period button)[aria-pressed="true"] { background:var(--accent-dim); border-color:var(--md-primary); color:var(--md-on-primary-container); }
   .mx-stop-time .mx-dial { background:var(--surface2); box-shadow:inset 0 0 0 1px var(--border); }
   .mx-stop-time .mx-dial button { font-size:.88rem; font-variant-numeric:tabular-nums; }
+  .mx-stop-time .mx-dial { touch-action:none; }
   .mx-stop-time .mx-dial button:not([aria-pressed="true"]):hover { background:var(--surface3); }
   .mx-stop-time .mx-picker-error:empty { display:none; }
   .mx-stop-time .mx-picker-actions { margin-top:16px; padding-top:12px; border-top:1px solid var(--border); }
@@ -15892,6 +15893,54 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       dialog.querySelectorAll('[data-phase]').forEach(button=>button.onclick=()=>{phase=button.dataset.phase;render();});
       dialog.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{if(!readInput())return;hour=hour%12+(button.dataset.period==='pm'?12:0);render();});
       if(!typed){const dial=dialog.querySelector('.mx-dial');dial.querySelector('.mx-clock-hand').style.transform='rotate('+(phase==='hour'?(hour%12)*30:minute*6)+'deg)';for(let index=0;index<12;index++){const value=phase==='hour'?(index||12):index*5,angle=index*Math.PI/6,button=document.createElement('button');button.type='button';button.textContent=phase==='hour'?value:calPad(value);button.style.left=100+Math.sin(angle)*99+'px';button.style.top=100-Math.cos(angle)*99+'px';button.setAttribute('aria-label',value+(phase==='hour'?' hours':' minutes'));button.setAttribute('aria-pressed',String(phase==='hour'?value===h12:value===minute));button.onclick=()=>{cleared=false;if(phase==='hour'){hour=value%12+(hour>=12?12:0);phase='minute';}else minute=value;render();};dial.append(button);}}
+      if(binding.stopTime&&!typed){
+        const dial=dialog.querySelector('.mx-dial');
+        const hand=dial.querySelector('.mx-clock-hand');
+        const display=dialog.querySelector('[data-phase="'+phase+'"]');
+        const ticks=[...dial.querySelectorAll('button')];
+        const choosingHour=phase==='hour';
+        let pointerId=null;
+        ticks.forEach((tick,index)=>{
+          const angle=index*Math.PI/6;
+          tick.style.left=(50+Math.sin(angle)*40)+'%';
+          tick.style.top=(50-Math.cos(angle)*40)+'%';
+          tick.style.transform='translate(-50%, -50%)';
+        });
+        function selectPoint(event){
+          const rect=dial.getBoundingClientRect();
+          const x=event.clientX-rect.left-rect.width/2;
+          const y=event.clientY-rect.top-rect.height/2;
+          const turns=(Math.atan2(x,-y)/(2*Math.PI)+1)%1;
+          const steps=choosingHour?12:60;
+          const value=Math.round(turns*steps)%steps;
+          if(choosingHour)hour=value+(hour>=12?12:0);
+          else minute=value;
+          display.textContent=calPad(choosingHour?(value||12):value);
+          hand.style.transform='rotate('+(value*360/steps)+'deg)';
+          ticks.forEach((tick,index)=>tick.setAttribute('aria-pressed',String(value===index*(choosingHour?1:5))));
+        }
+        dial.onpointerdown=event=>{
+          if(event.button!==0||!event.isPrimary)return;
+          event.preventDefault();
+          pointerId=event.pointerId;
+          dial.setPointerCapture(pointerId);
+          selectPoint(event);
+        };
+        dial.onpointermove=event=>{
+          if(pointerId===event.pointerId)selectPoint(event);
+        };
+        dial.onpointerup=event=>{
+          if(pointerId!==event.pointerId)return;
+          selectPoint(event);
+          if(choosingHour)phase='minute';
+          render();
+          dialog.querySelector('[data-phase="minute"]').focus();
+        };
+        dial.onpointercancel=event=>{
+          if(pointerId!==event.pointerId)return;
+          render();
+        };
+      }
       if(!binding.stopTime)dialog.querySelector('[data-clear]').onclick=()=>{cleared=true;hour=0;minute=0;typed=false;render();};if(!binding.stopTime)dialog.querySelector('[data-now]').onclick=()=>{const now=new Date();hour=now.getHours();minute=now.getMinutes();cleared=false;render();};dialog.querySelector('[data-cancel]').onclick=()=>finish(false);dialog.querySelector('[data-ok]').onclick=()=>{if(!cleared&&!readInput())return;finish(true);};
     }
     render();dialog.showModal();
