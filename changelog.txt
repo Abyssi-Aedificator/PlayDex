@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Ask whether to remove archived or deleted library games from the map when opening Play order.
 - Schedule stop-time notifications independently of animation frames so reminders can fire in background tabs.
 
 Version 8.1.0

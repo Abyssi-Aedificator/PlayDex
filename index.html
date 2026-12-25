@@ -9159,6 +9159,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   // --- Tab switching ---
   function goTab(name) {
+    const openingPlayOrder=name==='playorder'&&currentTab!==name;
     if(currentTab==='playorder'&&name!==currentTab){
       resetPlayOrderFilterVisit();
       currentPlayOrderMatch=null;
@@ -9177,6 +9178,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(name!=='settings'&&syncUI.reviewing&&!editorUI.busy&&!d2Editor.classList.contains('open'))endSyncReview();
     if (name === 'settings') renderSyncSettings();
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
+    if(openingPlayOrder)promptPlayOrderCleanup();
   }
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => goTab(btn.dataset.tab));
@@ -13277,6 +13279,27 @@ var EXTRA_ACCENT_PRESETS = {
   function removePlayOrderNodes(ids){
     const remaining=playOrderNodes().filter(node=>!ids.has(node.id));
     savePlayOrder(remaining.map(node=>({...node,after:node.after.filter(previous=>!ids.has(previous))})));
+  }
+  function playOrderCleanupReason(node){
+    if(node.source==='upcoming')return '';
+    const game=playOrderGame(node);
+    if(!game)return 'Deleted';
+    return gameLibraryStatus(game)==='archived'?'Archived':'';
+  }
+  function promptPlayOrderCleanup(){
+    const candidates=playOrderNodes().filter(playOrderCleanupReason).sort(comparePlayOrderNames);
+    if(!candidates.length)return;
+    const rows=candidates.map(node=>'<li>'+escHtml(playOrderName(node))+' · '+playOrderCleanupReason(node)+'</li>').join('');
+    const original=JSON.stringify(playOrderNodes());
+    d2Edit('Remove games from Play order?',
+      '<p>Remove these archived or deleted games and their links from the map? Archived games will stay in your library.</p><ul>'+rows+'</ul>',
+      ()=>{
+        const latest=playOrderNodes();
+        if(JSON.stringify(latest)!==original||candidates.some(node=>!playOrderCleanupReason(node))){
+          throw Error('The map or game statuses changed. Reopen Play order to review the list.');
+        }
+        removePlayOrderNodes(new Set(candidates.map(node=>node.id)));
+      },'Remove from map',null,{destructive:true,startAtTop:true});
   }
   function completedPlayOrderMatches(nodes,result){
     return new Set(nodes.filter(node=>result.matches.has(node.id)&&playOrderStatus(node)==='completed').map(node=>node.id));
