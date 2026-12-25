@@ -1855,7 +1855,8 @@ opacity: 0.18;
   .play-order-editor-title { margin-bottom:16px; }
   .gacha-pass { padding:14px; margin:10px 0; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
   .gacha-pass-head,.gacha-pass-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .gacha-pass-head { justify-content:space-between; overflow-wrap:anywhere; }
+  .gacha-pass-head { justify-content:flex-start; column-gap:14px; overflow-wrap:anywhere; }
+  .gacha-pass-head > .play-order-cleanup-status { margin-inline-start:auto; }
   .gacha-pass-actions { margin-top:10px; }
   .gacha-pass details { margin-top:10px; color:var(--text2); font-size:.82rem; }
   .gacha-pass details p { margin-top:6px; overflow-wrap:anywhere; }
@@ -1910,7 +1911,7 @@ opacity: 0.18;
   .gacha-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 12px; }
   .gacha-summary > span { display:grid; gap:3px; padding:9px; border-radius:var(--radius-sm); background:var(--surface2); color:var(--text2); font-size:.75rem; }
   .gacha-summary strong { font-size:1.15rem; color:var(--text); }
-  .gacha-cover-title { display:flex; align-items:center; gap:10px; flex:1 1 12rem; min-width:0; }
+  .gacha-cover-title { display:flex; align-items:center; gap:10px; flex:0 1 auto; min-width:0; }
   .gacha-title-copy { min-width:0; }
   #tab-gacha .gacha-game-link { display:block; min-height:0; padding:0; border:0; background:transparent; color:var(--text); font:inherit; font-weight:700; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
   #tab-gacha .gacha-game-link:hover { text-decoration:underline; }
