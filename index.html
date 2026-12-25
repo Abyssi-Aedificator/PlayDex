@@ -1886,6 +1886,24 @@ opacity: 0.18;
   .gacha-history-data ul { margin:8px 0 0; padding-left:20px; }
   .gacha-history-bars { grid-template-columns:repeat(var(--history-days,30),minmax(0,1fr)); }
   .gacha-purchase-tools { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  #tab-gacha .gacha-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+  #tab-gacha .gacha-heading .card-header { margin:0; }
+  .gacha-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto; align-items:end; gap:8px; padding:12px 0; border-block:1px solid var(--border); }
+  .gacha-filters .field-group,.gacha-filters .gacha-filter { min-width:0; max-width:none; margin:0; }
+  .gacha-filters input[type="search"] { box-sizing:border-box; width:100%; min-height:44px; padding:8px 12px; font:inherit; color:var(--text); background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .gacha-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 12px; }
+  .gacha-summary > span { display:grid; gap:3px; padding:9px; border-radius:var(--radius-sm); background:var(--surface2); color:var(--text2); font-size:.75rem; }
+  .gacha-summary strong { font-size:1.15rem; color:var(--text); }
+  .gacha-cover-title { display:flex; align-items:center; gap:10px; flex:1 1 12rem; min-width:0; }
+  .gacha-title-copy { min-width:0; }
+  .gacha-title-copy small { display:block; color:var(--text2); margin-top:2px; }
+  .gacha-pass.is-due { border-inline-start:3px solid var(--accent); }
+  .gacha-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .gacha-card-footer .gacha-options { margin:0; }
+  .gacha-options > summary { display:list-item; cursor:pointer; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); }
+  .gacha-options[open] { flex:1 1 100%; }
+  .gacha-options .gacha-pass-actions { padding:8px; background:var(--surface); border-radius:var(--radius-sm); }
+  @media (max-width:580px) { .gacha-filters { grid-template-columns:minmax(0,1fr) auto; } .gacha-filters > :first-child { grid-column:1 / -1; } }
   #d2-editor-body input[id^="gacha-"] { width:100%; min-height:44px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); background:var(--surface2); font:inherit; }
   .play-order-cleanup-copy { margin:0 0 14px; color:var(--text2); font-size:.85rem; line-height:1.5; }
   .play-order-cleanup-list { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
@@ -6671,11 +6689,13 @@ var EXTRA_ACCENT_PRESETS = {
   <div id="tab-gacha" class="tab-panel">
     <div class="gacha-layout">
     <section class="card">
-      <div class="card-header">Gacha · Monthly passes</div>
-      <button type="button" class="btn-ghost btn-sm" id="gacha-manage">Manage games</button>
-      <p id="gacha-summary" class="backup-hint"></p>
+      <div class="gacha-heading"><h2 class="card-header">Monthly passes</h2>
+        <button type="button" class="btn-ghost btn-sm" id="gacha-manage">Manage games</button>
+      </div>
+      <div id="gacha-summary" class="gacha-summary"></div>
+      <div class="gacha-filters">
       <div class="field-group gacha-filter"><label for="gacha-search">Search games, accounts or passes</label>
-        <input id="gacha-search" type="search" autocomplete="off"><button type="button" class="btn-ghost btn-sm" id="gacha-clear">Clear filters</button>
+        <input id="gacha-search" type="search" autocomplete="off">
       </div>
       <div class="field-group gacha-filter">
         <label for="gacha-status-filter">Show passes</label>
@@ -6685,6 +6705,8 @@ var EXTRA_ACCENT_PRESETS = {
           <option value="expiring">Expiring within 7 days</option>
           <option value="expired">Expired passes</option>
         </select>
+      </div>
+      <button type="button" class="btn-ghost btn-sm" id="gacha-clear">Clear</button>
       </div>
       <div id="gacha-passes"></div>
     </section>
@@ -13842,9 +13864,11 @@ var EXTRA_ACCENT_PRESETS = {
     const filter=document.getElementById('gacha-status-filter').value;
     const search=document.getElementById('gacha-search').value.trim().toLocaleLowerCase();
     const visible=entries.filter(({game,status})=>game.name.toLocaleLowerCase().includes(search)&&gachaPassMatches(filter,game.gachaPass,status));
-    document.getElementById('gacha-summary').textContent=entries.filter(({status})=>status.order===0).length+' unclaimed · '+
-      entries.filter(({status})=>status.order===1).length+' claimed · '+
-      entries.filter(({game,status})=>gachaPassMatches('expiring',game.gachaPass,status)).length+' expiring within 7 days';
+    document.getElementById('gacha-summary').innerHTML=[
+      [entries.filter(({status})=>status.order===0).length,'Unclaimed'],
+      [entries.filter(({status})=>status.order===1).length,'Claimed today'],
+      [entries.filter(({game,status})=>gachaPassMatches('expiring',game.gachaPass,status)).length,'Expiring in 7 days']
+    ].map(([count,label])=>'<span><strong>'+count+'</strong>'+label+'</span>').join('');
     const lastDay=visible.reduce((latest,{status})=>status.day>latest?status.day:latest,todayStr());
     const range=Number(document.getElementById('gacha-history-range').value);
     const historySignature=JSON.stringify([range,lastDay,visible.map(({game,status})=>[game.id,game.gachaPass,game.gachaPassHistory,status])]);
@@ -13855,7 +13879,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(wasOpen&&historyPanel.querySelector('details'))historyPanel.querySelector('details').open=true;
       historyPanel.dataset.rendered=historySignature;
     }
-    const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.gachaPass,game.gachaPassHistory,status,report,game.account.goal])]);
+    const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.image,game.gachaPass,game.gachaPassHistory,status,report,game.account.goal])]);
     if(lastGachaRender===signature)return;
     const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
     const previous=document.activeElement?.closest('[data-gacha-action]');
@@ -13866,22 +13890,30 @@ var EXTRA_ACCENT_PRESETS = {
       const pass=game.gachaPass;
       const history=pass?.claims.slice().sort().reverse();
       const pastPasses=game.gachaPassHistory||[];
-      return '<article class="gacha-pass" data-gacha-game="'+milestoneAttr(game.id)+'">'+
-        '<div class="gacha-pass-head"><strong>'+escHtml(game.name)+'</strong><span class="play-order-cleanup-status">'+status.label+'</span></div>'+
+      const gameTitle=games.find(entry=>entry.id===game.gameId)?.name||game.name;
+      return '<article class="gacha-pass'+(status.order===0?' is-due':'')+'" data-gacha-game="'+milestoneAttr(game.id)+'">'+
+        '<div class="gacha-pass-head"><div class="gacha-cover-title">'+gameCoverHtml(game)+
+        '<div class="gacha-title-copy"><strong>'+escHtml(gameTitle)+'</strong><small>'+
+        escHtml(game.account.name+(game.account.server?' · '+game.account.server:'')+' · '+game.type.name)+
+        '</small></div></div><span class="play-order-cleanup-status">'+status.label+'</span></div>'+
         (status.day?'<p class="backup-hint">'+(status.claimed?'Claimed today':'Reward unclaimed')+
           ' · Resets in <span data-gacha-reset="'+status.nextReset+'">'+Math.max(0,Math.ceil((status.nextReset-now)/60000))+'m</span>'+
           ' · Next reset '+escHtml(new Date(status.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</p>':'')+
         (pass?gachaPassReportHtml(pass,report):'')+
         gachaGoalSummary(game,now)+
+        '<div class="gacha-card-footer">'+
+        (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'" data-period="'+milestoneAttr(pass.id)+'">'+
+          (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+
+        (!pass?'<button class="btn-primary btn-sm" type="button" data-gacha-action="edit">Record purchase</button>':'')+
+        '<details class="gacha-options" data-history="options"'+(historyOpen.has(game.id+':options')?' open':'')+'><summary>Pass options</summary>'+
         '<div class="gacha-pass-actions"><button class="btn-ghost btn-sm" type="button" data-gacha-action="profile">Game details</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="manage">Manage account</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="goal">Savings goal</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="codes">Redeem codes</button>'+
-        '<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">'+(pass?'Edit pass':'Record purchase')+'</button>'+
+        (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="edit">Edit pass</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="renew">Renew</button>':'')+
         (pass?'<button class="btn-ghost btn-sm" type="button" data-gacha-action="correct">Correct claim</button>':'')+
-        (status.day?'<button class="'+(status.claimed?'btn-ghost':'btn-primary')+' btn-sm" type="button" data-gacha-action="claim" data-reward-day="'+status.day+'" data-period="'+milestoneAttr(pass.id)+'">'+
-          (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+'</div>'+
+        '</div></details></div>'+
         (history?.length?'<details data-history="claims"'+(historyOpen.has(game.id+':claims')?' open':'')+'><summary>Claim history ('+history.length+')</summary><p>'+history.join(' · ')+'</p></details>':'')+
         (pastPasses.length?'<details data-history="passes"'+(historyOpen.has(game.id+':passes')?' open':'')+'><summary>Other purchases ('+pastPasses.length+')</summary>'+pastPasses.slice().reverse().map(previous=>
           '<p><strong>'+previous.purchased+' to '+previous.expires+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now))
