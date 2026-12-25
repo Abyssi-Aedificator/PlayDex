@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Open Game details by selecting the game title on a Gacha pass card.
 - Restyle the Gacha dashboard with library covers, compact filters, and a separate menu for pass actions.
 - Expand Gacha with multiple accounts, independent pass types, early renewals, claim corrections, savings goals, redeem codes, and 7, 30, and 90-day reports.
 - Widen the Gacha tab and add a 30-day claim history graph alongside monthly passes.

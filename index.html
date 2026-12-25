@@ -1896,6 +1896,8 @@ opacity: 0.18;
   .gacha-summary strong { font-size:1.15rem; color:var(--text); }
   .gacha-cover-title { display:flex; align-items:center; gap:10px; flex:1 1 12rem; min-width:0; }
   .gacha-title-copy { min-width:0; }
+  #tab-gacha .gacha-game-link { display:block; min-height:0; padding:0; border:0; background:transparent; color:var(--text); font:inherit; font-weight:700; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
+  #tab-gacha .gacha-game-link:hover { text-decoration:underline; }
   .gacha-title-copy small { display:block; color:var(--text2); margin-top:2px; }
   .gacha-pass.is-due { border-inline-start:3px solid var(--accent); }
   .gacha-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
@@ -13893,7 +13895,7 @@ var EXTRA_ACCENT_PRESETS = {
       const gameTitle=games.find(entry=>entry.id===game.gameId)?.name||game.name;
       return '<article class="gacha-pass'+(status.order===0?' is-due':'')+'" data-gacha-game="'+milestoneAttr(game.id)+'">'+
         '<div class="gacha-pass-head"><div class="gacha-cover-title">'+gameCoverHtml(game)+
-        '<div class="gacha-title-copy"><strong>'+escHtml(gameTitle)+'</strong><small>'+
+        '<div class="gacha-title-copy"><button class="gacha-game-link" type="button" data-gacha-action="profile">'+escHtml(gameTitle)+'</button><small>'+
         escHtml(game.account.name+(game.account.server?' · '+game.account.server:'')+' · '+game.type.name)+
         '</small></div></div><span class="play-order-cleanup-status">'+status.label+'</span></div>'+
         (status.day?'<p class="backup-hint">'+(status.claimed?'Claimed today':'Reward unclaimed')+
@@ -13906,7 +13908,7 @@ var EXTRA_ACCENT_PRESETS = {
           (status.claimed?'Undo claim':'Mark as claimed')+'</button>':'')+
         (!pass?'<button class="btn-primary btn-sm" type="button" data-gacha-action="edit">Record purchase</button>':'')+
         '<details class="gacha-options" data-history="options"'+(historyOpen.has(game.id+':options')?' open':'')+'><summary>Pass options</summary>'+
-        '<div class="gacha-pass-actions"><button class="btn-ghost btn-sm" type="button" data-gacha-action="profile">Game details</button>'+
+        '<div class="gacha-pass-actions">'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="manage">Manage account</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="goal">Savings goal</button>'+
         '<button class="btn-ghost btn-sm" type="button" data-gacha-action="codes">Redeem codes</button>'+
