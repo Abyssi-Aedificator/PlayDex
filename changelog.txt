@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Expand Gacha with multiple accounts, independent pass types, early renewals, claim corrections, savings goals, redeem codes, and 7, 30, and 90-day reports.
 - Widen the Gacha tab and add a 30-day claim history graph alongside monthly passes.
 - Show reward progress and spending totals in Gacha, with filters for unclaimed, expiring, and expired passes.
 - Offer optional reminders before a Gacha game resets when its monthly pass reward is still unclaimed.
