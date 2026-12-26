@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 10.2.1
+-------------------
+- Show Gacha entries and send reminders only for games with Playing status.
+
 Version 10.2.0
 -------------------
 - Prefer the monthly pass countdown ring when both daily activities and a pass have an active countdown.

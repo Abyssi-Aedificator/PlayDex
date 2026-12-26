@@ -65,6 +65,8 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 
 ## Gacha daily activities and monthly passes
 
+The Gacha tab and its reminders include only games marked Gacha with **Playing** status. Moving a game to Backlog or Archived keeps its saved Gacha history.
+
 Choose **Enable daily tracking** on a Gacha game card to start one check-in per game day. PlayDex can copy a monthly pass’s reset schedule during setup. Each game can also have its own reset time and time zone. Mark activities complete, undo a check-in, correct history, or set a reminder. Disabling tracking preserves history. Only full tracked game days can count as missed.
 
 Use the **Gacha** filter in Games or Play order to find games with or without the Gacha flag.

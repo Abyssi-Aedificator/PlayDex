@@ -6290,7 +6290,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.2.0</span>
+    <span class="version-badge">10.2.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -13831,8 +13831,12 @@ var EXTRA_ACCENT_PRESETS = {
     return [{id:'default',name:'Default',passTypes:[{id:'monthly',name:'Monthly pass',periods}]}];
   }
 
+  function isPlayingGachaGame(game) {
+    return game.gacha === true && gameLibraryStatus(game) === 'playing';
+  }
+
   function gachaRows(now=Date.now()) {
-    return games.filter(game=>game.gacha&&!game.archived).flatMap(game=>gachaAccounts(game).filter(account=>!account.archived)
+    return games.filter(isPlayingGachaGame).flatMap(game=>gachaAccounts(game).filter(account=>!account.archived)
       .flatMap(account=>(account.passTypes.length?account.passTypes:[{id:'monthly',name:'Monthly pass',periods:[]}]).map(type=>{
         const periods=type.periods.slice().sort((a,b)=>a.startsOn.localeCompare(b.startsOn));
         const pass=periods.find(period=>gachaPassStatus(period,now).day)||
@@ -14030,7 +14034,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   function saveGachaDaily(id, mutate) {
     const library = structuredClone(games);
-    const game = library.find(entry=>entry.id===id && entry.gacha && !entry.archived);
+    const game = library.find(entry=>entry.id===id && isPlayingGachaGame(entry));
     if (!game) throw Error('This Gacha game is no longer available.');
     mutate(game);
     if (!validGachaDaily(game.gachaDaily)) throw Error('Check the reset time and time zone.');
@@ -14180,7 +14184,7 @@ var EXTRA_ACCENT_PRESETS = {
     host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card"><div class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
       '<button class="gacha-game-link" type="button" data-daily-action="profile" data-daily-game="'+milestoneAttr(id)+'">'+escHtml(contentEntry(id).name)+'</button></div>'+
       gachaDailyHtml(contentEntry(id),openDaily.has(id),!gamesWithPassCountdown.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
-      '<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>');
+      '<p class="backup-hint">Mark a Playing game as Gacha in its game details to track daily activities or a monthly pass here.</p>');
     updateGachaResetRings(host,now);
     if(focusedGame){
       const row=[...host.querySelectorAll('[data-gacha-game]')].find(element=>element.dataset.gachaGame===focusedGame);
@@ -14223,7 +14227,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   function updateGachaGame(gameId,update) {
     const library=structuredClone(games);
-    const game=library.find(entry=>entry.id===gameId&&entry.gacha&&!entry.archived);
+    const game=library.find(entry=>entry.id===gameId&&isPlayingGachaGame(entry));
     if(!game)throw Error('This game is no longer available in Gacha.');
     game.gachaAccounts=structuredClone(gachaAccounts(game));
     update(game.gachaAccounts);
@@ -14358,7 +14362,7 @@ var EXTRA_ACCENT_PRESETS = {
   const gachaReminderKey='playdex.gacha.reminders';
   const gachaReminderMemory=new Map();
   function gachaReminderDue(game,now) {
-    if(!game.gacha||game.archived||!game.gachaPass?.reminderMinutes)return null;
+    if(!isPlayingGachaGame(game)||!game.gachaPass?.reminderMinutes)return null;
     const status=gachaPassStatus(game.gachaPass,now);
     if(!status.day||status.claimed||status.nextReset-now>game.gachaPass.reminderMinutes*60000)return null;
     return status.day;
@@ -14369,7 +14373,7 @@ var EXTRA_ACCENT_PRESETS = {
     const now=Date.now();
     const notifications=Object.create(null);
     try{Object.assign(notifications,JSON.parse(localStorage.getItem(gachaReminderKey)||'{}'));}catch{}
-    const dailyRows=games.filter(game=>game.gacha&&!game.archived).flatMap(game=>{
+    const dailyRows=games.filter(isPlayingGachaGame).flatMap(game=>{
       const daily=gachaDailyStatus(game,now);
       if (!daily || daily.done || !daily.period.reminder || daily.nextReset-now>daily.period.reminder*60000) return [];
       return [{...game,id:JSON.stringify(['daily',game.id]),daily}];
@@ -19226,7 +19230,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.2.0';
+    const APP_VERSION = '10.2.1';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
