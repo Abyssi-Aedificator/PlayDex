@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Use the current game title in session ratings after a game is renamed.
 - Prevent a pending session edit from overwriting a session changed during overlap confirmation.
 - Keep short-term deadline forecasts within the weekly budget when draft weekday hours exceed it.
 - Flag when several milestones together exceed a game’s scheduled time blocks.

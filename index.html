@@ -11170,9 +11170,10 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function renderStatsTab() {
     const ratings = new Map();
+    const gameNames = new Map(games.map(game => [game.id,game.name]));
     for (const session of sessions) {
       if (!session.stop) continue;
-      const row = ratings.get(session.gameId) || {name:session.gameName, count:0, points:0, duration:0};
+      const row = ratings.get(session.gameId) || {name:gameNames.get(session.gameId) || session.gameName, count:0, points:0, duration:0};
       row.duration += recordedSessionMs(session);
       const score = sessionRating(session.rating);
       if (score) { row.count++; row.points += score; }
