@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Review previous purchase prices, claims and same-currency cost per claim when renewing a Gacha pass.
 - Set or clear a recommendation snooze date from a backlog game’s profile.
 - Rank recommendations by how often recent sessions fit the available time and show the sample size.
 - Dismiss stale stop-time prompts when their session or deadline changes.
