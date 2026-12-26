@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Count milestone work separately for each playthrough in the weekly deadline forecast.
+
 Version 10.0.0
 -------------------
 - Preserve save point reminder preferences when saving.

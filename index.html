@@ -18285,9 +18285,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       const target = draft.targets[id] || 0;
       const game = contentEntry(id);
       const runs = (game?.playthroughs || []).filter(run => !run.finishedAt);
-      const gameGoals = rotationMilestoneEstimates(id,target,false,{});
-      const runGoals = runs.flatMap(run => rotationMilestoneEstimates(id,target,false,{[id]:run.id},draft.playthroughs));
-      return [...gameGoals,...runGoals].map(goal => ({...goal,gameId:id}));
+      const gameGoals = rotationMilestoneEstimates(id,target,false,{}).map(goal => ({...goal,gameId:id}));
+      const runGoals = runs.flatMap(run => rotationMilestoneEstimates(id,target,false,{[id]:run.id})
+        .map(goal => ({...goal,gameId:id,runId:run.id})));
+      return [...gameGoals,...runGoals];
     }).sort((a,b) => a.targetDate.localeCompare(b.targetDate));
     if (!entries.length) return '';
     const today = todayStr();
@@ -18295,7 +18296,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     let missing = 0;
     const rows = entries.map(goal => {
       if (Number.isFinite(goal.remaining)) {
-        const key = goal.hltbFallback ? goal.gameId + ':hltb' : goal.gameId + ':' + goal.id;
+        const key = JSON.stringify([goal.gameId,goal.runId || null,goal.hltbFallback ? 'hltb' : 'milestone',goal.hltbFallback ? null : goal.id]);
         groups.set(key,Math.max(groups.get(key) || 0,goal.remaining));
       } else missing++;
       const required = [...groups.values()].reduce((sum,hours) => sum + hours,0);
