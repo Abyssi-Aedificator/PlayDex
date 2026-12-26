@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Count scheduled time blocks when finding a day for an unfinished weekly target.
 - Show the days and hours of split targets in weekly rotation preset previews.
 - Count milestone work separately for each playthrough in the weekly deadline forecast.
 

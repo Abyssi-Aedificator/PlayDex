@@ -18490,7 +18490,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
 
   function d2Rebalance(){
     const draft=d2Clone(plannerUI.draft),today=plannedWeekdays[new Date().getDay()],week=orderedWeekdays(),todayIndex=week.indexOf(today),remainingDays=week.slice(todayIndex),progress=rotationWeekProgress(draft.ids,new Date(),draft.playthroughs),moves=[],load=Object.fromEntries(remainingDays.map(day=>[day,0]));
-    for(const id of draft.ids)if(remainingDays.includes(draft.days[id]))load[draft.days[id]]+=(draft.targets[id]||0);
+    for (const id of draft.ids) {
+      const schedule = draft.days[id];
+      if (isRotationBlocks(schedule)) {
+        for (const day of remainingDays) load[day] += (schedule[day] || 0) * 60;
+      } else if (remainingDays.includes(schedule)) {
+        load[schedule] += draft.targets[id] || 0;
+      }
+    }
     for(const id of draft.ids){
       const old=draft.days[id];if(!week.includes(old)||week.indexOf(old)>=todayIndex)continue;
       const remaining=Math.max(0,(draft.targets[id]||0)*60000-(progress.games[id]?.ms||0));if(draft.targets[id]&&!remaining)continue;
