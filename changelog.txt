@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show games flagged in Game details automatically in Gacha and remove its separate Manage games picker.
 - Filter Gacha games in Games and Play order.
 
 Version 9.0.0

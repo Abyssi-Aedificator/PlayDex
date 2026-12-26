@@ -1909,8 +1909,6 @@ opacity: 0.18;
   .gacha-history-data { margin-top:12px; font-size:.82rem; color:var(--text2); }
   .gacha-history-data ul { margin:8px 0 0; padding-left:20px; }
   .gacha-history-bars { grid-template-columns:repeat(var(--history-days,30),minmax(0,1fr)); }
-  #tab-gacha .gacha-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
-  #tab-gacha .gacha-heading .card-header { margin:0; }
   .gacha-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto; align-items:end; gap:8px; padding:12px 0; border-block:1px solid var(--border); }
   .gacha-filters .field-group,.gacha-filters .gacha-filter { min-width:0; max-width:none; margin:0; }
   .gacha-filters input[type="search"] { box-sizing:border-box; width:100%; min-height:44px; padding:8px 12px; font:inherit; color:var(--text); background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); }
@@ -6711,9 +6709,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div id="tab-gacha" class="tab-panel">
     <div class="gacha-layout">
     <section class="card">
-      <div class="gacha-heading"><h2 class="card-header">Monthly passes</h2>
-        <button type="button" class="btn-ghost btn-sm" id="gacha-manage">Manage games</button>
-      </div>
+      <h2 class="card-header">Monthly passes</h2>
       <div id="gacha-summary" class="gacha-summary"></div>
       <div class="gacha-filters">
       <div class="field-group gacha-filter"><label for="gacha-search">Search games, accounts or passes</label>
@@ -13962,17 +13958,6 @@ var EXTRA_ACCENT_PRESETS = {
       (row?.querySelector('[data-gacha-action="'+previous.dataset.gachaAction+'"]')||row?.querySelector('button'))?.focus();
     }
   }
-  document.getElementById('gacha-manage').onclick=()=>{
-    const eligible=games.filter(game=>!game.archived).slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name));
-    d2Edit('Manage Gacha games',eligible.map((game,index)=>'<label class="play-order-choice"><input type="checkbox" data-gacha-index="'+index+'"'+
-      (game.gacha?' checked':'')+'><span>'+escHtml(game.name)+'</span></label>').join('')||'<p>Add a game to your library first.</p>',()=>{
-      const selected=new Map([...document.querySelectorAll('[data-gacha-index]')].map(input=>[eligible[Number(input.dataset.gachaIndex)].id,input.checked]));
-      const library=structuredClone(games);
-      for(const game of library)if(!game.archived&&selected.has(game.id))game.gacha=selected.get(game.id);
-      d2SaveLibrary(library);
-    },'Save',null,{startAtTop:true});
-  };
-
   function correctGachaClaim(row) {
     d2Edit('Correct a past claim','<p>'+escHtml(row.name)+'</p><div class="field-group"><label for="gacha-correct-date">Reward date</label>'+
       '<input id="gacha-correct-date" type="date" required></div><div class="field-group"><label for="gacha-correct-state">Set status</label>'+
