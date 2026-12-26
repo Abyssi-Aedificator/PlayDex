@@ -9546,16 +9546,14 @@ var EXTRA_ACCENT_PRESETS = {
     const minutes=Number(settings.pickAvailableMinutes);
     return [15,30,60].includes(minutes)?minutes:0;
   }
-  function typicalSessionMs(gameId) {
-    const recent=contentSessions(gameId).filter(s=>s.stop!==null && Number.isFinite(s.durationMs) && s.durationMs>0)
-      .sort((a,b)=>new Date(b.start)-new Date(a.start)).slice(0,20).map(s=>s.durationMs).sort((a,b)=>a-b);
-    if(!recent.length)return null;
-    const middle=Math.floor(recent.length/2);
-    return recent.length%2?recent[middle]:(recent[middle-1]+recent[middle])/2;
+  function recentSessionFit(gameId, minutes) {
+    const recent = contentSessions(gameId).filter(session => session.stop !== null && Number.isFinite(session.durationMs) && session.durationMs > 0)
+      .sort((a,b) => new Date(b.start) - new Date(a.start)).slice(0,20);
+    const fits = recent.filter(session => session.durationMs <= minutes * 60000).length;
+    return { count: recent.length, fits, ratio: recent.length ? fits / recent.length : -1 };
   }
   function pickPool() {
-    const minutes=availablePickMinutes();
-    const list=contentEntries().filter(g=>rotationEntryEligible(g) && (!minutes || (typicalSessionMs(g.id)!==null && typicalSessionMs(g.id)<=minutes*60000)));
+    const list = contentEntries().filter(rotationEntryEligible);
     if (pickMode === 'least' && list.length) {
       let min = Infinity;
       list.forEach(g => { const c = pickCount(g); if (c < min) min = c; });
@@ -9566,6 +9564,12 @@ var EXTRA_ACCENT_PRESETS = {
 
   function choosePick() {
     let pool = pickPool();
+    const minutes = availablePickMinutes();
+    if (minutes && pool.length) {
+      const ranked = pool.map(game => ({ game, ...recentSessionFit(game.id, minutes) }));
+      const best = Math.max(...ranked.map(result => result.ratio));
+      pool = ranked.filter(result => result.ratio === best).map(result => result.game);
+    }
     // Re-roll avoids repeating the pick currently shown, when there is a choice
     if (pool.length > 1 && pickLastId) {
       const rest = pool.filter(g => g.id !== pickLastId);
@@ -9595,7 +9599,7 @@ var EXTRA_ACCENT_PRESETS = {
       pickLastId = null;
       const hasGames=games.some(game=>!game.archived);
       nameEl.textContent = hasGames ? 'No matching games' : 'No games yet';
-      metaEl.textContent = hasGames ? 'Try more time or Any time. Games without session history are only shown with Any time.' : 'Add one on the Games tab first.';
+      metaEl.textContent = hasGames ? 'No games are available for recommendations.' : 'Add one on the Games tab first.';
       startBtn.style.display = 'none';
       againBtn.style.display = 'none';
       return;
@@ -9605,8 +9609,10 @@ var EXTRA_ACCENT_PRESETS = {
     const n = pickCount(g);
     const last = pickLastPlayed(g);
     metaEl.textContent = n + ' session' + (n !== 1 ? 's' : '') + (last ? ' · last played ' + timeAgo(last) : ' · never played');
-    const typical=typicalSessionMs(g.id);
-    if(typical!==null)metaEl.textContent += ' | Typical session: about '+Math.max(1,Math.round(typical/60000))+' min';
+    if (available) {
+      const fit = recentSessionFit(g.id, available);
+      metaEl.textContent += fit.count ? ' · ' + fit.fits + ' of ' + fit.count + ' recent sessions fit ' + available + ' min' : ' · No session history to estimate a fit';
+    }
     startBtn.style.display = activeSession ? 'none' : '';
     againBtn.style.display = '';
   }

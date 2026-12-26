@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Rank recommendations by how often recent sessions fit the available time and show the sample size.
 - Dismiss stale stop-time prompts when their session or deadline changes.
 - Keep the reward start in sync when correcting a Gacha purchase date and use the latest pass schedule when renewing.
 - Show games flagged in Game details automatically in Gacha and remove its separate Manage games picker.
