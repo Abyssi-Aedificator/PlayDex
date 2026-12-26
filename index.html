@@ -13492,9 +13492,9 @@ var EXTRA_ACCENT_PRESETS = {
     savePlayOrder(remaining.map(node=>({...node,after:node.after.filter(previous=>!ids.has(previous)), optionalAfter:node.optionalAfter?.filter(previous=>!ids.has(previous))})));
   }
   function playOrderCleanupReason(node){
-    if(node.source==='upcoming')return '';
     const game=playOrderGame(node);
     if(!game)return 'Deleted';
+    if(node.source==='upcoming')return '';
     return gameLibraryStatus(game)==='archived'?'Archived':'';
   }
   function promptPlayOrderCleanup(){
