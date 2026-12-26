@@ -6328,7 +6328,7 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
       <section class="live-stop-time" aria-label="Session stop time">
         <label class="d2-field live-stop-reminder">Save point reminder
-          <select id="stop-time-lead"><option value="0">Off</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option></select>
+          <select id="stop-time-lead"><option value="0">Off</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="45">45 minutes before</option><option value="60">60 minutes before</option></select>
         </label>
         <div class="live-stop-controls">
           <button type="button" id="stop-time-picker" aria-haspopup="dialog">
@@ -7853,7 +7853,8 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
-      if ([5, 10, 15].includes(g.savePointLead)) o.savePointLead = g.savePointLead;
+      const reminderLead = savePointLead(g);
+      if (reminderLead) o.savePointLead = reminderLead;
       if (milestoneValidDate(g.recommendationSnoozeUntil)) o.recommendationSnoozeUntil = g.recommendationSnoozeUntil;
       if (g.gacha === true) o.gacha = true;
       if (validGachaDaily(g.gachaDaily)) o.gachaDaily=structuredClone(g.gachaDaily);
@@ -15167,7 +15168,9 @@ var EXTRA_ACCENT_PRESETS = {
   let earlyStopNotice = '';
   const stopTimeLead = document.getElementById('stop-time-lead');
   function savePointLead(game) {
-    return [5, 10, 15].includes(game?.savePointLead) ? game.savePointLead : 0;
+    const minutes = game?.savePointLead;
+    if (minutes === 5 || minutes === 10) return 15;
+    return [15, 30, 45, 60].includes(minutes) ? minutes : 0;
   }
   stopTimeLead.addEventListener('change', () => {
     const game = contentEntry(activeSession?.gameId);
