@@ -16486,6 +16486,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if (!candidates.length) { toast('No large embedded covers found'); return; }
     const button = document.getElementById('cover-cleanup');
     button.disabled = true;
+    const sourceTab = currentTab;
     let proposals;
     try {
       proposals = [];
@@ -16496,6 +16497,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         } catch { /* Leave unreadable covers untouched. */ }
       }
     } finally { button.disabled = false; }
+    if (currentTab !== sourceTab || d2Editor.classList.contains('open')) return;
     if (!proposals.length) { toast('No covers could be made smaller'); return; }
     d2Edit('Review cover compression', '<p class="backup-hint">Select the covers to replace. Each row shows the original and the preview.</p>'+
       proposals.map((row,index) => '<label class="play-order-choice"><input type="checkbox" data-cover-preview="'+index+'"><span>'+

@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep a background cover scan from opening its preview over a different tab or editor.
 - Open the selected Play order card directly from Ready next without an intervening cleanup prompt.
 - Use the current game title in session ratings after a game is renamed.
 - Prevent a pending session edit from overwriting a session changed during overlap confirmation.
