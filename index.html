@@ -13641,6 +13641,15 @@ var EXTRA_ACCENT_PRESETS = {
     validateUpcomingGames(items);
     const next={...settings,upcomingGames:items};saveSettings(next);settings=next;scheduleAutoUpload();renderUpcomingGames();renderTodayUpcoming();renderPlayOrder();
   }
+  function upcomingAlreadyInLibrary(item, library = games) {
+    const name = item.name.trim().toLowerCase();
+    return library.some(game => game.name.trim().toLowerCase() === name);
+  }
+  function upcomingLibraryAction(item,attribute) {
+    if (upcomingAlreadyInLibrary(item)) return '<span class="backup-hint">Already in Games</span>';
+    return '<button type="button" class="btn-ghost" '+attribute+'="'+milestoneAttr(item.id)+
+      '" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>';
+  }
   function upcomingReleaseSummary(items,library,today=todayStr()){
     const [year,month]=today.split('-').map(Number),thisMonth=today.slice(0,7),nextMonth=month===12?(year+1)+'-01':year+'-'+String(month+1).padStart(2,'0');
     const names=new Set(library.map(game=>game.name.trim().toLowerCase()));
@@ -13665,7 +13674,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(!months.has(month))months.set(month,[]);
       months.get(month).push(item);
     }
-    const rowHtml=item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+'<button type="button" class="btn-ghost" data-upcoming-library="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>';
+    const rowHtml=item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+upcomingLibraryAction(item,'data-upcoming-library')+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>';
     host.innerHTML=items.length?Array.from(months,([month,releases])=>{
       const label=new Date(month+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
       return '<section class="upcoming-month"><h3 class="upcoming-month-heading">'+escHtml(label)+'<span>'+releases.length+' '+(releases.length===1?'release':'releases')+'</span></h3>'+releases.map(rowHtml).join('')+'</section>';
@@ -13726,7 +13735,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(!items.length)return;
     d2Edit('Releasing today',items.map(item=>
       '<article class="upcoming-row"><div class="upcoming-info"><p class="release-popup-name">'+escHtml(item.name)+'</p></div><div class="upcoming-actions">'+
-      '<button type="button" class="btn-ghost" data-release-add="'+milestoneAttr(item.id)+'" aria-label="Add '+milestoneAttr(item.name)+' to Games">Add to Games</button>'+
+      ''+upcomingLibraryAction(item,'data-release-add')+
       '<button type="button" class="btn-ghost btn-danger" data-release-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>'
     ).join(''),()=>{},'Done',null,{acknowledge:true});
     document.getElementById('d2-editor-body').querySelectorAll('[data-release-add],[data-release-delete]').forEach(button=>{

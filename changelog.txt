@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show Already in Games on Upcoming entries and release reminders when the title is in the library.
 - Offer to remove stale Play order cards when their Upcoming entry was deleted.
 - Keep a background cover scan from opening its preview over a different tab or editor.
 - Open the selected Play order card directly from Ready next without an intervening cleanup prompt.
