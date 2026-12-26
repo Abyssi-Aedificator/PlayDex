@@ -15524,7 +15524,14 @@ var EXTRA_ACCENT_PRESETS = {
     const t2 = new Date(sameMinute(endStr, s.stop) ? s.stop : endStr).getTime();
     if (!(t2 > t1)) { toast('End must be after start'); return; }
     if (!await confirmSessionOverlap(t1,t2,s.id)) return;
-    checkStorageFresh();
+    try { checkStorageFresh(); }
+    catch (error) { toast(error.message); return; }
+    if (editSessionId !== original.id || !document.getElementById('edit-session-modal').classList.contains('open')) return;
+    if (sessions.find(session => session.id === original.id) !== original) {
+      toast('This session changed while you were editing. Reopen it to try again.');
+      document.getElementById('edit-session-modal').classList.remove('open');
+      return;
+    }
     s.playthroughId=document.querySelector('#edit-session-playthrough [data-playthrough-choice]')?.value || null;
     const rating = sessionRating(Number(document.getElementById('edit-session-rating').value));
     if (rating) s.rating = rating;
@@ -15544,7 +15551,8 @@ var EXTRA_ACCENT_PRESETS = {
       s.stop = new Date(t2).toISOString();
       s.durationMs = t2 - t1 - totalPausedMs(s, t2);
     }
-    persistSessionReplacement(sessions.map(session => session.id === s.id ? s : session));
+    try { persistSessionReplacement(sessions.map(session => session.id === s.id ? s : session)); }
+    catch (error) { toast(error.message); return; }
     toast('Session updated');
     document.getElementById('edit-session-modal').classList.remove('open');
     render();
