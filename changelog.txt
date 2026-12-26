@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Separate the save point reminder from the stop-time button so both controls stay clickable.
 - Track Gacha daily activities alongside monthly passes with reset reminders and completion history.
 
 Version 10.1.0

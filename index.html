@@ -916,10 +916,11 @@ opacity: 0.18;
   .live-stop-time { position:relative; margin-top:14px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--surface2) 50%,transparent); text-align:left; }
   .live-stop-controls { display:flex; align-items:center; }
   .live-stop-controls button { display:flex; align-items:center; min-height:46px; padding:8px 12px; border:0; border-radius:12px; background:transparent; color:var(--text); font:inherit; font-size:.84rem; font-weight:700; cursor:pointer; }
-  #stop-time-picker { position:static; flex:1; gap:10px; text-align:left; }
-  #stop-time-picker::before { content:""; position:absolute; inset:0; border-radius:12px; }
-  #stop-time-picker:hover::before, #stop-time-clear:hover { background:var(--accent-dim); }
-  #stop-time-picker:focus-visible::before, #stop-time-clear:focus-visible { outline:2px solid var(--accent); }
+  .live-stop-time .live-stop-reminder { margin:0; padding:12px; border-bottom:1px solid var(--border); }
+  .live-stop-reminder > select { min-width:0; }
+  #stop-time-picker { flex:1; min-width:0; gap:10px; text-align:left; }
+  #stop-time-picker:hover, #stop-time-clear:hover { background:var(--accent-dim); }
+  #stop-time-picker:focus-visible, #stop-time-clear:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
   #stop-time-picker svg { color:var(--accent); flex:none; }
   #stop-time-picker:not([aria-label])::after { content:""; margin-left:auto; width:7px; height:7px; border:solid var(--text2); border-width:2px 2px 0 0; transform:rotate(45deg); }
   #stop-time-clear { position:relative; z-index:1; color:var(--text2); font-size:.78rem; font-weight:600; }
@@ -6326,7 +6327,7 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn btn-stop" id="btn-stop" style="flex:1">Stop Session</button>
       </div>
       <section class="live-stop-time" aria-label="Session stop time">
-        <label class="d2-field">Save point reminder
+        <label class="d2-field live-stop-reminder">Save point reminder
           <select id="stop-time-lead"><option value="0">Off</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option></select>
         </label>
         <div class="live-stop-controls">
