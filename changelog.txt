@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Track Gacha daily activities alongside monthly passes with reset reminders and completion history.
+
 Version 10.1.0
 -------------------
 - Use the themed PlayDex calendar and a compact snooze row in the game profile.

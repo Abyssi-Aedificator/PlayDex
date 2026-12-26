@@ -63,7 +63,9 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 - **Upcoming** tracks a title, release date, and optional cover URL. Games are grouped chronologically by release month, with a release count for each month. Search and filter the list by release timing. **Add to Games** moves the title and cover into the library and preserves its Play order connections.
 - On release day, eligible Upcoming entries appear in a popup with **Add to Games** and **Delete**. In **Settings → Session tracking → Upcoming releases**, set an optional reminder window of 7 or 30 days for reminders on Today.
 
-## Gacha monthly passes
+## Gacha daily activities and monthly passes
+
+Choose **Enable daily tracking** on a Gacha game card to start one check-in per game day. PlayDex can copy a monthly pass’s reset schedule during setup. Each game can also have its own reset time and time zone. Mark activities complete, undo a check-in, correct history, or set a reminder. Disabling tracking preserves history. Only full tracked game days can count as missed.
 
 Use the **Gacha** filter in Games or Play order to find games with or without the Gacha flag.
 

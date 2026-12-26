@@ -1894,6 +1894,13 @@ opacity: 0.18;
   .gacha-chart-claimed { background:var(--accent); }
   .gacha-chart-missed { background:var(--red); }
   .gacha-chart-remaining { background:var(--border); }
+  .gacha-game-card { margin:12px 0; padding:12px; border:1px solid var(--border); border-radius:var(--radius-lg); }
+  .gacha-daily { display:grid; gap:10px; padding:8px; }
+  .gacha-daily .gacha-reset-row { justify-self:start; }
+  .gacha-daily-graph { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
+  .gacha-daily-graph span { display:grid; place-items:center; width:22px; height:22px; border-radius:4px; background:var(--surface3); }
+  .gacha-daily-graph .done { background:var(--green-dim); color:var(--green-ink); }
+  .gacha-daily-graph .missed { background:var(--red-dim); }
   .gacha-filter { max-width:280px; }
   .app-content:has(#tab-gacha.active) { max-width:1600px; }
   .gacha-layout { display:grid; gap:16px; align-items:start; }
@@ -6723,9 +6730,9 @@ var EXTRA_ACCENT_PRESETS = {
         <input id="gacha-search" type="search" autocomplete="off">
       </div>
       <div class="field-group gacha-filter">
-        <label for="gacha-status-filter">Show passes</label>
-        <select id="gacha-status-filter">
-          <option value="all">All games</option>
+        <label for="gacha-status-filter">Show activities</label>
+        <select id="gacha-status-filter"><option value="daily-pending">Dailies pending</option><option value="daily-done">Dailies completed</option>
+          <option value="all" selected>All games</option>
           <option value="unclaimed">Unclaimed rewards</option>
           <option value="expiring">Expiring within 7 days</option>
           <option value="expired">Expired passes</option>
@@ -7848,6 +7855,7 @@ var EXTRA_ACCENT_PRESETS = {
       if ([5, 10, 15].includes(g.savePointLead)) o.savePointLead = g.savePointLead;
       if (milestoneValidDate(g.recommendationSnoozeUntil)) o.recommendationSnoozeUntil = g.recommendationSnoozeUntil;
       if (g.gacha === true) o.gacha = true;
+      if (validGachaDaily(g.gachaDaily)) o.gachaDaily=structuredClone(g.gachaDaily);
       if (validGachaAccounts(g.gachaAccounts)) o.gachaAccounts=structuredClone(g.gachaAccounts);
       if (validGachaCodes(g.gachaCodes)) o.gachaCodes=structuredClone(g.gachaCodes);
       if (validGachaPass(g.gachaPass)) o.gachaPass = structuredClone(g.gachaPass);
@@ -8658,6 +8666,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(game.backlog!==undefined&&typeof game.backlog!=='boolean')throw Error('Invalid game backlog status');
       if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
       if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
+      if(game.gachaDaily!==undefined&&!validGachaDaily(game.gachaDaily))throw Error("Invalid Gacha daily tracking");
       if(game.gachaAccounts!==undefined&&!validGachaAccounts(game.gachaAccounts))throw Error('Invalid Gacha accounts');
       if(game.gachaCodes!==undefined&&!validGachaCodes(game.gachaCodes))throw Error('Invalid Gacha codes');
       if(game.gachaPassHistory!==undefined&&(!Array.isArray(game.gachaPassHistory)||!game.gachaPassHistory.every(validGachaPass)))throw Error('Invalid Gacha pass history');
@@ -13974,6 +13983,118 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
 
+
+  function validGachaDaily(value) {
+    if (!value || !Array.isArray(value.periods) || !value.periods.length ||
+        !Array.isArray(value.completed) || !value.completed.every(validGachaDate) ||
+        new Set(value.completed).size !== value.completed.length) return false;
+    return value.periods.every((period,index) => {
+      if (!period || !validGachaDate(period.first) || !validGachaDate(period.full) ||
+          period.full !== addDays(period.first,1) ||
+          ![0,15,30,60,120].includes(period.reminder) ||
+          (period.last === undefined ? index !== value.periods.length-1 : !validGachaDate(period.last) || period.last < period.first)) return false;
+      return validGachaPass({purchased:period.first, reset:period.reset, zone:period.zone, claims:[]});
+    });
+  }
+
+  function gachaDailyStatus(game, now=Date.now()) {
+    const period = game.gachaDaily?.periods.at(-1);
+    if (!period || period.last) return null;
+    const window = gachaRewardWindow(period,now);
+    return {...window, period, done:game.gachaDaily.completed.includes(window.day)};
+  }
+
+  function gachaDailyReport(data) {
+    const completed = new Set(data.completed);
+    const days = new Map();
+    for (const period of data.periods) {
+      const end = period.last || gachaRewardWindow(period).day;
+      for (let day=period.first; day<=end; day=addDays(day,1)) {
+        if (completed.has(day)) days.set(day,'Completed');
+        else if (day>=period.full && day<end && !days.has(day)) days.set(day,'Missed');
+      }
+    }
+    let current=0, longest=0, done=0, missed=0;
+    for (const status of [...days.entries()].sort().map(([,status])=>status)) {
+      if (status==='Completed') { done++; current++; longest=Math.max(longest,current); }
+      else { missed++; current=0; }
+    }
+    return {days,done,missed,current,longest};
+  }
+
+  function saveGachaDaily(id, mutate) {
+    const library = structuredClone(games);
+    const game = library.find(entry=>entry.id===id && entry.gacha && !entry.archived);
+    if (!game) throw Error('This Gacha game is no longer available.');
+    mutate(game);
+    if (!validGachaDaily(game.gachaDaily)) throw Error('Check the reset time and time zone.');
+    d2SaveLibrary(library);
+    refreshGachaPasses();
+  }
+
+  function editGachaDaily(game) {
+    const active = gachaDailyStatus(game);
+    const previous = game.gachaDaily?.periods.at(-1);
+    const sources = gachaRows().filter(row=>row.gameId===game.id && row.gachaPass);
+    const defaults = previous || sources[0]?.gachaPass || {reset:'00:00',zone:Intl.DateTimeFormat().resolvedOptions().timeZone};
+    const field = (id,label,type,value) => '<label class="d2-field">'+label+'<input id="'+id+'" type="'+type+'" required value="'+milestoneAttr(value)+'"></label>';
+    d2Edit(active?'Edit daily tracking':'Enable daily tracking',
+      (sources.length>1 && !previous ? '<label class="d2-field">Copy reset schedule<select id="daily-source">'+sources.map((row,index)=>'<option value="'+index+'">'+escHtml(row.name)+'</option>').join('')+'</select></label>' : '')+
+      field('daily-reset','Reset time','time',defaults.reset)+field('daily-zone','Time zone','text',defaults.zone)+
+      '<label class="d2-field">Reminder before reset<select id="daily-reminder">'+[0,15,30,60,120].map(value=>'<option value="'+value+'"'+(value===(previous?.reminder||0)?' selected':'')+'>'+(value?value+' minutes':'Off')+'</option>').join('')+'</select></label>',()=>{
+        const reset = document.getElementById('daily-reset').value;
+        const zone = document.getElementById('daily-zone').value.trim();
+        const reminder = Number(document.getElementById('daily-reminder').value);
+        if (!validGachaPass({purchased:todayStr(),reset,zone,claims:[]})) throw Error('Enter a valid reset time and time zone.');
+        saveGachaDaily(game.id,entry=>{
+          const data = entry.gachaDaily ||= {periods:[],completed:[]};
+          const old = gachaDailyStatus(entry);
+          if (old && old.period.reset===reset && old.period.zone===zone) {
+            old.period.reminder = reminder;
+            return;
+          }
+          if (old) old.period.last = old.day;
+          const first = gachaRewardWindow({reset,zone}).day;
+          data.periods.push({first,full:addDays(first,1),reset,zone,reminder});
+        });
+        if (reminder && 'Notification' in window && Notification.permission==='default') void Notification.requestPermission().catch(()=>{});
+      },active?'Save':'Enable tracking');
+    const source = document.getElementById('daily-source');
+    if (source) source.onchange = () => {
+      const pass = sources[Number(source.value)].gachaPass;
+      document.getElementById('daily-reset').value=pass.reset;
+      document.getElementById('daily-zone').value=pass.zone;
+    };
+  }
+
+  function gachaDailyHtml(game,open) {
+    const active = gachaDailyStatus(game);
+    const data = game.gachaDaily;
+    const action = (key,label,primary=false) => '<button type="button" class="'+(primary?'btn-primary':'btn-ghost')+' btn-sm" data-daily-action="'+key+'">'+label+'</button>';
+    const report = data && gachaDailyReport(data);
+    const history = report ? [...report.days.entries()].sort().reverse() : [];
+    const graph = history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
+    return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
+      (active?'<div class="gacha-reset-row"><div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div><div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString())+'</div></div></div>':'')+
+      '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
+      (data?action('correct','Correct history'):'')+'</div>'+
+      (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
+        '<details data-daily-history'+(open?' open':'')+'><summary>Daily history</summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li>'+day+' · '+status+'</li>').join('')+'</ul></details>':'')+'</section>';
+  }
+
+  function correctGachaDaily(game) {
+    d2Edit('Correct daily history','<label class="d2-field">Game day<input type="date" id="daily-correct-date" required></label><label class="d2-field">Completion<select id="daily-correct-status"><option value="done">Completed</option><option value="clear">Remove completion</option></select></label>',()=>{
+      const day = document.getElementById('daily-correct-date').value;
+      const done = document.getElementById('daily-correct-status').value==='done';
+      saveGachaDaily(game.id,entry=>{
+        const data=entry.gachaDaily;
+        if (!validGachaDate(day)||!data?.periods.some(period=>day>=period.first && day<=(period.last||gachaRewardWindow(period).day))) throw Error('Choose a day when tracking was enabled.');
+        data.completed=data.completed.filter(value=>value!==day);
+        if (done) data.completed.push(day);
+      });
+    });
+  }
+
   function renderGachaPasses() {
     const host=document.getElementById('gacha-passes');
     const now=Date.now();
@@ -13986,7 +14107,12 @@ var EXTRA_ACCENT_PRESETS = {
         compareAlphabeticalTitles(a.game.name,b.game.name));
     const filter=document.getElementById('gacha-status-filter').value;
     const search=document.getElementById('gacha-search').value.trim().toLocaleLowerCase();
-    const visible=entries.filter(({game,status})=>game.name.toLocaleLowerCase().includes(search)&&gachaPassMatches(filter,game.gachaPass,status));
+    const visible=entries.filter(({game,status})=>{
+      if (!game.name.toLocaleLowerCase().includes(search)) return false;
+      if (!filter.startsWith('daily-')) return gachaPassMatches(filter,game.gachaPass,status);
+      const daily=gachaDailyStatus(game,now);
+      return daily && daily.done===(filter==='daily-done');
+    });
     document.getElementById('gacha-summary').innerHTML=[
       [entries.filter(({status})=>status.order===0).length,'Unclaimed'],
       [entries.filter(({status})=>status.order===1).length,'Claimed today'],
@@ -14002,19 +14128,21 @@ var EXTRA_ACCENT_PRESETS = {
       if(wasOpen&&historyPanel.querySelector('details'))historyPanel.querySelector('details').open=true;
       historyPanel.dataset.rendered=historySignature;
     }
-    const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.image,game.gachaPass,game.gachaPassHistory,status,report])]);
+    const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.image,game.gachaPass,game.gachaPassHistory,gachaDailyStatus(game,now),game.gachaDaily,status,report])]);
     if(lastGachaRender===signature)return;
     const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
     const previous=document.activeElement?.closest('[data-gacha-action]');
     const focusedGame=previous?.closest('[data-gacha-game]')?.dataset.gachaGame;
     lastGachaRender=signature;
     renderGachaOverview(visible);
-    host.innerHTML=visible.map(({game,status,report})=>{
+    const openDaily = new Set([...host.querySelectorAll('[data-daily-history][open]')].map(el=>el.closest('[data-daily-game]').dataset.dailyGame));
+    const grouped = new Map();
+    visible.forEach(({game,status,report})=>{
       const pass=game.gachaPass;
       const history=pass?.claims.slice().sort().reverse();
       const pastPasses=game.gachaPassHistory||[];
       const gameTitle=games.find(entry=>entry.id===game.gameId)?.name||game.name;
-      return '<article class="gacha-pass'+(status.order===0?' is-due':'')+'" data-gacha-game="'+milestoneAttr(game.id)+'">'+
+      const passHtml = '<article class="gacha-pass'+(status.order===0?' is-due':'')+'" data-gacha-game="'+milestoneAttr(game.id)+'">'+
         '<div class="gacha-pass-head"><div class="gacha-cover-title">'+gameCoverHtml(game)+
         '<div class="gacha-title-copy"><button class="gacha-game-link" type="button" data-gacha-action="profile">'+escHtml(gameTitle)+'</button><small>'+
         escHtml(game.account.name+(game.account.server?' · '+game.account.server:'')+' · '+game.type.name)+
@@ -14042,7 +14170,10 @@ var EXTRA_ACCENT_PRESETS = {
         (pastPasses.length?'<details data-history="passes"'+(historyOpen.has(game.id+':passes')?' open':'')+'><summary>Other purchases ('+pastPasses.length+')</summary>'+pastPasses.slice().reverse().map(previous=>
           '<p><strong>'+previous.purchased+' to '+(previous.expires||'no expiry')+'</strong></p>'+gachaPassReportHtml(previous,gachaPassReport(previous,now))
         ).join('')+'</details>':'')+'</article>';
-    }).join('')||(entries.length?'<p class="backup-hint">No passes match this filter.</p>':
+      if (!grouped.has(game.gameId)) grouped.set(game.gameId,[]);
+      grouped.get(game.gameId).push(passHtml);
+    });
+    host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card">'+gachaDailyHtml(contentEntry(id),openDaily.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
       '<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>');
     updateGachaResetRings(host,now);
     if(focusedGame){
@@ -14184,6 +14315,26 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   document.getElementById('gacha-passes').addEventListener('click',event=>{
+    const dailyButton=event.target.closest('[data-daily-action]');
+    if (dailyButton) {
+      const game=contentEntry(dailyButton.closest('[data-daily-game]').dataset.dailyGame);
+      if (!game) return;
+      const action=dailyButton.dataset.dailyAction;
+      if (action==='edit') { editGachaDaily(game); return; }
+      if (action==='correct') { correctGachaDaily(game); return; }
+      try {
+        saveGachaDaily(game.id,entry=>{
+          const daily=gachaDailyStatus(entry);
+          if (!daily) throw Error('Daily tracking is disabled.');
+          if (action==='pause') daily.period.last=daily.day;
+          else {
+            const days=entry.gachaDaily.completed;
+            entry.gachaDaily.completed=daily.done?days.filter(day=>day!==daily.day):[...days,daily.day];
+          }
+        });
+      } catch(error) { toast(error.message); }
+      return;
+    }
     const button=event.target.closest('[data-gacha-action]');
     const game=gachaRows().find(entry=>entry.id===button?.closest('[data-gacha-game]').dataset.gachaGame);
     if(!game)return;
@@ -14211,16 +14362,21 @@ var EXTRA_ACCENT_PRESETS = {
     const now=Date.now();
     const notifications=Object.create(null);
     try{Object.assign(notifications,JSON.parse(localStorage.getItem(gachaReminderKey)||'{}'));}catch{}
-    for(const game of gachaRows(now)){
-      const day=gachaReminderDue(game,now);
-      const receipt=day&&day+':'+game.gachaPass.id;
+    const dailyRows=games.filter(game=>game.gacha&&!game.archived).flatMap(game=>{
+      const daily=gachaDailyStatus(game,now);
+      if (!daily || daily.done || !daily.period.reminder || daily.nextReset-now>daily.period.reminder*60000) return [];
+      return [{...game,id:JSON.stringify(['daily',game.id]),daily}];
+    });
+    for(const game of [...gachaRows(now),...dailyRows]){
+      const day=game.daily?.day||gachaReminderDue(game,now);
+      const receipt=day&&day+':'+(game.daily?'daily':game.gachaPass.id);
       if(!receipt||notifications[game.id]===receipt||gachaReminderMemory.get(game.id)===receipt)continue;
       gachaReminderMemory.set(game.id,receipt);
-      const message=game.name+' has an unclaimed monthly pass reward.';
+      const message=game.name+(game.daily?' has pending daily activities.':' has an unclaimed monthly pass reward.');
       const visible=!document.hidden;
       if(visible)toast(message);
       async function recordDelivery(){
-        const sent=canNotify&&await sendBrowserNotification('PlayDex — Gacha reward',message,'playdex-gacha:'+game.id);
+        const sent=canNotify&&await sendBrowserNotification(game.daily?'PlayDex — Daily activities':'PlayDex — Gacha reward',message,'playdex-gacha:'+game.id);
         if(!sent&&!visible){
           if(gachaReminderMemory.get(game.id)===receipt)gachaReminderMemory.delete(game.id);
           return;
