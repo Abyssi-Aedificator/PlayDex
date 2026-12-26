@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Split a weekly rotation target into whole-hour time blocks on multiple days.
 - Preview smaller embedded covers and replace selected covers to recover storage.
 - Rate completed sessions and compare average enjoyment with logged hours in Stats.
 - Choose a per-game save point reminder before the scheduled stop time.

@@ -10040,7 +10040,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(!record(saved)||!milestoneValidDate(saved.weekStart)||!['sunday','monday'].includes(saved.weekStartsOn)||!Array.isArray(saved.ids)||saved.ids.some(id=>typeof id!=='string'||!id)||new Set(saved.ids).size!==saved.ids.length||!record(saved.targets)||!record(saved.days))throw Error('Invalid previous rotation');
     validateRotationPlaythroughs(saved.playthroughs);validateRotationPriorities(saved.priorities);
     for(const [id,value] of Object.entries(saved.targets))if(!saved.ids.includes(id)||!Number.isInteger(value)||value<=0||value>10080)throw Error('Invalid previous rotation target');
-    for(const [id,value] of Object.entries(saved.days))if(!saved.ids.includes(id)||!['Any day','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].includes(value))throw Error('Invalid previous rotation day');
+    for(const [id,value] of Object.entries(saved.days))if(!saved.ids.includes(id)||!validRotationDay(value))throw Error('Invalid previous rotation day');
   }
   function rotationWeekKey(now=new Date(),first='monday') {
     const day=new Date(now);day.setHours(12,0,0,0);
@@ -10072,7 +10072,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(state.weeklyRotationPriorities?.[id]===true)priorities[id]=true;
       if(Object.hasOwn(state.weeklyRotationPlaythroughs||{},id))playthroughs[id]=state.weeklyRotationPlaythroughs[id];
       const target=state.weeklyRotationTargets?.[id];if(Number.isInteger(target)&&target>0&&target<=10080)targets[id]=target;
-      const day=state.weeklyRotationDays?.[id];days[id]=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].includes(day)?day:'Any day';
+      const day=state.weeklyRotationDays?.[id];days[id]=validRotationDay(day)?day:'Any day';
     }
     state.weeklyRotationLastWeek={weekStart:last,weekStartsOn:first,ids,targets,days,playthroughs,priorities};
     state.weeklyRotation=[];state.weeklyRotationTargets={};state.weeklyRotationDays={};state.weeklyRotationPlaythroughs={};state.weeklyRotationPriorities={};
@@ -10400,7 +10400,7 @@ var EXTRA_ACCENT_PRESETS = {
     const candidates = activeSession ? ids.filter(id => id === sessionContentKey(activeSession)) : remaining;
     const visible = candidates.filter(id => {
       const day = settings.weeklyRotationDays?.[id];
-      return !plannedWeekdays.includes(day) || day === today;
+      return isRotationBlocks(day) ? !!day[today] : !plannedWeekdays.includes(day) || day === today;
     }).sort((a,b)=>Number(rotationHasDatedMilestone(b))-Number(rotationHasDatedMilestone(a))||compareAlphabeticalTitles(contentEntry(a)?.name||'',contentEntry(b)?.name||'',undefined,{sensitivity:'base',numeric:true})||a.localeCompare(b));
     const empty = candidates.length
       ? '<p class="backup-hint">No rotation games planned for today.</p>'
@@ -10412,11 +10412,38 @@ var EXTRA_ACCENT_PRESETS = {
       const target=rotationTargetMinutes(id),pct=target?Math.min(100,Math.floor(entry.ms/(target*60000)*100)):0;
       const targetHtml=target?'<div class="rotation-metrics" data-rotation-target-text><span class="rotation-time"><span class="rotation-elapsed" data-rotation-elapsed>'+rotationPlayedTime(entry.ms)+'</span><span class="rotation-target-text">/ '+fmtDurationMinutes(target*60000)+'</span></span><span class="rotation-percent" data-rotation-percent>'+(pct===100?'Target reached':pct+'%')+'</span></div><div class="progress-track" data-rotation-progress role="progressbar" aria-label="Weekly playtime target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><div class="progress-fill" style="width:'+pct+'%"></div></div>':'<small><span data-rotation-elapsed>'+rotationPlayedTime(entry.ms)+'</span> this week</small>';
       const day = settings.weeklyRotationDays?.[id];
-      const dayLabel = plannedWeekdays.includes(day) ? '<small>Planned day: ' + day + '</small>' : '';
+      const dayLabel = isRotationBlocks(day) ? '<small>Planned today · '+day[today]+'h</small>' : plannedWeekdays.includes(day) ? '<small>Planned day: ' + day + '</small>' : '';
       return '<div class="rotation-row" data-rotation-game="'+escHtml(id)+'"><div class="rotation-game"><div class="rotation-game-heading"><strong>'+escHtml(game.name)+'</strong>'+rotationPriorityBadge(id)+'</div>'+(rotationRunLabel(id)?'<small>Playthrough: '+escHtml(rotationRunLabel(id))+'</small>':'')+dayLabel+targetHtml+rotationHltbHtml(id)+'<div data-rotation-milestone-estimates>'+rotationCompletionEstimatesHtml(id,target,!!activeSession)+'</div>'+rotationPinnedMilestoneHtml(id,!!activeSession)+'</div>'+(activeSession?'':'<button class="btn-ghost btn-accent" type="button" data-rotation-start="'+escHtml(id)+'"'+(settings.weeklyRotationPlaythroughs?.[id]&&(!rotationRun(id)||rotationRun(id).finishedAt)?' disabled title="Choose an open playthrough in Plan week"':'')+'>Start</button>')+'</div>';
     }).join('');
   }
   const plannedWeekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function isRotationBlocks(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value) &&
+      Object.keys(value).length > 0 && Object.entries(value).every(([day,hours]) =>
+        plannedWeekdays.includes(day) && Number.isInteger(hours) && hours >= 1 && hours <= 24);
+  }
+  function validRotationDay(value) {
+    return value === 'Any day' || plannedWeekdays.includes(value) || isRotationBlocks(value);
+  }
+  function rotationBlockHours(blocks) {
+    return Object.values(blocks).reduce((total,hours) => total + hours,0);
+  }
+  function editRotationBlocks(id) {
+    const saved = plannerUI.draft.days[id];
+    const blocks = isRotationBlocks(saved) ? saved : {};
+    d2Edit('Weekly time blocks', '<p class="backup-hint">Enter hours per day. Saving blocks sets the weekly target to their total.</p>'+
+      orderedWeekdays().map(day => '<label class="d2-field">'+day+'<input type="number" min="0" max="24" step="1" data-rotation-block="'+day+'" value="'+(blocks[day] || '')+'"></label>').join(''), () => {
+        const fields = [...document.querySelectorAll('[data-rotation-block]')];
+        if (fields.some(field => !field.checkValidity())) throw Error('Use whole hours between 0 and 24.');
+        const next = Object.fromEntries(fields.filter(field => Number(field.value)>0).map(field => [field.dataset.rotationBlock,Number(field.value)]));
+        plannerUI.draft.days[id] = Object.keys(next).length ? next : 'Any day';
+        if (Object.keys(next).length) {
+          plannerUI.draft.targets[id] = 60 * rotationBlockHours(next);
+          delete plannerUI.raw['target:'+id];
+        }
+        renderWeeklyPlanner();
+      }, 'Apply time blocks');
+  }
   function orderedWeekdays() {
     return weekStartsOnMonday() ? plannedWeekdays.slice(1).concat(plannedWeekdays[0]) : plannedWeekdays;
   }
@@ -18033,7 +18060,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const snapshot=lastWeekRotation();if(!snapshot)return;
     const available=new Set(contentEntries().filter(rotationEntryEligible).map(entry=>entry.id));
     plannerUI.raw={};plannerUI.draft.ids=snapshot.ids.filter(id=>available.has(id));plannerUI.draft.targets={};plannerUI.draft.days={};plannerUI.draft.playthroughs={};plannerUI.draft.priorities={};
-    for(const id of plannerUI.draft.ids){if(snapshot.priorities?.[id]===true)plannerUI.draft.priorities[id]=true;if(Object.hasOwn(snapshot.playthroughs||{},id)||contentEntry(id)?.playthroughs?.length)plannerUI.draft.playthroughs[id]=snapshot.playthroughs?.[id]||'';const target=Number(snapshot.targets?.[id]);if(Number.isInteger(target)&&target>0&&target<=10080)plannerUI.draft.targets[id]=Math.ceil(target/60)*60;plannerUI.draft.days[id]=plannedWeekdays.includes(snapshot.days?.[id])?snapshot.days[id]:'Any day';}
+    for(const id of plannerUI.draft.ids){if(snapshot.priorities?.[id]===true)plannerUI.draft.priorities[id]=true;if(Object.hasOwn(snapshot.playthroughs||{},id)||contentEntry(id)?.playthroughs?.length)plannerUI.draft.playthroughs[id]=snapshot.playthroughs?.[id]||'';const target=Number(snapshot.targets?.[id]);if(Number.isInteger(target)&&target>0&&target<=10080)plannerUI.draft.targets[id]=Math.ceil(target/60)*60;plannerUI.draft.days[id]=validRotationDay(snapshot.days?.[id])?d2Clone(snapshot.days[id]):'Any day';}
     renderWeeklyPlanner();toast('Loaded '+plannerUI.draft.ids.length+' entries into the draft. Current weekday planned hours were kept.');
   }
   function handlePlannerAction(action,button){
@@ -18078,6 +18105,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(action==='planner-last-week')return d2PreviousWeek();
     if(action==='planner-four-week')return showFourWeekRotationReport();
     if(action==='planner-load-last')return loadLastWeekIntoPlanner();
+    if(action==='planner-blocks'){editRotationBlocks(button.dataset.entry);return;}
     if(action==='planner-remove'){delete plannerUI.draft.targets[button.dataset.entry];delete plannerUI.draft.days[button.dataset.entry];delete plannerUI.draft.playthroughs[button.dataset.entry];delete plannerUI.draft.priorities[button.dataset.entry];delete plannerUI.raw['target:'+button.dataset.entry];plannerUI.draft.ids=plannerUI.draft.ids.filter(id=>id!==button.dataset.entry);renderWeeklyPlanner();document.querySelector('#weekly-planner-body [data-d2="planner-add"]')?.focus();return;}
 
   }
@@ -18097,7 +18125,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const field=event.target,draft=plannerUI.draft;if(!draft)return;
     if(field.dataset.d2Capacity){plannerUI.raw['day:'+field.dataset.d2Capacity]=field.value;draft.hours[field.dataset.d2Capacity]=field.validity.badInput||field.value===''?NaN:Number(field.value);}
     else if(field.dataset.d2Target){plannerUI.raw['target:'+field.dataset.d2Target]=field.value;draft.targets[field.dataset.d2Target]=field.validity.badInput?NaN:field.value===''?0:Number(field.value)*60;}
-    else if(field.dataset.d2Day)draft.days[field.dataset.d2Day]=field.value;
+    else if(field.dataset.d2Day && field.value)draft.days[field.dataset.d2Day]=field.value;
     else if(field.dataset.d2Run){draft.playthroughs[field.dataset.d2Run]=field.value;}
     else return;
     updatePlannerSummary();
@@ -18290,12 +18318,17 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     html+=draft.ids.length?draft.ids.map(id=>{
       const entry=contentEntry(id);if(!entry)return '';const target=draft.targets[id]||0;
       const runPicker=rotationRunPicker(id,draft.playthroughs);
-      return '<article class="planner-row" data-planner-row="'+d2Attr(id)+'" data-high-priority="'+(draft.priorities[id]===true)+'"><div class="planner-heading">'+gameCoverHtml(entry)+'<div class="planner-identity">'+plannerEntryLabel(entry)+'<span class="planner-recorded"></span></div><div class="planner-actions">'+rotationPriorityBadge(id)+d2Button('Remove','planner-remove','data-entry="'+d2Attr(id)+'" aria-label="Remove '+d2Attr(entry.name)+'"')+'</div></div><div class="planner-controls'+(runPicker?'':' planner-controls--no-run')+'"><div class="planner-run">'+runPicker+'</div><div class="d2-field"><label for="planner-hours-'+d2Attr(id)+'">Target (hours)</label><span class="planner-hour-control"><input id="planner-hours-'+d2Attr(id)+'" type="number" required min="1" max="168" step="1" placeholder="Required" aria-label="Target hours for '+d2Attr(entry.name)+'" value="'+d2Attr(plannerValue('target:'+id,target/60))+'" data-d2-target="'+d2Attr(id)+'"><span class="planner-hour-arrows"><button type="button" data-d2="planner-hour" data-entry="'+d2Attr(id)+'" data-step="1" aria-label="Increase target hours for '+d2Attr(entry.name)+'">&#9650;</button><button type="button" data-d2="planner-hour" data-entry="'+d2Attr(id)+'" data-step="-1" aria-label="Decrease target hours for '+d2Attr(entry.name)+'">&#9660;</button></span></span></div><label class="d2-field">Planned day<select aria-label="Planned day for '+d2Attr(entry.name)+'" data-d2-day="'+d2Attr(id)+'">'+days.map(day=>'<option'+(day===(draft.days[id]||'Any day')?' selected':'')+'>'+day+'</option>').join('')+'</select></label></div><div class="planner-estimates"><div data-planner-hltb></div><div data-planner-milestone-estimates></div></div></article>';
+      return '<article class="planner-row" data-planner-row="'+d2Attr(id)+'" data-high-priority="'+(draft.priorities[id]===true)+'"><div class="planner-heading">'+gameCoverHtml(entry)+'<div class="planner-identity">'+plannerEntryLabel(entry)+'<span class="planner-recorded"></span></div><div class="planner-actions">'+rotationPriorityBadge(id)+d2Button('Remove','planner-remove','data-entry="'+d2Attr(id)+'" aria-label="Remove '+d2Attr(entry.name)+'"')+'</div></div><div class="planner-controls'+(runPicker?'':' planner-controls--no-run')+'"><div class="planner-run">'+runPicker+'</div><div class="d2-field"><label for="planner-hours-'+d2Attr(id)+'">Target (hours)</label><span class="planner-hour-control"><input id="planner-hours-'+d2Attr(id)+'" type="number" required min="1" max="168" step="1" placeholder="Required" aria-label="Target hours for '+d2Attr(entry.name)+'" value="'+d2Attr(plannerValue('target:'+id,target/60))+'" data-d2-target="'+d2Attr(id)+'"><span class="planner-hour-arrows"><button type="button" data-d2="planner-hour" data-entry="'+d2Attr(id)+'" data-step="1" aria-label="Increase target hours for '+d2Attr(entry.name)+'">&#9650;</button><button type="button" data-d2="planner-hour" data-entry="'+d2Attr(id)+'" data-step="-1" aria-label="Decrease target hours for '+d2Attr(entry.name)+'">&#9660;</button></span></span></div><label class="d2-field">Planned day<select aria-label="Planned day for '+d2Attr(entry.name)+'" data-d2-day="'+d2Attr(id)+'">'+(isRotationBlocks(draft.days[id])?'<option value="" selected disabled>Multiple days</option>':'')+days.map(day=>'<option'+(day===(draft.days[id]||'Any day')?' selected':'')+'>'+day+'</option>').join('')+'</select>'+d2Button(isRotationBlocks(draft.days[id])?'Edit time blocks':'Set time blocks','planner-blocks','data-entry="'+d2Attr(id)+'"')+'</label></div><div class="planner-estimates"><div data-planner-hltb></div><div data-planner-milestone-estimates></div></div></article>';
     }).join(''):'<div class="planner-empty"><strong>Plan your next week of games</strong><p>Add games, set targets, then choose days if you like. Reuse last week or a preset to get started.</p></div>';
     html+='</div><details id="planner-weekdays"'+(plannerUI.weekdayOpen?' open':'')+'><summary id="planner-weekday-summary" tabindex="0">Weekday targets</summary><p class="backup-hint">Optional daily goals within the same weekly capacity. Weekday hours and game targets are independent allocations; they are never added together.</p><div id="planner-weekday-fields"><div class="d2-capacities">'+orderedWeekdays().map(day=>'<div class="d2-field"><label for="planner-weekday-hours-'+day+'">'+day.slice(0,3)+'</label><span class="planner-hour-control"><input id="planner-weekday-hours-'+day+'" type="number" required min="0" max="24" step="1" value="'+d2Attr(plannerValue('day:'+day,draft.hours[day]))+'" data-d2-capacity="'+day+'" aria-label="'+day+' planned hours"><span class="planner-hour-arrows"><button type="button" data-d2="planner-weekday-hour" data-day="'+day+'" data-step="1" aria-label="Increase '+day+' hours">&#9650;</button><button type="button" data-d2="planner-weekday-hour" data-day="'+day+'" data-step="-1" aria-label="Decrease '+day+' hours">&#9660;</button></span></span></div>').join('')+'</div><p class="backup-hint">Today&#39;s goal follows its weekday hours. Zero hours means a rest day. Your automatic-goal preference stays unchanged.</p>'+d2Button('Use daily goal instead','planner-weekday-off')+'</div></details><p class="backup-hint">Set at least 1 hour for every selected game before saving. Recorded sessions count toward targets regardless of the planned day.</p>';
     host.innerHTML=html;updatePlannerSummary();host.scrollTop=scroll;
   }
   function validatePlannerFields(){
+    for (const id of plannerUI.draft.ids) {
+      const blocks = plannerUI.draft.days[id];
+      if (isRotationBlocks(blocks) && rotationBlockHours(blocks)*60 !== plannerUI.draft.targets[id])
+        throw Error('Time blocks must add up to the weekly target for '+contentEntry(id).name+'.');
+    }
     const invalid=[...document.querySelectorAll('#weekly-planner-body input[data-d2-target],#weekly-planner-body input[data-d2-capacity]')].find(field=>!field.checkValidity());
     if(invalid){
       if(invalid.dataset.d2Capacity)document.getElementById('planner-weekdays').open=true;
@@ -18748,7 +18781,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(preferences.plannerDayBudgets!==undefined&&typeof preferences.plannerDayBudgets!=='boolean')throw Error('Invalid planner mode.');
     if(preferences.plannerDayHours!==undefined)capacities(preferences.plannerDayHours);
     if(preferences.plannerDayBudgets&&!preferences.plannerDayHours)throw Error('Missing weekday planned hours.');
-    const plan=value=>{validateRotationPlaythroughs(value?.playthroughs);validateRotationPriorities(value?.priorities);if(!record(value)||!Array.isArray(value.ids)||value.ids.some(id=>typeof id!=='string'||!id)||new Set(value.ids).size!==value.ids.length||!record(value.targets)||!record(value.days))throw Error('Invalid saved rotation plan.');if(value.hours!==undefined)capacities(value.hours);for(const target of Object.values(value.targets))if(!Number.isInteger(target)||target<0||target>10080||target%60)throw Error('Saved targets must use whole hours.');for(const day of Object.values(value.days))if(!['Any day',...plannedWeekdays].includes(day))throw Error('Invalid saved planned day.');};
+    const plan=value=>{validateRotationPlaythroughs(value?.playthroughs);validateRotationPriorities(value?.priorities);if(!record(value)||!Array.isArray(value.ids)||value.ids.some(id=>typeof id!=='string'||!id)||new Set(value.ids).size!==value.ids.length||!record(value.targets)||!record(value.days))throw Error('Invalid saved rotation plan.');if(value.hours!==undefined)capacities(value.hours);for(const target of Object.values(value.targets))if(!Number.isInteger(target)||target<0||target>10080||target%60)throw Error('Saved targets must use whole hours.');for(const day of Object.values(value.days))if(!validRotationDay(day))throw Error('Invalid saved planned day.');};
     if(preferences.rotationPresets!==undefined){if(!Array.isArray(preferences.rotationPresets))throw Error('Invalid rotation presets.');const ids=new Set(),names=new Set();for(const preset of preferences.rotationPresets){if(!record(preset)||typeof preset.id!=='string'||!preset.id||ids.has(preset.id)||typeof preset.name!=='string'||!preset.name.trim()||names.has(preset.name.trim().toLowerCase()))throw Error('Invalid or duplicate rotation preset.');ids.add(preset.id);names.add(preset.name.trim().toLowerCase());plan(preset.plan);}}
     if(preferences.weeklyPlanHistory!==undefined){if(!record(preferences.weeklyPlanHistory))throw Error('Invalid weekly plan history.');for(const [week,saved] of Object.entries(preferences.weeklyPlanHistory)){if(!milestoneValidDate(week))throw Error('Invalid saved plan week.');plan(saved);}}
 
