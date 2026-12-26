@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep the Gacha game heading inside its card and place the title beside its cover.
 - Give daily activities and monthly passes one shared Gacha game header and matching sections.
 - Offer save point reminders 15, 30, 45 or 60 minutes before the scheduled stop.
 - Separate the save point reminder from the stop-time button so both controls stay clickable.

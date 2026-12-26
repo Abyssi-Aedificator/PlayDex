@@ -1897,6 +1897,7 @@ opacity: 0.18;
   .gacha-chart-remaining { background:var(--border); }
   .gacha-game-card { margin:12px 0; padding:14px; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface2); }
   .gacha-game-header { padding-bottom:12px; }
+  .gacha-game-header .gacha-game-link { min-width:0; text-align:left; overflow-wrap:anywhere; }
   .gacha-game-card > .gacha-pass, .gacha-game-card > .gacha-daily { margin:0; padding:12px 0; border:0; border-top:1px solid var(--border); border-radius:0; background:transparent; }
   .gacha-daily .backup-hint { margin:0; color:var(--text2); }
   .gacha-daily { display:grid; gap:10px; padding:8px; }
@@ -14175,8 +14176,8 @@ var EXTRA_ACCENT_PRESETS = {
       if (!grouped.has(game.gameId)) grouped.set(game.gameId,[]);
       grouped.get(game.gameId).push(passHtml);
     });
-    host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card"><header class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
-      '<button class="gacha-game-link" type="button" data-daily-action="profile" data-daily-game="'+milestoneAttr(id)+'">'+escHtml(contentEntry(id).name)+'</button></header>'+
+    host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card"><div class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
+      '<button class="gacha-game-link" type="button" data-daily-action="profile" data-daily-game="'+milestoneAttr(id)+'">'+escHtml(contentEntry(id).name)+'</button></div>'+
       gachaDailyHtml(contentEntry(id),openDaily.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
       '<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>');
     updateGachaResetRings(host,now);
