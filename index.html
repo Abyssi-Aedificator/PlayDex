@@ -18314,8 +18314,10 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       let capacity = budget * days / 420;
       if (draft.enabled) {
         const week = plannedWeekdays.reduce((sum,day) => sum + (draft.hours[day] || 0),0);
-        capacity = Math.floor(days/7)*Math.min(week,budget/60);
-        for (let offset=0;offset<days%7;offset++) capacity += (draft.hours[plannedWeekdays[(referenceDay+offset)%7]] || 0);
+        const weeklyCapacity = Math.min(week,budget/60);
+        let partialCapacity = 0;
+        for (let offset=0;offset<days%7;offset++) partialCapacity += draft.hours[plannedWeekdays[(referenceDay+offset)%7]] || 0;
+        capacity = Math.floor(days/7)*weeklyCapacity + Math.min(partialCapacity,weeklyCapacity);
       }
       let blockShortfall = 0;
       for (const [gameId,hours] of byGame) {
