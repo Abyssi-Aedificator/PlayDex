@@ -8016,7 +8016,7 @@ var EXTRA_ACCENT_PRESETS = {
     input.setAttribute('aria-valuetext',label);
     input.previousElementSibling.textContent=label;
   }
-  let targetToastShown = false;
+  let shownStopReminder = null;
   let stopReminderAudio;
   let stopReminderInterval;
   let stopReminderTimeout;
@@ -9517,7 +9517,6 @@ var EXTRA_ACCENT_PRESETS = {
       pauses: [],
       pausedAt: null
     };
-    targetToastShown = false;
     persistSessionReplacement([...sessions, session]);
     toast('Started: ' + game.name);
     render();
@@ -10497,6 +10496,7 @@ var EXTRA_ACCENT_PRESETS = {
     const card = document.getElementById('active-session-card');
 
     refreshLiveProgress();
+    syncStopReminderPrompt();
     if (isActive) {
       document.getElementById('active-game-name').textContent = activeSession.gameName;
       document.getElementById('active-start').textContent = fmtTime(activeSession.start);
@@ -14764,7 +14764,6 @@ var EXTRA_ACCENT_PRESETS = {
     }else delete session.plannedStop;
     try{persistSessionReplacement(sessions.map(entry=>entry.id===session.id?session:entry));}
     catch(error){toast(error.message);return false;}
-    targetToastShown=false;
     renderStopCountdown(false);
     return true;
   }
@@ -14846,11 +14845,23 @@ var EXTRA_ACCENT_PRESETS = {
     },Math.min(Math.max(0,deadline-Date.now()),2147483647));
   }
 
+  function stopReminderMatches(reminder) {
+    return !!reminder&&activeSession?.id===reminder.sessionId&&activeSession.plannedStop?.at===reminder.deadline;
+  }
+
+  function syncStopReminderPrompt() {
+    if(!shownStopReminder||stopReminderMatches(shownStopReminder))return;
+    clearInterval(stopReminderInterval);
+    document.getElementById('target-reached-modal').classList.remove('open');
+    shownStopReminder=null;
+  }
+
   document.addEventListener('visibilitychange',()=>{
     if(activeSession?.plannedStop)renderStopCountdown(true);
   });
 
   function renderStopCountdown(notify) {
+    syncStopReminderPrompt();
     const deadline=activeSession?.plannedStop;
     scheduleStopReminder(deadline?.at);
     document.getElementById('target-progress').hidden=!deadline;
@@ -14876,8 +14887,8 @@ var EXTRA_ACCENT_PRESETS = {
       picker.setAttribute('aria-label','Change stop time, currently '+label);
     }
     timer.textContent=remaining?fmtDuration(Math.ceil(remaining/1000)*1000)+' left':'Stop time reached';
-    if(notify&&!remaining&&!targetToastShown){
-      targetToastShown=true;
+    if(notify&&!remaining&&!shownStopReminder){
+      shownStopReminder={sessionId:activeSession.id,deadline:at};
       if(navigator.vibrate)navigator.vibrate([80,60,80]);
       document.getElementById('target-reached-modal').classList.add('open');
       startStopReminderSound(at);
@@ -18638,8 +18649,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     deferredInstallPrompt = null;
   });
   document.getElementById('target-reached-ok').addEventListener('click', () => {
-    const deadline=activeSession?.plannedStop;
-    if(deadline&&deadline.at<=Date.now()&&!saveSessionStopTime(''))return;
+    if(stopReminderMatches(shownStopReminder)&&!saveSessionStopTime(''))return;
+    shownStopReminder=null;
     clearInterval(stopReminderInterval);
     document.getElementById('target-reached-modal').classList.remove('open');
   });
