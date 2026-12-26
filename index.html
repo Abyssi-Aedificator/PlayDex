@@ -5332,6 +5332,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .rotation-report .d2-history-row:last-child { border-bottom:0; padding-bottom:0; }
 .rotation-report-values { display:flex; flex-wrap:wrap; gap:8px 16px; font-size:12px; color:var(--text2); }
 .dashboard-title-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
+.dashboard-snooze { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:.8rem; color:var(--text2); }
+.dashboard-snooze[hidden],.dashboard-snooze [hidden] { display:none; }
+.dashboard-snooze > span { margin-inline-end:4px; }
 .dashboard-title-row :is(h3,h4) { margin:0; overflow-wrap:anywhere; }
 .backloggd-link { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600; text-decoration:none; }
 .backloggd-link[hidden] { display:none; }
@@ -6275,7 +6278,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.0.0</span>
+    <span class="version-badge">10.1.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7562,11 +7565,11 @@ var EXTRA_ACCENT_PRESETS = {
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
-    <div class="field-group" id="dashboard-snooze" hidden>
-      <label for="dashboard-snooze-date">Hide from recommendations until</label>
-      <input id="dashboard-snooze-date" type="date">
-      <button id="dashboard-snooze-clear" type="button" class="btn-ghost btn-sm">Clear snooze</button>
     </div>
+    <div id="dashboard-snooze" class="dashboard-snooze" hidden>
+      <span id="dashboard-snooze-summary">Recommendations</span>
+      <button id="dashboard-snooze-edit" type="button" class="btn-ghost btn-sm" aria-haspopup="dialog">Snooze</button>
+      <button id="dashboard-snooze-clear" type="button" class="btn-ghost btn-sm" hidden>Clear snooze</button>
     </div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
@@ -14488,7 +14491,7 @@ var EXTRA_ACCENT_PRESETS = {
     {button:document.getElementById('dashboard-gacha'),field:'gacha',label:'Gacha'},
     {button:document.getElementById('dashboard-mobile'),field:'mobile',label:'Mobile'}
   ];
-  const snoozeDate = document.getElementById('dashboard-snooze-date');
+  const snoozeEdit = document.getElementById('dashboard-snooze-edit');
   const snoozeClear = document.getElementById('dashboard-snooze-clear');
   function saveRecommendationSnooze(date) {
     const game = contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
@@ -14506,13 +14509,29 @@ var EXTRA_ACCENT_PRESETS = {
       toast(error.message);
     }
   }
-  snoozeDate.addEventListener('change', () => saveRecommendationSnooze(snoozeDate.value));
+  snoozeEdit.addEventListener('click', () => {
+    const game = contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
+    if (!game) return;
+    let field;
+    d2Edit('Snooze recommendations',
+      '<div class="field-group"><label id="dashboard-snooze-date-label">Hide from recommendations until</label>'+
+      milestoneCalendarMarkup('dashboard-snooze-date','dashboard-snooze-date-label')+'</div>', () => {
+        if (!milestoneValidDate(field.value) || field.value <= todayStr()) throw Error('Choose a future date.');
+        if (document.getElementById('dashboard-modal').dataset.gameId !== game.id) throw Error('Reopen the game before changing its snooze.');
+        saveRecommendationSnooze(field.value);
+      }, 'Save snooze', null, {onClose:()=>mxFieldRegistry.delete('dashboard-snooze-date')});
+    field = createCalField('dashboard-snooze-date');
+    field.value = recommendationSnoozed(game) ? game.recommendationSnoozeUntil : addDays(todayStr(),1);
+  });
   snoozeClear.addEventListener('click', () => saveRecommendationSnooze(''));
   function showDashboardGameFlags(game){
     document.getElementById('dashboard-snooze').hidden = game.archived || (!game.backlog && !recommendationSnoozed(game));
-    snoozeDate.value = recommendationSnoozed(game) ? game.recommendationSnoozeUntil : '';
-    snoozeDate.min = todayStr();
-    snoozeClear.hidden = !snoozeDate.value;
+    const snoozed = recommendationSnoozed(game);
+    document.getElementById('dashboard-snooze-summary').textContent = snoozed
+      ? 'Recommendations snoozed until '+fmtDateShort(game.recommendationSnoozeUntil+'T12:00:00')
+      : 'Recommendations';
+    snoozeEdit.textContent = snoozed ? 'Change date' : 'Snooze';
+    snoozeClear.hidden = !snoozed;
     for(const {button,field} of dashboardGameFlags){
       const androidMobile=field==='mobile'&&normalizePlatform(game.platform)==='Android';
       button.disabled=androidMobile;
@@ -19042,7 +19061,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.0.0';
+    const APP_VERSION = '10.1.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
