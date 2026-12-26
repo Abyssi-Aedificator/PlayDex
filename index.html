@@ -6316,6 +6316,9 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn btn-stop" id="btn-stop" style="flex:1">Stop Session</button>
       </div>
       <section class="live-stop-time" aria-label="Session stop time">
+        <label class="d2-field">Save point reminder
+          <select id="stop-time-lead"><option value="0">Off</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option></select>
+        </label>
         <div class="live-stop-controls">
           <button type="button" id="stop-time-picker" aria-haspopup="dialog">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -14926,10 +14929,36 @@ var EXTRA_ACCENT_PRESETS = {
     if(activeSession?.plannedStop)renderStopCountdown(true);
   });
 
+  let earlyStopNotice = '';
+  const stopTimeLead = document.getElementById('stop-time-lead');
+  function savePointLead(game) {
+    return [5, 10, 15].includes(game?.savePointLead) ? game.savePointLead : 0;
+  }
+  stopTimeLead.addEventListener('change', () => {
+    const game = contentEntry(activeSession?.gameId);
+    if (!game) return;
+    const library = structuredClone(games);
+    const updated = library.find(entry => entry.id === game.id);
+    updated.savePointLead = Number(stopTimeLead.value);
+    try { d2SaveLibrary(library); }
+    catch (error) { toast(error.message); }
+    renderStopCountdown(true);
+  });
   function renderStopCountdown(notify) {
     syncStopReminderPrompt();
     const deadline=activeSession?.plannedStop;
-    scheduleStopReminder(deadline?.at);
+    const lead = savePointLead(contentEntry(activeSession?.gameId));
+    if (stopTimeLead.value !== String(lead)) stopTimeLead.value = String(lead);
+    const noticeKey = deadline ? activeSession.id + ':' + deadline.at : '';
+    const earlyAt = deadline?.at - lead * 60000;
+    const now = Date.now();
+    if (notify && deadline && lead && now >= earlyAt && now < deadline.at && earlyStopNotice !== noticeKey) {
+      earlyStopNotice = noticeKey;
+      const message = activeSession.gameName + ' · Find a save point before ' + fmtTime(deadline.at);
+      toast(message);
+      if (settings.targetNotif) void sendBrowserNotification('Save point reminder', message, 'playdex-save-point');
+    }
+    scheduleStopReminder(lead && earlyAt > now && earlyStopNotice !== noticeKey ? earlyAt : deadline?.at);
     document.getElementById('target-progress').hidden=!deadline;
     document.getElementById('stop-time-clear').hidden=!deadline;
     const picker=document.getElementById('stop-time-picker');
