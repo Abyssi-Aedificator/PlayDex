@@ -6506,6 +6506,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="bar-chart" id="month-chart"></div>
     </div>
     <div class="card"><div class="card-header">Monthly playtime</div><div id="stats-monthly-playtime"></div></div>
+    <div class="card"><div class="card-header">Session ratings</div><div id="stats-session-ratings"></div></div>
     <div class="card"><div class="card-header">Session lengths</div><div id="stats-session-lengths"></div></div>
     <div class="card" id="platform-stats-card"><div class="card-header">Playtime by Platform</div><div id="platform-stats"></div></div>
     <div class="card" id="genre-stats-card"><div class="card-header">Genre analytics</div><div id="genre-stats"></div></div>
@@ -7433,6 +7434,7 @@ var EXTRA_ACCENT_PRESETS = {
         </div>
       </div>
     </div>
+    <div id="edit-session-rating-host"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="edit-session-cancel">Cancel</button>
       <button class="btn btn-start" id="edit-session-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
@@ -11134,6 +11136,20 @@ var EXTRA_ACCENT_PRESETS = {
       (comparison?'<table class="comparison-table"><thead><tr><th scope="col">Genre</th><th scope="col">Playtime</th><th scope="col">Backlog</th><th scope="col">Finished</th></tr></thead><tbody>'+comparison+'</tbody></table><p class="backup-hint">Completion counts games with at least one finished playthrough among games played or finished. Playtime and Backlog shares use their respective totals. Genres reflect current library metadata.</p>':'<p class="backup-hint">No genre activity yet.</p>');
   }
   function renderStatsTab() {
+    const ratings = new Map();
+    for (const session of sessions) {
+      if (!session.stop) continue;
+      const row = ratings.get(session.gameId) || {name:session.gameName, count:0, points:0, duration:0};
+      row.duration += recordedSessionMs(session);
+      const score = sessionRating(session.rating);
+      if (score) { row.count++; row.points += score; }
+      ratings.set(session.gameId,row);
+    }
+    document.getElementById('stats-session-ratings').innerHTML = [...ratings.values()].filter(row => row.count)
+      .sort((a,b) => b.points/b.count - a.points/a.count)
+      .map(row => '<p class="goal-week-budget"><span>'+escHtml(row.name)+'</span><strong>'+
+        (row.points/row.count).toFixed(1)+' / 5 · '+row.count+' rated · '+fmtDurationMinutes(row.duration)+'</strong></p>').join('') ||
+      '<p class="backup-hint">Rate a completed session to compare enjoyment and playtime.</p>';
     renderGenreAnalytics();
     renderBacklogAnalytics();
     renderPlaythroughComparison();
@@ -15439,7 +15455,18 @@ var EXTRA_ACCENT_PRESETS = {
   });
 
   // --- Edit session modal ---
+  function sessionRating(value) {
+    return Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
+  }
+
+  function sessionRatingField(id, value) {
+    return '<label class="d2-field">Enjoyment (optional)<select id="'+id+'"><option value="">Unrated</option>'+
+      [1,2,3,4,5].map(score => '<option value="'+score+'"'+(score === value?' selected':'')+'>'+score+' / 5</option>').join('')+
+      '</select></label>';
+  }
+
   function openEditSessionModal(s) {
+    document.getElementById('edit-session-rating-host').innerHTML = sessionRatingField('edit-session-rating',sessionRating(s.rating));
     editSessionId = s.id;
     setupSessionPlaythrough(document.getElementById('edit-session-playthrough'), s);
     setCalDateTime(editSessionStartDate, editSessionStartTime, s.start);
@@ -15466,6 +15493,9 @@ var EXTRA_ACCENT_PRESETS = {
     if (!await confirmSessionOverlap(t1,t2,s.id)) return;
     checkStorageFresh();
     s.playthroughId=document.querySelector('#edit-session-playthrough [data-playthrough-choice]')?.value || null;
+    const rating = sessionRating(Number(document.getElementById('edit-session-rating').value));
+    if (rating) s.rating = rating;
+    else delete s.rating;
     const unchangedLegacy=t1===Date.parse(original.start)&&t2===Date.parse(original.stop);
     // An untouched legacy duration may intentionally differ from the wall-clock range.
     if(!unchangedLegacy){
@@ -17568,7 +17598,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       }
 
     }
-    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + pendingMilestones;
+    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + sessionRatingField("finish-session-rating",sessionRating(session.rating)) + pendingMilestones;
     const button = document.getElementById('session-finish-sync');
     button.disabled = !!session.synced;
     finishReview.classList.add('open');
@@ -17600,6 +17630,17 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       (focus||document.getElementById('session-finish-close')).focus();
     }catch(reason){if(control.type==='checkbox')control.checked=!checked;if(error){error.textContent=reason.message;error.hidden=false;}}
   }
+  document.getElementById('session-finish-details').addEventListener('change',event=>{
+    if (event.target.id !== 'finish-session-rating') return;
+    const entry = sessions.find(row => row.id === finishReviewId);
+    if (!entry?.stop) return;
+    const updated = {...entry};
+    const rating = sessionRating(Number(event.target.value));
+    if (rating) updated.rating = rating;
+    else delete updated.rating;
+    try { persistSessionReplacement(sessions.map(row => row.id === updated.id ? updated : row)); toast('Rating saved'); }
+    catch (error) { event.target.value = sessionRating(entry.rating) || ''; toast(error.message); }
+  });
   document.getElementById('session-finish-details').addEventListener('change',event=>{if(event.target.matches('[data-finish-manual],[data-finish-step]'))updateFinishMilestone(event.target);});
   document.getElementById('session-finish-details').addEventListener('click',event=>{const button=event.target.closest('[data-finish-save-counter]');if(button)updateFinishMilestone(button);});
   document.getElementById('setSessionMilestonePrompts').addEventListener('change',event=>{
@@ -17620,7 +17661,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       finishReview.classList.remove('open');
     }
     if (event.key !== 'Tab') return;
-    const buttons = [...finishReview.querySelectorAll('button:not(:disabled),input:not(:disabled)')].filter(field=>field.getClientRects().length);
+    const buttons = [...finishReview.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')].filter(field=>field.getClientRects().length);
     const first = buttons[0], last = buttons.at(-1);
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
