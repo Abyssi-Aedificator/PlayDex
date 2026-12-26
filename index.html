@@ -1895,7 +1895,10 @@ opacity: 0.18;
   .gacha-chart-claimed { background:var(--accent); }
   .gacha-chart-missed { background:var(--red); }
   .gacha-chart-remaining { background:var(--border); }
-  .gacha-game-card { margin:12px 0; padding:12px; border:1px solid var(--border); border-radius:var(--radius-lg); }
+  .gacha-game-card { margin:12px 0; padding:14px; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface2); }
+  .gacha-game-header { padding-bottom:12px; }
+  .gacha-game-card > .gacha-pass, .gacha-game-card > .gacha-daily { margin:0; padding:12px 0; border:0; border-top:1px solid var(--border); border-radius:0; background:transparent; }
+  .gacha-daily .backup-hint { margin:0; color:var(--text2); }
   .gacha-daily { display:grid; gap:10px; padding:8px; }
   .gacha-daily .gacha-reset-row { justify-self:start; }
   .gacha-daily-graph { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
@@ -14077,11 +14080,11 @@ var EXTRA_ACCENT_PRESETS = {
     const history = report ? [...report.days.entries()].sort().reverse() : [];
     const graph = history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
     return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
-      (active?'<div class="gacha-reset-row"><div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div><div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString())+'</div></div></div>':'')+
+      (active?'<div class="gacha-reset-row"><div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div><div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
       (data?action('correct','Correct history'):'')+'</div>'+
       (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
-        '<details data-daily-history'+(open?' open':'')+'><summary>Daily history</summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li>'+day+' · '+status+'</li>').join('')+'</ul></details>':'')+'</section>';
+        '<details class="gacha-claim-history" data-daily-history'+(open?' open':'')+'><summary>Daily history</summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li>'+day+' · '+status+'</li>').join('')+'</ul></details>':'')+'</section>';
   }
 
   function correctGachaDaily(game) {
@@ -14143,12 +14146,9 @@ var EXTRA_ACCENT_PRESETS = {
       const pass=game.gachaPass;
       const history=pass?.claims.slice().sort().reverse();
       const pastPasses=game.gachaPassHistory||[];
-      const gameTitle=games.find(entry=>entry.id===game.gameId)?.name||game.name;
       const passHtml = '<article class="gacha-pass'+(status.order===0?' is-due':'')+'" data-gacha-game="'+milestoneAttr(game.id)+'">'+
-        '<div class="gacha-pass-head"><div class="gacha-cover-title">'+gameCoverHtml(game)+
-        '<div class="gacha-title-copy"><button class="gacha-game-link" type="button" data-gacha-action="profile">'+escHtml(gameTitle)+'</button><small>'+
-        escHtml(game.account.name+(game.account.server?' · '+game.account.server:'')+' · '+game.type.name)+
-        '</small></div></div>'+
+        '<div class="gacha-pass-head"><div class="gacha-title-copy"><strong>'+escHtml(game.type.name)+'</strong><small>'+
+        escHtml(game.account.name+(game.account.server?' · '+game.account.server:''))+'</small></div>'+
         (status.day?'<div class="gacha-reset-row"><div class="gacha-reset-ring" data-gacha-reset="'+status.nextReset+
           '" role="progressbar" aria-label="Time remaining in the 24-hour reset cycle" aria-valuemin="0" aria-valuemax="1440"><span></span></div>'+
           '<div class="gacha-reset-copy"><strong>'+(status.claimed?'Claimed today':'Reward unclaimed')+
@@ -14175,7 +14175,9 @@ var EXTRA_ACCENT_PRESETS = {
       if (!grouped.has(game.gameId)) grouped.set(game.gameId,[]);
       grouped.get(game.gameId).push(passHtml);
     });
-    host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card">'+gachaDailyHtml(contentEntry(id),openDaily.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
+    host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card"><header class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
+      '<button class="gacha-game-link" type="button" data-daily-action="profile" data-daily-game="'+milestoneAttr(id)+'">'+escHtml(contentEntry(id).name)+'</button></header>'+
+      gachaDailyHtml(contentEntry(id),openDaily.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
       '<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>');
     updateGachaResetRings(host,now);
     if(focusedGame){
@@ -14322,6 +14324,7 @@ var EXTRA_ACCENT_PRESETS = {
       const game=contentEntry(dailyButton.closest('[data-daily-game]').dataset.dailyGame);
       if (!game) return;
       const action=dailyButton.dataset.dailyAction;
+      if (action==='profile') { openDashboard(game.id); return; }
       if (action==='edit') { editGachaDaily(game); return; }
       if (action==='correct') { correctGachaDaily(game); return; }
       try {
