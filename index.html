@@ -9298,7 +9298,7 @@ var EXTRA_ACCENT_PRESETS = {
   layoutTodayCards();
 
   // --- Tab switching ---
-  function goTab(name) {
+  function goTab(name, {showPlayOrderCleanup=true} = {}) {
     const openingPlayOrder=name==='playorder'&&currentTab!==name;
     if(currentTab==='playorder'&&name!==currentTab){
       resetPlayOrderFilterVisit();
@@ -9318,7 +9318,7 @@ var EXTRA_ACCENT_PRESETS = {
     if(name!=='settings'&&syncUI.reviewing&&!editorUI.busy&&!d2Editor.classList.contains('open'))endSyncReview();
     if (name === 'settings') renderSyncSettings();
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
-    if(openingPlayOrder)promptPlayOrderCleanup();
+    if(openingPlayOrder && showPlayOrderCleanup)promptPlayOrderCleanup();
   }
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => goTab(btn.dataset.tab));
@@ -16459,7 +16459,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       button.onclick = () => {
         const id = button.dataset.readyMap;
         finishFeatureEditor();
-        goTab('playorder');
+        goTab('playorder', {showPlayOrderCleanup:false});
         clearPlayOrderFilters();
         const card = [...document.querySelectorAll('[data-order-node]')].find(item => item.dataset.orderNode === id);
         card?.scrollIntoView({block:'nearest',inline:'nearest'});
