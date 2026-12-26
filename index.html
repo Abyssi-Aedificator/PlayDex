@@ -16382,6 +16382,12 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     genreButton.setAttribute('aria-haspopup','dialog');
     genreButton.onclick=openBatchGenres;
     maintenance.append(genreHint,genreButton);
+    const cleanup = genreButton.cloneNode();
+    cleanup.id = 'cover-cleanup';
+    cleanup.className = 'btn-ghost';
+    cleanup.textContent = 'Review large covers';
+    cleanup.onclick = openCoverCleanup;
+    maintenance.append(cleanup);
     const statusHint=genreHint.cloneNode();
     statusHint.textContent='Move several games to Playing, Backlog, or Archived at once.';
     const statusButton=genreButton.cloneNode();
@@ -16418,6 +16424,52 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         card?.querySelector('button')?.focus({preventScroll:true});
       };
     }
+  }
+
+  async function smallerEmbeddedCover(game) {
+    const image = new Image();
+    image.src = game.image;
+    await image.decode();
+    const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    const compressed = canvas.toDataURL('image/webp',0.8);
+    return compressed.length < game.image.length ? {id:game.id,name:game.name,original:game.image,compressed} : null;
+  }
+
+  async function openCoverCleanup() {
+    const candidates = games.filter(game => /^data:image\/(?:png|jpeg|webp);base64,/i.test(game.image || '') && game.image.length >= 100000);
+    if (!candidates.length) { toast('No large embedded covers found'); return; }
+    const button = document.getElementById('cover-cleanup');
+    button.disabled = true;
+    let proposals;
+    try {
+      proposals = [];
+      for (const game of candidates) {
+        try {
+          const preview = await smallerEmbeddedCover(game);
+          if (preview) proposals.push(preview);
+        } catch { /* Leave unreadable covers untouched. */ }
+      }
+    } finally { button.disabled = false; }
+    if (!proposals.length) { toast('No covers could be made smaller'); return; }
+    d2Edit('Review cover compression', '<p class="backup-hint">Select the covers to replace. Each row shows the original and the preview.</p>'+
+      proposals.map((row,index) => '<label class="play-order-choice"><input type="checkbox" data-cover-preview="'+index+'"><span>'+
+        escHtml(row.name)+' · Save about '+Math.round((row.original.length-row.compressed.length)/1024)+' KB</span>'+
+        '<img width="64" alt="Original cover" src="'+milestoneAttr(row.original)+'"><img width="64" alt="Compressed cover" src="'+milestoneAttr(row.compressed)+'"></label>').join(''), () => {
+        const selected = [...document.querySelectorAll('[data-cover-preview]:checked')].map(field => proposals[Number(field.dataset.coverPreview)]);
+        if (!selected.length) throw Error('Select at least one cover to replace.');
+        const next = structuredClone(games);
+        for (const preview of selected) {
+          const game = next.find(entry => entry.id === preview.id);
+          if (!game || game.image !== preview.original) throw Error('A cover changed. Reopen the preview before applying.');
+          game.image = preview.compressed;
+        }
+        d2SaveLibrary(next);
+        toast('Selected covers compressed');
+      }, 'Replace selected covers');
   }
 
   function updateGameStatuses(changed,status){

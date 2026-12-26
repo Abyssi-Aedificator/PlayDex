@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Preview smaller embedded covers and replace selected covers to recover storage.
 - Rate completed sessions and compare average enjoyment with logged hours in Stats.
 - Choose a per-game save point reminder before the scheduled stop time.
 - Show newly ready games after archiving a required predecessor and link to their Play order cards.
