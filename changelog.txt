@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 10.0.0
 -------------------
+- Preserve save point reminder preferences when saving.
 - Preserve recommendation snooze dates when saving.
 - Review cumulative milestone deadlines and estimated time shortfalls in the weekly planner.
 - Split a weekly rotation target into whole-hour time blocks on multiple days.

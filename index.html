@@ -6275,7 +6275,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">9.0.0</span>
+    <span class="version-badge">10.0.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7842,6 +7842,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
+      if ([5, 10, 15].includes(g.savePointLead)) o.savePointLead = g.savePointLead;
       if (milestoneValidDate(g.recommendationSnoozeUntil)) o.recommendationSnoozeUntil = g.recommendationSnoozeUntil;
       if (g.gacha === true) o.gacha = true;
       if (validGachaAccounts(g.gachaAccounts)) o.gachaAccounts=structuredClone(g.gachaAccounts);
@@ -19000,7 +19001,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '9.0.0';
+    const APP_VERSION = '10.0.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
