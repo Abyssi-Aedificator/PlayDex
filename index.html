@@ -12732,6 +12732,9 @@ var EXTRA_ACCENT_PRESETS = {
     return !filters.release||(filters.release==='released'?days<=0:filters.release==='upcoming'?days>=0:days>=0&&days<=Number(filters.release));
   }
   // Play order is a library-linked directed acyclic graph, independent of weekly plans.
+  function requiredPlayOrderParents(node) {
+    return node.after.filter(id => !node.optionalAfter?.includes(id));
+  }
   function validatePlayOrder(plan){
     if(plan===undefined)return;
     const record=value=>value&&typeof value==='object'&&!Array.isArray(value);
@@ -12741,6 +12744,9 @@ var EXTRA_ACCENT_PRESETS = {
     for(const node of plan.nodes){
       if(!record(node)||!text(node.id)||!text(node.gameId)||!text(node.name)||!['planned','playing','completed'].includes(node.state)||!Array.isArray(node.after)||ids.has(node.id)||(node.source!==undefined&&node.source!=='upcoming')||gameIds.has(playOrderKey(node)))throw Error('Invalid or duplicate play order game.');
       if(node.after.some(id=>!text(id))||new Set(node.after).size!==node.after.length)throw Error('Invalid play order connections.');
+      if (node.optionalAfter !== undefined && (!Array.isArray(node.optionalAfter) ||
+        new Set(node.optionalAfter).size !== node.optionalAfter.length ||
+        node.optionalAfter.some(id => !node.after.includes(id)))) throw Error('Invalid optional play order connections.');
       ids.add(node.id);gameIds.add(playOrderKey(node));
     }
     for(const node of plan.nodes)if(node.after.some(id=>id===node.id||!ids.has(id)))throw Error('Play order connections must reference other games in the map.');
@@ -12847,7 +12853,7 @@ var EXTRA_ACCENT_PRESETS = {
           const position=parents ? (children?'middle':'end') : (children?'start':'standalone');
           return selected.includes(position) || (children>1 && selected.includes('branch')) || (parents>1 && selected.includes('merge'));
         }
-        case 'ready': return category==='backlog' && node.after.every(id=>categories.get(id)==='archived');
+        case 'ready': return category==='backlog' && requiredPlayOrderParents(node).every(id=>categories.get(id)==='archived');
         case 'milestone': {
           if(!hasLibraryGame)return false;
           const pending=item=>!item.completedAt && (selected.includes('unfinished') ||
@@ -12971,7 +12977,7 @@ var EXTRA_ACCENT_PRESETS = {
     const upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
     const status=playOrderStatus(node,game);
     const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[status]);
-    const after=node.after.map(id=>names.get(id));
+    const after=node.after.map(id=>names.get(id)+(node.optionalAfter?.includes(id)?' (optional)':''));
     const cover=game?.image?'<img class="play-order-cover" src="'+milestoneAttr(game.image)+'" alt="">':'<span class="play-order-cover" aria-hidden="true">🎮</span>';
     const match=isMatch?' data-order-match="true"'+(currentPlayOrderMatch===node.id?' aria-current="true"':''):'';
     const badge=isMatch?'<span class="play-order-match-label">Match</span>':'';
@@ -13366,10 +13372,17 @@ var EXTRA_ACCENT_PRESETS = {
   function editPlayOrderNode(id){
     const nodes=playOrderNodes(),node=nodes.find(item=>item.id===id);if(!node)return;
     const original=JSON.stringify(nodes);
-    d2Edit('Edit play order','<p class="play-order-editor-title"><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).sort(comparePlayOrderNames).map(other=>'<label class="play-order-choice"><input type="checkbox" value="'+milestoneAttr(other.id)+'"'+(node.after.includes(other.id)?' checked':'')+'><span>'+escHtml(playOrderName(other))+'</span></label>').join('')+'</div>'+(nodes.length===1?'<p class="backup-hint">Add another game to connect your map.</p>':'')+'</fieldset>',()=>{
+    d2Edit('Edit play order','<p class="play-order-editor-title"><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).sort(comparePlayOrderNames).map(other => {
+      const current = node.optionalAfter?.includes(other.id) ? 'optional' : node.after.includes(other.id) ? 'required' : '';
+      return '<label class="play-order-choice"><span>'+escHtml(playOrderName(other))+'</span><select data-parent="'+milestoneAttr(other.id)+'">'+
+        [['','No link'],['required','Required'],['optional','Optional']].map(([value,label]) =>
+          '<option value="'+value+'"'+(current===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+    }).join('')+'</div>'+(nodes.length===1?'<p class="backup-hint">Add another game to connect your map.</p>':'')+'</fieldset>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen this game before saving.');
-      const after=[...document.querySelectorAll('#play-order-predecessors input:checked')].map(input=>input.value);
-      savePlayOrder(nodes.map(other=>other.id===id?{...other,after}:other));toast('Play order updated.');
+      const choices = [...document.querySelectorAll('#play-order-predecessors select[data-parent]')];
+      const after = choices.filter(choice => choice.value).map(choice => choice.dataset.parent);
+      const optionalAfter = choices.filter(choice => choice.value === 'optional').map(choice => choice.dataset.parent);
+      savePlayOrder(nodes.map(other=>other.id===id?{...other,after,optionalAfter}:other));toast('Play order updated.');
     });
   }
 
@@ -13423,7 +13436,7 @@ var EXTRA_ACCENT_PRESETS = {
   });
   function removePlayOrderNodes(ids){
     const remaining=playOrderNodes().filter(node=>!ids.has(node.id));
-    savePlayOrder(remaining.map(node=>({...node,after:node.after.filter(previous=>!ids.has(previous))})));
+    savePlayOrder(remaining.map(node=>({...node,after:node.after.filter(previous=>!ids.has(previous)), optionalAfter:node.optionalAfter?.filter(previous=>!ids.has(previous))})));
   }
   function playOrderCleanupReason(node){
     if(node.source==='upcoming')return '';
