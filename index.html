@@ -14015,6 +14015,8 @@ var EXTRA_ACCENT_PRESETS = {
       let type=account.passTypes.find(item=>item.id===row.type.id);
       if(!type){type={id:row.type.id,name:row.type.name,periods:[]};account.passTypes.push(type);}
       const id=renew||!row.gachaPass?crypto.randomUUID():row.gachaPass.id;
+      if(!renew&&row.gachaPass&&!type.periods.some(period=>period.id===id))
+        throw Error('This purchase changed. Reopen the pass before editing.');
       if(type.periods.some(period=>period.id!==id&&(!pass.expires||period.startsOn<=pass.expires)&&(!period.expires||pass.startsOn<=period.expires)))
         throw Error('Reward dates overlap another purchase of this pass.');
       type.periods=[...type.periods.filter(period=>period.id!==id),{...pass,id}];
@@ -14046,12 +14048,19 @@ var EXTRA_ACCENT_PRESETS = {
         (minutes?minutes+' minutes':'Off')+'</option>').join('')+'</select></div>',
       ()=>{
         const latest=games.find(entry=>entry.id===game.gameId);
-        const period=latest&&gachaAccounts(latest).find(a=>a.id===game.account.id)?.passTypes.find(t=>t.id===game.type.id)?.periods.find(p=>p.id===existing?.id);
+        const periods=latest&&gachaAccounts(latest).find(a=>a.id===game.account.id)?.passTypes.find(t=>t.id===game.type.id)?.periods;
+        const period=periods?.find(p=>p.id===existing?.id);
+        if(existing&&!renew&&!period)throw Error('This purchase changed. Reopen the pass before editing.');
         const next={claims:renew?[]:[...(period?.claims||[])]};
         for(const key of ['purchased','expires','reset','zone'])next[key]=document.getElementById('gacha-'+key).value.trim();
         const purchase=Date.parse(next.purchased);
         if(!Number.isFinite(purchase))throw Error('Enter a valid purchase date.');
-        next.startsOn=renew?new Date(Math.max(purchase,...game.type.periods.map(period=>Date.parse(period.expires)+86400000))).toISOString().slice(0,10):period?.startsOn||next.purchased;
+        if(renew){
+          if(!periods||periods.some(item=>!item.expires))throw Error('Set an expiry date on the open-ended pass before renewing.');
+          next.startsOn=new Date(Math.max(purchase,...periods.map(item=>Date.parse(item.expires)+86400000))).toISOString().slice(0,10);
+        }else{
+          next.startsOn=period&&period.startsOn!==period.purchased?period.startsOn:next.purchased;
+        }
         next.reminderMinutes=Number(document.getElementById('gacha-reminder').value);
         const price=document.getElementById('gacha-price').value;
         if(price!==''){
