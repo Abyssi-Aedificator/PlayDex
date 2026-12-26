@@ -10427,6 +10427,10 @@ var EXTRA_ACCENT_PRESETS = {
   function validRotationDay(value) {
     return value === 'Any day' || plannedWeekdays.includes(value) || isRotationBlocks(value);
   }
+  function rotationDayLabel(value, days = orderedWeekdays()) {
+    if (!isRotationBlocks(value)) return validRotationDay(value) ? value : 'Any day';
+    return days.filter(day => value[day]).map(day => day + ' ' + value[day] + 'h').join(', ');
+  }
   function rotationBlockHours(blocks) {
     return Object.values(blocks).reduce((total,hours) => total + hours,0);
   }
@@ -18429,7 +18433,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       const available=new Set(contentEntries().filter(rotationEntryEligible).map(entry=>entry.id)),skipped=preset.plan.ids.filter(id=>!available.has(id)).length;
       const original=plannerUI.draftOriginal;d2LoadDraft(preset.plan);plannerUI.draftOriginal=original;renderWeeklyPlanner();toast('Preset loaded into draft'+(skipped?' · '+skipped+' unavailable entries skipped':''));
     },'Load into draft');
-    const paint=()=>{const preset=presets.find(item=>item.id===document.getElementById('d2-preset-choice').value);document.getElementById('d2-preset-preview').innerHTML=preset?'<ul>'+preset.plan.ids.map(id=>'<li>'+escHtml(contentEntry(id)?.name||'Unavailable content')+' · '+fmtDurationMinutes((preset.plan.targets[id]||0)*60000)+' · '+escHtml(preset.plan.days[id]||'Any day')+(rotationHasDatedMilestone(id)?' · High priority':'')+(rotationRunLabel(id,preset.plan.playthroughs||{})?' · '+escHtml(rotationRunLabel(id,preset.plan.playthroughs)):'')+'</li>').join('')+'</ul>':'<p class="backup-hint">No saved presets yet.</p>';};document.getElementById('d2-preset-choice').onchange=paint;paint();
+    const paint=()=>{const preset=presets.find(item=>item.id===document.getElementById('d2-preset-choice').value);document.getElementById('d2-preset-preview').innerHTML=preset?'<ul>'+preset.plan.ids.map(id=>'<li>'+escHtml(contentEntry(id)?.name||'Unavailable content')+' · '+fmtDurationMinutes((preset.plan.targets[id]||0)*60000)+' · '+escHtml(rotationDayLabel(preset.plan.days[id]))+(rotationHasDatedMilestone(id)?' · High priority':'')+(rotationRunLabel(id,preset.plan.playthroughs||{})?' · '+escHtml(rotationRunLabel(id,preset.plan.playthroughs)):'')+'</li>').join('')+'</ul>':'<p class="backup-hint">No saved presets yet.</p>';};document.getElementById('d2-preset-choice').onchange=paint;paint();
   }
   function showRotationStrategies(){
     const draft=plannerUI.draft,ids=draft.ids.slice(),budget=Math.floor(d2DraftBudget()/60);

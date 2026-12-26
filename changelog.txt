@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show the days and hours of split targets in weekly rotation preset previews.
 - Count milestone work separately for each playthrough in the weekly deadline forecast.
 
 Version 10.0.0
