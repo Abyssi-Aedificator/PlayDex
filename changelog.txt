@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 10.2.0
 -------------------
+- Prefer the monthly pass countdown ring when both daily activities and a pass have an active countdown.
 - Keep the Gacha game heading inside its card and place the title beside its cover.
 - Give daily activities and monthly passes one shared Gacha game header and matching sections.
 - Offer save point reminders 15, 30, 45 or 60 minutes before the scheduled stop.

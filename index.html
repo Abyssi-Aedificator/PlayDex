@@ -6290,7 +6290,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.1.0</span>
+    <span class="version-badge">10.2.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14073,7 +14073,7 @@ var EXTRA_ACCENT_PRESETS = {
     };
   }
 
-  function gachaDailyHtml(game,open) {
+  function gachaDailyHtml(game,open,showRing) {
     const active = gachaDailyStatus(game);
     const data = game.gachaDaily;
     const action = (key,label,primary=false) => '<button type="button" class="'+(primary?'btn-primary':'btn-ghost')+' btn-sm" data-daily-action="'+key+'">'+label+'</button>';
@@ -14081,7 +14081,7 @@ var EXTRA_ACCENT_PRESETS = {
     const history = report ? [...report.days.entries()].sort().reverse() : [];
     const graph = history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
     return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
-      (active?'<div class="gacha-reset-row"><div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div><div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
+      (active?'<div class="gacha-reset-row">'+(showRing?'<div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div>':'')+'<div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
       (data?action('correct','Correct history'):'')+'</div>'+
       (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
@@ -14143,6 +14143,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderGachaOverview(visible);
     const openDaily = new Set([...host.querySelectorAll('[data-daily-history][open]')].map(el=>el.closest('[data-daily-game]').dataset.dailyGame));
     const grouped = new Map();
+    const gamesWithPassCountdown = new Set(visible.filter(({status})=>status.day).map(({game})=>game.gameId));
     visible.forEach(({game,status,report})=>{
       const pass=game.gachaPass;
       const history=pass?.claims.slice().sort().reverse();
@@ -14178,7 +14179,7 @@ var EXTRA_ACCENT_PRESETS = {
     });
     host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card"><div class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
       '<button class="gacha-game-link" type="button" data-daily-action="profile" data-daily-game="'+milestoneAttr(id)+'">'+escHtml(contentEntry(id).name)+'</button></div>'+
-      gachaDailyHtml(contentEntry(id),openDaily.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
+      gachaDailyHtml(contentEntry(id),openDaily.has(id),!gamesWithPassCountdown.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
       '<p class="backup-hint">Mark a game as Gacha in its game details to track its monthly pass here.</p>');
     updateGachaResetRings(host,now);
     if(focusedGame){
@@ -19225,7 +19226,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.1.0';
+    const APP_VERSION = '10.2.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
