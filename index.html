@@ -18301,9 +18301,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const rows = entries.map(goal => {
       if (Number.isFinite(goal.remaining)) {
         const key = JSON.stringify([goal.gameId,goal.runId || null,goal.hltbFallback ? 'hltb' : 'milestone',goal.hltbFallback ? null : goal.id]);
-        groups.set(key,Math.max(groups.get(key) || 0,goal.remaining));
+        groups.set(key,{gameId:goal.gameId,hours:Math.max(groups.get(key)?.hours || 0,goal.remaining)});
       } else missing++;
-      const required = [...groups.values()].reduce((sum,hours) => sum + hours,0);
+      const byGame = new Map();
+      let required = 0;
+      for (const {gameId,hours} of groups.values()) {
+        required += hours;
+        byGame.set(gameId,(byGame.get(gameId) || 0) + hours);
+      }
       const days = Math.max(0,upcomingDays(goal.targetDate,today));
       const referenceDay = new Date(today+'T12:00:00').getDay();
       let capacity = budget * days / 420;
@@ -18312,13 +18317,15 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         capacity = Math.floor(days/7)*Math.min(week,budget/60);
         for (let offset=0;offset<days%7;offset++) capacity += (draft.hours[plannedWeekdays[(referenceDay+offset)%7]] || 0);
       }
-      const blocks = draft.days[goal.gameId];
-      let blockCapacity = Infinity;
-      if (isRotationBlocks(blocks)) {
-        blockCapacity = Math.floor(days/7)*rotationBlockHours(blocks);
+      let blockShortfall = 0;
+      for (const [gameId,hours] of byGame) {
+        const blocks = draft.days[gameId];
+        if (!isRotationBlocks(blocks)) continue;
+        let blockCapacity = Math.floor(days/7)*rotationBlockHours(blocks);
         for (let offset=0;offset<days%7;offset++) blockCapacity += blocks[plannedWeekdays[(referenceDay+offset)%7]] || 0;
+        blockShortfall += Math.max(0,hours-blockCapacity);
       }
-      const shortfall = Math.max(0,required-capacity,(goal.remaining || 0)-blockCapacity);
+      const shortfall = Math.max(0,required-capacity,blockShortfall);
       return '<li>'+escHtml(goal.targetDate+' · '+goal.name)+' · '+fmtDurationMinutes(required*3600000)+' cumulative'+
         (!Number.isFinite(goal.remaining)?' · Estimate needed':'')+
         (shortfall>0?'<strong class="d2-error"> · '+fmtDurationMinutes(Math.ceil(shortfall*60)*60000)+' short</strong>':'')+'</li>';
