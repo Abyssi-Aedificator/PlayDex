@@ -48,29 +48,11 @@ Version 8.0.0
 
 Version 7.9.3
 -------------------
-- Remove the HLTB not needed status and show existing entries as HLTB not available.
-- Disable the separate Mobile toggle for Android games and clear it when Android is selected.
-
-Version 7.9.2
--------------------
-- Remove Upcoming game priorities, including badges, filters, the priority guide and priority-based release reminders.
-- Group Upcoming games into a chronological monthly release timeline with a count for each month.
-
-Version 7.9.1
--------------------
-- Add Android as a game platform option.
-- Replace the Mobile platform with an independent Mobile button in game profiles and matching Games and Play order filters, preserving existing Mobile games and supporting CSV transfers.
-
-Version 7.9.0
--------------------
-- Include games without a subgenre in the Missing information filter.
-- Explain High, Medium and Low release priorities in a guide below the Upcoming release summary.
-
-Version 7.8.0
--------------------
-- Add an optional Subgenre field with existing-value suggestions, Games and Play order filters, and CSV import and export support.
-- Align spacing between Edit Game fields.
-- Batch update or clear genres and subgenres independently, with filters for missing values.
+- Add an optional Subgenre field with suggestions, Games and Play order filters, and CSV support. Include missing subgenres in the Missing information filter and support batch updates for genres and subgenres.
+- Align spacing between fields in Edit Game.
+- Add Android as a platform and move Mobile to a separate game flag with Games and Play order filters and CSV support. Preserve existing Mobile entries and disable the flag for Android games.
+- Group Upcoming releases by month with monthly counts and remove release priorities, badges, filters, and priority-based reminders.
+- Retire the HLTB not needed status and show existing entries as HLTB not available.
 
 Version 7.7.1
 -------------------
@@ -149,9 +131,6 @@ Version 4.4.0
 - Group HLTB time limits into a compact panel with each value beside its label and extra spacing above and below the panel.
 - Set separate Main Story and Main + Extra maximums below the HLTB status filter in Games and Play order.
 - Filter Play order by the same HLTB statuses available in Games.
-
-Version 4.2.3
--------------------
 - Suggest existing genres in Edit Game while allowing new ones, and include games with no genre in Missing information.
 - Show finished playthroughs with dates, game titles and artwork in the Profile Completion Timeline, with chart markers that open each finished playthrough.
 - Add a Partial estimates HLTB status and Games filter.
