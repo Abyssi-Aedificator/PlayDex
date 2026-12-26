@@ -65,6 +65,8 @@ The rotation resets according to **Week starts on**. **Load last week** copies a
 
 ## Gacha monthly passes
 
+Use the **Gacha** filter in Games or Play order to find games with or without the Gacha flag.
+
 Open a game’s details and turn on **Gacha** to show it in the Gacha tab. Record the purchase date and an optional expiry date, then enter the game’s daily reset time and time zone. Use **Mark as claimed** after collecting the reward in the game. The next reset opens a new claim window and keeps earlier claims in history. Pass details and claims are included in backups and Dropbox sync.
 
 Add an optional price and currency to each pass. The report counts closed reward windows without a recorded claim as missed. Renewing preserves the previous purchase under **Other purchases**.

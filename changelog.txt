@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Filter Gacha games in Games and Play order.
+
 Version 9.0.0
 -------------------
 - Show a circular 24-hour reset countdown centered between the game details and expiry badge.
