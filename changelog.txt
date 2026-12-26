@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show newly ready games after archiving a required predecessor and link to their Play order cards.
 - Mark Play order links optional to keep them visible without blocking readiness.
 - Review previous purchase prices, claims and same-currency cost per claim when renewing a Gacha pass.
 - Set or clear a recommendation snooze date from a backlog game’s profile.

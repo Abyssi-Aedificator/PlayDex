@@ -16335,6 +16335,32 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   organizeSettings();
 
+  function newlyReadyGames(nodes, before, after) {
+    return nodes.filter(node => {
+      if (node.source === 'upcoming' || after.get(node.gameId) !== 'backlog') return false;
+      const parents = requiredPlayOrderParents(node).map(id => nodes.find(parent => parent.id === id));
+      const ready = statuses => parents.every(parent => parent && parent.source !== 'upcoming' && statuses.get(parent.gameId) === 'archived');
+      return !ready(before) && ready(after);
+    });
+  }
+
+  function showNewlyReadyGames(nodes) {
+    d2Edit('Ready next', '<div class="play-order-choices">'+nodes.map(node =>
+      '<button type="button" class="btn-ghost" data-ready-map="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</button>'
+    ).join('')+'</div>', () => {}, 'Done', null, {acknowledge:true});
+    for (const button of document.querySelectorAll('[data-ready-map]')) {
+      button.onclick = () => {
+        const id = button.dataset.readyMap;
+        finishFeatureEditor();
+        goTab('playorder');
+        clearPlayOrderFilters();
+        const card = [...document.querySelectorAll('[data-order-node]')].find(item => item.dataset.orderNode === id);
+        card?.scrollIntoView({block:'nearest',inline:'nearest'});
+        card?.querySelector('button')?.focus({preventScroll:true});
+      };
+    }
+  }
+
   function updateGameStatuses(changed,status){
     if(status!=='playing'&&changed.some(game=>game.id===activeSession?.gameId))throw Error('Stop the current session first.');
     if(status==='playing'&&!restoredContentFitsBudget(changed.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
@@ -16346,7 +16372,11 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       delete game.trial;
       if(status==='playing')delete game.backlog;
     }
+    const ready = status === 'archived' ? newlyReadyGames(playOrderNodes(),
+      new Map(games.map(game => [game.id, gameLibraryStatus(game)])),
+      new Map(next.map(game => [game.id, gameLibraryStatus(game)]))) : [];
     d2SaveLibrary(next);
+    if (ready.length) setTimeout(() => showNewlyReadyGames(ready), 0);
   }
 
   function openBatchGameStatus(){
