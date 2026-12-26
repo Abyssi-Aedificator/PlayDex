@@ -7842,6 +7842,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
+      if (milestoneValidDate(g.recommendationSnoozeUntil)) o.recommendationSnoozeUntil = g.recommendationSnoozeUntil;
       if (g.gacha === true) o.gacha = true;
       if (validGachaAccounts(g.gachaAccounts)) o.gachaAccounts=structuredClone(g.gachaAccounts);
       if (validGachaCodes(g.gachaCodes)) o.gachaCodes=structuredClone(g.gachaCodes);
