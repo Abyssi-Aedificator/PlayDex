@@ -7557,6 +7557,11 @@ var EXTRA_ACCENT_PRESETS = {
         <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
+    <div class="field-group" id="dashboard-snooze" hidden>
+      <label for="dashboard-snooze-date">Hide from recommendations until</label>
+      <input id="dashboard-snooze-date" type="date">
+      <button id="dashboard-snooze-clear" type="button" class="btn-ghost btn-sm">Clear snooze</button>
+    </div>
     </div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
@@ -9552,8 +9557,11 @@ var EXTRA_ACCENT_PRESETS = {
     const fits = recent.filter(session => session.durationMs <= minutes * 60000).length;
     return { count: recent.length, fits, ratio: recent.length ? fits / recent.length : -1 };
   }
+  function recommendationSnoozed(game, today = todayStr()) {
+    return typeof game.recommendationSnoozeUntil === 'string' && game.recommendationSnoozeUntil > today;
+  }
   function pickPool() {
-    const list = contentEntries().filter(rotationEntryEligible);
+    const list = contentEntries().filter(game => rotationEntryEligible(game) && !recommendationSnoozed(game));
     if (pickMode === 'least' && list.length) {
       let min = Infinity;
       list.forEach(g => { const c = pickCount(g); if (c < min) min = c; });
@@ -14390,7 +14398,31 @@ var EXTRA_ACCENT_PRESETS = {
     {button:document.getElementById('dashboard-gacha'),field:'gacha',label:'Gacha'},
     {button:document.getElementById('dashboard-mobile'),field:'mobile',label:'Mobile'}
   ];
+  const snoozeDate = document.getElementById('dashboard-snooze-date');
+  const snoozeClear = document.getElementById('dashboard-snooze-clear');
+  function saveRecommendationSnooze(date) {
+    const game = contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
+    if (!game) return;
+    const library = structuredClone(games);
+    const next = library.find(entry => entry.id === game.id);
+    if (date > todayStr()) next.recommendationSnoozeUntil = date;
+    else delete next.recommendationSnoozeUntil;
+    try {
+      d2SaveLibrary(library);
+      showDashboardGameFlags(contentEntry(game.id));
+      toast(date > todayStr() ? 'Recommendation snoozed' : 'Recommendation snooze cleared');
+    } catch (error) {
+      showDashboardGameFlags(game);
+      toast(error.message);
+    }
+  }
+  snoozeDate.addEventListener('change', () => saveRecommendationSnooze(snoozeDate.value));
+  snoozeClear.addEventListener('click', () => saveRecommendationSnooze(''));
   function showDashboardGameFlags(game){
+    document.getElementById('dashboard-snooze').hidden = game.archived || (!game.backlog && !recommendationSnoozed(game));
+    snoozeDate.value = recommendationSnoozed(game) ? game.recommendationSnoozeUntil : '';
+    snoozeDate.min = todayStr();
+    snoozeClear.hidden = !snoozeDate.value;
     for(const {button,field} of dashboardGameFlags){
       const androidMobile=field==='mobile'&&normalizePlatform(game.platform)==='Android';
       button.disabled=androidMobile;
