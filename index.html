@@ -14319,9 +14319,9 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  function gachaRenewalReview(periods, currency) {
+  function gachaRenewalReview(periods, currency, now=Date.now()) {
     const rows = [...periods].sort((a,b) => b.purchased.localeCompare(a.purchased)).map(period => {
-      const claims = new Set(period.claims || []).size;
+      const claims = gachaPassReport(period,now).claimed.length;
       const priced = Number.isFinite(period.price) && /^[A-Z]{3}$/.test(period.currency);
       const money = amount => new Intl.NumberFormat(undefined, { style: 'currency', currency: period.currency }).format(amount);
       const cost = priced && claims && period.currency === currency ? money(period.price / claims) : 'Unavailable';
