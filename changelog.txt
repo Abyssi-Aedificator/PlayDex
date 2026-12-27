@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Clean up failed update requests immediately when the service worker becomes unavailable.
 - Report failed app update activation promptly so users can retry.
 - Schedule stop-time reminders correctly when the same local time occurs twice as daylight saving time ends.
 - Show an immediate message if the offered update has changed before approval.

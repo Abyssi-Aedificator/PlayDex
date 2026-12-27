@@ -19340,7 +19340,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
           clearTimeout(timer);channel.port1.close();
           event.data.error ? reject(new Error(event.data.error)) : resolve(event.data);
         };
-        worker.postMessage(message,[channel.port2]);
+        try {
+          worker.postMessage(message,[channel.port2]);
+        } catch (error) {
+          clearTimeout(timer);
+          channel.port1.close();
+          channel.port2.close();
+          reject(error);
+        }
       });
     }
     async function offerUpdate(manual=false) {
