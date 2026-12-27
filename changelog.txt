@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Add space between the unclaimed monthly pass accent line and its content.
+
 Version 10.2.2
 -------------------
 - Pause Gacha daily tracking in Backlog or Archived and resume it when the game returns to Playing.
