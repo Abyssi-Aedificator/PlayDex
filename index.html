@@ -5210,6 +5210,11 @@ opacity: 0.18;
   :root[data-ui="material"] .mx-native-select { display:none!important; }
   .mx-select-button { display:none; }
   :root[data-ui="material"] .mx-select-button { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:56px; padding:15px 16px; border:1px solid var(--md-outline); border-radius:12px; background:transparent; color:var(--md-on-surface); font:400 16px/24px var(--md-font); text-align:left; }
+  :root[data-ui="material"] .quest-head-row { flex-wrap:wrap; }
+  :root[data-ui="material"] .quest-head-row > .mx-select-button { width:auto; max-width:100%; min-width:0; margin-inline-start:auto; }
+  @media (max-width:480px) {
+    :root[data-ui="material"] .quest-head-row > .mx-select-button { flex-basis:100%; margin-inline-start:0; }
+  }
   :root[data-ui="material"] .mx-select-button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   :root[data-ui="material"] .mx-select-button svg { width:20px; height:20px; fill:currentColor; flex:none; }
   :root[data-ui="material"] .cal-popover { display:none!important; }
