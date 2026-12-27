@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Match the Gacha search field to Material 3 and Liquid Glass controls.
 - Match the weekly planner’s game search field to the active interface style.
 - Match Gacha date and time inputs to the active interface style.
 - Match the More actions touch target to other planner controls in Material 3.
