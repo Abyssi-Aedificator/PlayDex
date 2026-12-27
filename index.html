@@ -10881,8 +10881,13 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function findSessionOverlaps(start, end, excludeId = null, now = Date.now()) {
-    return sessions.filter(session => session.id !== excludeId && new Date(session.start).getTime() < end &&
-      (session.stop === null ? Math.max(now,new Date(session.start).getTime()) : new Date(session.stop).getTime()) > start);
+    if (end <= start) return [];
+    return sessions.filter(session => {
+      if (session.id === excludeId) return false;
+      const sessionStart = Date.parse(session.start);
+      const sessionEnd = session.stop === null ? now : Date.parse(session.stop);
+      return sessionEnd > sessionStart && sessionStart < end && sessionEnd > start;
+    });
   }
   let overlapPending = false;
   async function confirmSessionOverlap(start, end, excludeId = null) {
