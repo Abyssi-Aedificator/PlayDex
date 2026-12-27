@@ -15921,7 +15921,7 @@ var EXTRA_ACCENT_PRESETS = {
       const fail=message=>{throw Error('Row '+(index+2)+': '+message);};
       if(!entry||typeof entry.name!=='string'||!entry.name.trim())fail('Enter a game name.');
       const name=entry.name.trim(),rawId=String(entry['game id']||'').trim();
-      const matches=rawId?[]:library.filter(game=>key(game.name)===key(name));
+      const matches=Object.hasOwn(entry,'game id')?[]:library.filter(game=>key(game.name)===key(name));
       if(matches.length>1)fail('Multiple games match '+name+'. Keep the Game ID.');
       const original=rawId?byId.get(rawId.replace(/^game:/,'')):matches[0];
       if(rawId&&!original)fail('Unknown Game ID. Leave it empty to add a new game.');

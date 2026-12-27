@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Create a new game when a CSV row has a blank Game ID, even when its title matches an existing game.
 - Accept semicolon-delimited game CSV files with blank lines before the header.
 - Include Gacha status and Backloggd URL overrides in game details CSV exports and imports.
 
