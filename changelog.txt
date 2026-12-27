@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Align the Daily history chart and date rows inside a bordered panel.
 - Add space between the unclaimed monthly pass accent line and its content.
 
 Version 10.2.2

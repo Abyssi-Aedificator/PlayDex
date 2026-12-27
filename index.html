@@ -1871,7 +1871,7 @@ opacity: 0.18;
     .gacha-pass-head:has(.gacha-reset-row) { grid-template-columns:minmax(0,1fr) auto; }
     .gacha-pass-head > .gacha-reset-row { grid-column:1 / -1; grid-row:2; justify-self:center; }
   }
-  .gacha-pass .gacha-claim-history { border:1px solid var(--border); border-radius:var(--radius-sm); }
+  :is(.gacha-pass,.gacha-daily) .gacha-claim-history { min-width:0; border:1px solid var(--border); border-radius:var(--radius-sm); }
   .gacha-claim-history summary { padding:10px 12px; color:var(--text); font-weight:600; cursor:pointer; }
   .gacha-claim-history summary span { margin-inline-start:6px; padding:2px 7px; border-radius:999px; background:var(--accent-dim); }
   .gacha-claim-history ul { list-style:none; margin:0; padding:0 12px; }
@@ -1902,7 +1902,8 @@ opacity: 0.18;
   .gacha-daily .backup-hint { margin:0; color:var(--text2); }
   .gacha-daily { display:grid; gap:10px; padding:8px; }
   .gacha-daily .gacha-reset-row { justify-self:start; }
-  .gacha-daily-graph { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
+  .gacha-daily-graph { display:flex; flex-wrap:wrap; gap:4px; margin:0; padding:2px 12px 8px; }
+  .gacha-daily-graph:empty { display:none; }
   .gacha-daily-graph span { display:grid; place-items:center; width:22px; height:22px; border-radius:4px; background:var(--surface3); }
   .gacha-daily-graph .done { background:var(--green-dim); color:var(--green-ink); }
   .gacha-daily-graph .missed { background:var(--red-dim); }
@@ -14111,7 +14112,7 @@ var EXTRA_ACCENT_PRESETS = {
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
       (data?action('correct','Correct history'):'')+'</div>'+
       (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
-        '<details class="gacha-claim-history" data-daily-history'+(open?' open':'')+'><summary>Daily history</summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li>'+day+' · '+status+'</li>').join('')+'</ul></details>':'')+'</section>';
+        '<details class="gacha-claim-history" data-daily-history'+(open?' open':'')+'><summary>Daily history <span>'+history.length+'</span></summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li>'+day+' · '+status+'</li>').join('')+'</ul></details>':'')+'</section>';
   }
 
   function correctGachaDaily(game) {
