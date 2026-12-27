@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Match Gacha date and time inputs to the active interface style.
 - Match the More actions touch target to other planner controls in Material 3.
 - Style More actions to match the other weekly planner controls.
 - Match the unfinished-target review to other rotation reports and open long reviews at the top.
