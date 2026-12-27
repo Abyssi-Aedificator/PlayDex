@@ -14422,7 +14422,7 @@ var EXTRA_ACCENT_PRESETS = {
             renderGachaPasses();
             throw Error('Daily activities changed. Check the current status and try again.');
           }
-          if (action==='pause') daily.period.last=daily.day;
+          if (action==='pause') daily.period.last=daily.day<daily.period.first?daily.period.first:daily.day;
           else {
             const days=entry.gachaDaily.completed;
             entry.gachaDaily.completed=daily.done?days.filter(day=>day!==daily.day):[...days,daily.day];
