@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show the end date of overnight sessions in session history overlap reports.
 - Avoid false overlap warnings from zero-length sessions or a running timer whose start time is in the future.
 - Clear the old playthrough assignment when reassigning a session whose game is missing.
 - Reject invalid Gacha pass start dates that would break reward totals.

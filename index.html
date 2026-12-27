@@ -16978,6 +16978,11 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   const healthModal=document.getElementById('history-health-modal');
   let healthReturnToReview=false,healthReturnFocus=null,healthShowingIgnored=false;
+  function historyHealthOverlapTime(session) {
+    const start = fmtDateShort(session.start)+' '+fmtTime(session.start);
+    const endDate = dateKey(session.start)===dateKey(session.stop) ? '' : fmtDateShort(session.stop)+' ';
+    return start+' - '+endDate+fmtTime(session.stop);
+  }
   function renderHistoryHealth(){
     const flagged=sessionHistoryIssues(sessions,games),list=document.getElementById('history-health-list');
     const ignored=sessions.filter(session=>session.stop!==null&&session.healthIgnored===true);
@@ -16997,7 +17002,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       if(issue.reasons.includes('short')){const li=document.createElement('li');li.textContent='Short session: under 5 minutes of active playtime.';reasons.append(li);}
       if(issue.reasons.includes('zero-seconds')){const li=document.createElement('li');li.textContent='Active playtime ends in :00 seconds.';reasons.append(li);}
       if(issue.reasons.includes('long')){const li=document.createElement('li');li.textContent='Unusually long: at least 12 hours of elapsed or active time. Elapsed: '+fmtDuration(issue.end-issue.start)+'.';reasons.append(li);}
-      if(issue.overlaps.length){const li=document.createElement('li');li.textContent='Overlaps '+issue.overlaps.length+' other session'+(issue.overlaps.length===1?'':'s')+': '+issue.overlaps.map(other=>(games.find(game=>game.id===other.gameId)?.name||other.gameName||'Unknown game')+' ('+fmtDateShort(other.start)+' '+fmtTime(other.start)+' - '+fmtTime(other.stop)+')').join('; ');reasons.append(li);}
+      if(issue.overlaps.length){const li=document.createElement('li');li.textContent='Overlaps '+issue.overlaps.length+' other session'+(issue.overlaps.length===1?'':'s')+': '+issue.overlaps.map(other=>(games.find(game=>game.id===other.gameId)?.name||other.gameName||'Unknown game')+' ('+historyHealthOverlapTime(other)+')').join('; ');reasons.append(li);}
       if(reasons.children.length)row.append(reasons);
       const actions=document.createElement('div');actions.className='history-health-actions';
       if(!missing){const edit=document.createElement('button');edit.type='button';edit.className='btn-ghost';edit.textContent='Edit session';edit.onclick=()=>{const current=sessions.find(entry=>entry.id===session.id);if(!current){renderHistoryHealth();return;}healthReturnToReview=true;healthModal.classList.remove('open');openEditSessionModal(current);};actions.append(edit);}
