@@ -5896,7 +5896,10 @@ input[data-d2-target] { padding:11px 32px 11px 10px; }
 input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-outer-spin-button { display:none; }
 :root[data-ui="material"] input[data-d2-target] { padding-right:32px; }
 #planner-weekdays { margin-top:20px; border:1px solid var(--border); border-radius:var(--radius); padding:12px; }
-#planner-weekdays summary,.planner-more summary { cursor:pointer; padding:10px 0; font-size:13px; font-weight:600; min-height:44px; box-sizing:border-box; }
+#planner-weekdays summary { cursor:pointer; padding:10px 0; font-size:13px; font-weight:600; min-height:44px; box-sizing:border-box; }
+.planner-more > summary { cursor:pointer; width:fit-content; min-height:44px; box-sizing:border-box; padding:11px 14px; font-size:13px; line-height:20px; font-weight:600; color:var(--text2); background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); }
+.planner-more > summary:hover { color:var(--text); border-color:var(--accent); }
+.planner-more[open] > summary { margin-inline-start:auto; }
 .planner-more { margin-left:auto; }
 .planner-more > div { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0; }
 .planner-more[open] { flex-basis:100%; }
@@ -5917,6 +5920,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
  .planner-controls,.planner-controls--no-run { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
  .planner-run { grid-column:1 / -1; }
  .planner-more { margin-left:0; }
+ .planner-more[open] > summary { margin-inline-start:0; }
  .d2-capacities { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 

@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Style More actions to match the other weekly planner controls.
 - Match the unfinished-target review to other rotation reports and open long reviews at the top.
 - Show all unfinished weekly targets in the review, including games planned for Any day.
 - Prevent Gacha check-ins from being recorded before tracking began when the device clock moves backward.
