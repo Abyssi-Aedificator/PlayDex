@@ -17005,7 +17005,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
           const current=sessions.find(entry=>entry.id===session.id),game=games.find(entry=>entry.id===select.value);
           if(!current||!game||games.some(entry=>entry.id===current.gameId)){renderHistoryHealth();return;}
           if(!confirm('Move this session to '+game.name+'? Times, pauses, recorded duration and sync status stay unchanged.'))return;
-          try{checkStorageFresh();const repaired=structuredClone(current);repaired.gameId=game.id;repaired.gameName=game.name;persistSessionReplacement(sessions.map(entry=>entry.id===current.id?repaired:entry));render();renderHistoryHealth();toast('Session game reference repaired');}catch(error){toast(error.message||'Could not save. No correction was applied.');}
+          try{checkStorageFresh();const repaired=structuredClone(current);repaired.gameId=game.id;repaired.gameName=game.name;delete repaired.playthroughId;persistSessionReplacement(sessions.map(entry=>entry.id===current.id?repaired:entry));render();renderHistoryHealth();toast('Session game reference repaired');}catch(error){toast(error.message||'Could not save. No correction was applied.');}
         };
         actions.append(select,assign);
       }

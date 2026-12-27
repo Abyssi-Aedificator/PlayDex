@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Clear the old playthrough assignment when reassigning a session whose game is missing.
 - Reject invalid Gacha pass start dates that would break reward totals.
 - Clean up failed update requests immediately when the service worker becomes unavailable.
 - Report failed app update activation promptly so users can retry.
