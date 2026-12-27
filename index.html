@@ -13939,10 +13939,14 @@ var EXTRA_ACCENT_PRESETS = {
         if(pass.price===undefined){unknownPrices++;continue;}
         const month=pass.purchased.slice(0,7);
         if(!months.has(month))months.set(month,new Map());
+        const currencyFormat=new Intl.NumberFormat('en-US',{style:'currency',currency:pass.currency,useGrouping:false});
+        const digits=currencyFormat.resolvedOptions().maximumFractionDigits;
+        const factor=10**digits;
+        const roundedPrice=Number(currencyFormat.formatToParts(pass.price)
+          .filter(part=>['integer','decimal','fraction'].includes(part.type)).map(part=>part.value).join(''));
         for(const totals of [spending,months.get(month)]){
-          const digits=new Intl.NumberFormat(undefined,{style:'currency',currency:pass.currency}).resolvedOptions().maximumFractionDigits;
-          const factor=10**digits;
-          totals.set(pass.currency,((Math.round(pass.price*factor)+Math.round((totals.get(pass.currency)||0)*factor))/factor));
+          const minorUnits=Math.round(roundedPrice*factor)+Math.round((totals.get(pass.currency)||0)*factor);
+          totals.set(pass.currency,minorUnits/factor);
         }
       }
     }
