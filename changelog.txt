@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Let Gacha summary cards reflow on narrow screens with enlarged text.
 - Let Profile playstyle labels wrap on narrow screens with enlarged text.
 - Keep the Stats calendar navigation visible on narrow screens with enlarged text.
 - Keep session actions and export controls inside the card on narrow screens with enlarged text.
