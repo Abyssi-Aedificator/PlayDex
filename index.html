@@ -13852,7 +13852,7 @@ var EXTRA_ACCENT_PRESETS = {
   function gachaAccounts(game) {
     if(game.gachaAccounts)return game.gachaAccounts;
     const periods=[...(game.gachaPassHistory||[]),game.gachaPass].filter(Boolean).map((pass,index)=>({
-      ...pass,id:'legacy-'+index,startsOn:pass.purchased
+      ...pass,id:'legacy-'+index,startsOn:pass.startsOn||pass.purchased
     }));
     return [{id:'default',name:'Default',passTypes:[{id:'monthly',name:'Monthly pass',periods}]}];
   }
