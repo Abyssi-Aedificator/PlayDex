@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show an immediate message if the offered update has changed before approval.
 - Wait until the offline download succeeds before approving the initial cached app.
 - Open or focus PlayDex when clicking a save point reminder or test notification.
 - Create a new game when a CSV row has a blank Game ID, even when its title matches an existing game.
