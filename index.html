@@ -11137,7 +11137,11 @@ var EXTRA_ACCENT_PRESETS = {
     }
     const estimates={story:0,extra:0,missingStory:0,missingExtra:0};
     const latest=new Map();
-    for(const session of sessions)if(session.stop!==null&&(!latest.has(session.gameId)||session.start>latest.get(session.gameId)))latest.set(session.gameId,session.start);
+    for (const session of sessions) {
+      if (session.stop===null) continue;
+      const started=Date.parse(session.start);
+      if (Number.isFinite(started)&&started>(latest.get(session.gameId)??-Infinity)) latest.set(session.gameId,started);
+    }
     for(const game of backlog){
       const run=rotationPreferredRun(game);
       const remaining=run?playthroughHltbRemaining(run,d2RunMs(game.id,run.id)):[];
@@ -11148,7 +11152,7 @@ var EXTRA_ACCENT_PRESETS = {
         else estimates[key==='story'?'missingStory':'missingExtra']++;
       }
     }
-    const stale=backlog.filter(game=>latest.has(game.id)).sort((a,b)=>latest.get(a.id).localeCompare(latest.get(b.id))).slice(0,5);
+    const stale=backlog.filter(game=>latest.has(game.id)).sort((a,b)=>latest.get(a.id)-latest.get(b.id)).slice(0,5);
     const stat=(title,value)=>'<div class="stat-box"><div class="stat-value">'+escHtml(String(value))+'</div><div class="stat-label">'+title+'</div></div>';
     const delta=prior===null?null:backlog.length-prior;
     document.getElementById('backlog-analytics').innerHTML='<div class="stat-grid">'+stat('Backlog games',backlog.length)+stat('Never played',backlog.filter(game=>!latest.has(game.id)).length)+

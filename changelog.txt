@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Sort the backlog’s last-played list correctly when imported sessions use different time zone offsets.
 - Count games correctly in session summaries and weekly stats when their titles match object property names.
 - Include eligible imported games in stale-game reminders even when their IDs match object property names.
 - Show correct session counts and last-played dates in Games for imported IDs that match object property names.
