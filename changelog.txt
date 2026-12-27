@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep session actions and export controls inside the card on narrow screens with enlarged text.
 - Let Classic appearance buttons wrap on narrow screens with enlarged text.
 - Keep Liquid Glass time pickers centered under their controls while opening.
 - Stack session date and time fields on very narrow screens so both controls fit inside the dialog.
