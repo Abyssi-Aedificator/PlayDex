@@ -1,6 +1,6 @@
 /* PlayDex service worker */
 const SW_VERSION = '10.2.6';
-const CACHE_NAME = 'playdex-v0728';
+const CACHE_NAME = 'playdex-v0729';
 const UPDATE_CACHE = 'playdex-update-control';
 const APPROVED_KEY = new URL('./__approved-version__', self.registration.scope).href;
 const APP_SHELL = ['./', './index.html', './changelog.txt', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png', './assets/material/RobotoFlex.ttf'];
@@ -81,15 +81,16 @@ self.addEventListener('fetch', event => {
   })());
 });
 self.addEventListener('notificationclick', event => {
-  if (event.notification.tag !== 'playdex-target' && !event.notification.tag.startsWith('playdex-gacha:')) return;
+  const {tag} = event.notification;
+  const gacha = tag.startsWith('playdex-gacha:');
+  if (!gacha && !['playdex-target','playdex-save-point','playdex-notification-test'].includes(tag)) return;
   event.notification.close();
   event.waitUntil((async () => {
     const scope = self.registration.scope;
     const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     const app = windows.find(client => client.url.startsWith(scope));
-    const gacha = event.notification.tag.startsWith('playdex-gacha:');
     if (app) {
-      if (gacha) app.postMessage({type:'PLAYDEX_GACHA_REMINDER',row:event.notification.tag.slice('playdex-gacha:'.length)});
+      if (gacha) app.postMessage({type:'PLAYDEX_GACHA_REMINDER',row:tag.slice('playdex-gacha:'.length)});
       return app.focus();
     }
     return self.clients.openWindow(gacha ? new URL('#gacha',scope).href : scope);
