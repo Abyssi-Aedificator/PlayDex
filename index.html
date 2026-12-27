@@ -13807,7 +13807,8 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function validGachaPass(pass) {
-    if(!pass||!validGachaDate(pass.purchased)||(pass.expires!=null&&pass.expires!==''&&(!validGachaDate(pass.expires)||pass.expires<(pass.startsOn||pass.purchased)))||
+    if(!pass||!validGachaDate(pass.purchased)||
+      (pass.startsOn!==undefined&&(!validGachaDate(pass.startsOn)||pass.startsOn<pass.purchased))||(pass.expires!=null&&pass.expires!==''&&(!validGachaDate(pass.expires)||pass.expires<(pass.startsOn||pass.purchased)))||
       typeof pass.reset!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(pass.reset)||
       typeof pass.zone!=='string'||!pass.zone||!Array.isArray(pass.claims)||!pass.claims.every(validGachaDate)||
       new Set(pass.claims).size!==pass.claims.length)return false;
