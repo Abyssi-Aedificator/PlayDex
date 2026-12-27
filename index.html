@@ -1867,6 +1867,9 @@ opacity: 0.18;
   .gacha-reset-ring { display:grid; place-items:center; flex:0 0 74px; height:74px; padding:5px; border-radius:50%; background:conic-gradient(var(--accent) var(--remaining,0%),var(--border) 0); }
   .gacha-reset-ring span { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:var(--surface2); color:var(--text); font-size:.76rem; font-weight:700; font-variant-numeric:tabular-nums; }
   .gacha-reset-copy { min-width:0; color:var(--text2); font-size:.82rem; }
+  .gacha-reset-copy strong { color:var(--text); font-weight:600; }
+  .gacha-daily > strong, .gacha-title-copy > strong { font-size:.88rem; font-weight:700; }
+  .gacha-title-copy > small, .gacha-claim-history { font-size:.82rem; }
   @media(max-width:600px) {
     .gacha-pass-head:has(.gacha-reset-row) { grid-template-columns:minmax(0,1fr) auto; }
     .gacha-pass-head > .gacha-reset-row { grid-column:1 / -1; grid-row:2; justify-self:center; }
@@ -6295,7 +6298,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.2.2</span>
+    <span class="version-badge">10.2.3</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14111,7 +14114,7 @@ var EXTRA_ACCENT_PRESETS = {
     const history = report ? [...report.days.entries()].sort().reverse() : [];
     const graph = history.length < 2 ? '' : history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
     return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
-      (active?'<div class="gacha-reset-row">'+(showRing?'<div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div>':'')+'<div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
+      (active?'<div class="gacha-reset-row">'+(showRing?'<div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div>':'')+'<div class="gacha-reset-copy"><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
       (data?action('correct','Correct history'):'')+'</div>'+
       (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
@@ -19265,7 +19268,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.2.2';
+    const APP_VERSION = '10.2.3';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
