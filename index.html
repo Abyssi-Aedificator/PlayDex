@@ -15905,12 +15905,12 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID'];
+  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL'];
   function gameCsvValues(game){
     return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizeGameGenre(game.subgenre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
       gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',game.mobile?'Yes':'No',gameHltbStatus(game),
-      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:''];
+      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||''];
   }
   function gameDetailsImportPlan(data,library){
     if(!Array.isArray(data))throw Error('Expected a list of games.');
@@ -15970,7 +15970,7 @@ var EXTRA_ACCENT_PRESETS = {
         delete next.trial;
         if(status==='playing')delete next.backlog;
       }
-      for(const column of ['pinned','coop','f2p','mobile'])if(has(column)){
+      for(const column of ['pinned','coop','f2p','mobile','gacha'])if(has(column)){
         const flag=value(column).toLowerCase();
         if(!['yes','no','true','false','1','0',''].includes(flag))fail(column+' must be Yes or No.');
         const enabled=['yes','true','1'].includes(flag);
@@ -15998,6 +15998,11 @@ var EXTRA_ACCENT_PRESETS = {
         const run=value('default playthrough id').replace(/^run:/,'');
         if(run&&!next.playthroughs?.some(item=>item.id===run&&!item.finishedAt))fail('Default playthrough must be an existing open playthrough ID.');
         if(run)next.defaultPlaythroughId=run;else delete next.defaultPlaythroughId;
+      }
+      if(has('backloggd url')){
+        const raw=value('backloggd url'),url=normalizeBackloggdUrl(raw);
+        if(raw&&!url)fail('Enter an HTTPS Backloggd game URL.');
+        if(url)next.backloggdUrl=url;else delete next.backloggdUrl;
       }
       const before=original?gameCsvValues(original):[],after=gameCsvValues(next);
       const fields=gameCsvColumns.filter((column,i)=>i>0&&before[i]!==after[i]);

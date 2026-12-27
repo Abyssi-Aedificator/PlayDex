@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Include Gacha status and Backloggd URL overrides in game details CSV exports and imports.
+
 Version 10.2.6
 -------------------
 - Set an optional Backloggd game URL in game settings to replace the generated link.
