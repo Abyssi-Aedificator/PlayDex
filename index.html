@@ -10940,7 +10940,7 @@ var EXTRA_ACCENT_PRESETS = {
   function recapMetrics(mode,key,now=new Date()) {
     const bounds=recapBounds(mode,key),completed=sessions.filter(s=>s.stop!==null);
     const list=completed.filter(s=>new Date(s.start)>=bounds.start && new Date(s.start)<bounds.end && new Date(s.start)<=now);
-    const first={},byGame={},byDay={};
+    const first=Object.create(null),byGame=Object.create(null),byDay={};
     completed.forEach(s=>{const t=new Date(s.start).getTime();if(Number.isFinite(t))first[s.gameId]=Math.min(first[s.gameId]??Infinity,t);});
     list.forEach(s=>{byGame[s.gameId]=(byGame[s.gameId]||0)+(s.durationMs||0);const day=dateKey(s.start);byDay[day]=(byDay[day]||0)+(s.durationMs||0);});
     const total=list.reduce((sum,s)=>sum+(s.durationMs||0),0);
