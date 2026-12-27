@@ -1854,6 +1854,9 @@ opacity: 0.18;
   .play-order-node-actions button { font-size:.75rem; padding:7px 10px; }
   .play-order-picker-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:0 12px; }
   .play-order-editor-title { margin-bottom:16px; }
+.play-order-predecessor-field { min-inline-size:0; margin:0; padding:10px 12px 12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
+.play-order-predecessor-field > legend { padding:0 6px; color:var(--text2); font-size:.8rem; font-weight:600; }
+.play-order-predecessor-field > .backup-hint { margin-top:0; }
   .gacha-pass { padding:14px; margin:10px 0; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
   .gacha-pass-head,.gacha-pass-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .gacha-pass-head { justify-content:flex-start; column-gap:14px; overflow-wrap:anywhere; }
@@ -13484,7 +13487,7 @@ var EXTRA_ACCENT_PRESETS = {
   function editPlayOrderNode(id){
     const nodes=playOrderNodes(),node=nodes.find(item=>item.id===id);if(!node)return;
     const original=JSON.stringify(nodes);
-    d2Edit('Edit play order','<p class="play-order-editor-title"><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).sort(comparePlayOrderNames).map(other => {
+    d2Edit('Edit play order','<p class="play-order-editor-title"><strong>'+escHtml(playOrderName(node))+'</strong></p><fieldset class="play-order-predecessor-field"><legend>Play after</legend><p class="backup-hint">Select earlier games. Leave empty for a starting point; select several to join branches.</p><div class="play-order-choices" id="play-order-predecessors">'+nodes.filter(other=>other.id!==id).sort(comparePlayOrderNames).map(other => {
       const current = node.optionalAfter?.includes(other.id) ? 'optional' : node.after.includes(other.id) ? 'required' : '';
       return '<label class="play-order-choice"><span>'+escHtml(playOrderName(other))+'</span><select data-parent="'+milestoneAttr(other.id)+'">'+
         [['','No link'],['required','Required'],['optional','Optional']].map(([value,label]) =>
