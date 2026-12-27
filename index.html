@@ -12545,9 +12545,10 @@ var EXTRA_ACCENT_PRESETS = {
 
     const favBox = document.getElementById('favorite-game-box');
     if (favBox) {
-      const byGame = {};
+      const byGame = Object.create(null);
+      const gameIds = new Set(games.map(game=>game.id));
       sessions.forEach(s => {
-        if (s.stop === null) return;
+        if (s.stop === null || !gameIds.has(s.gameId)) return;
         byGame[s.gameId] = (byGame[s.gameId] || 0) + (s.durationMs || 0);
       });
       let favId = null, favMs = 0;
