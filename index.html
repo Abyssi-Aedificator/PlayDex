@@ -6290,7 +6290,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.2.1</span>
+    <span class="version-badge">10.2.2</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -13995,7 +13995,8 @@ var EXTRA_ACCENT_PRESETS = {
 
 
   function validGachaDaily(value) {
-    if (!value || !Array.isArray(value.periods) || !value.periods.length ||
+    if (!value || (value.pausedByStatus !== undefined && typeof value.pausedByStatus !== "boolean") ||
+        !Array.isArray(value.periods) || !value.periods.length ||
         !Array.isArray(value.completed) || !value.completed.every(validGachaDate) ||
         new Set(value.completed).size !== value.completed.length) return false;
     return value.periods.every((period,index) => {
@@ -14012,6 +14013,26 @@ var EXTRA_ACCENT_PRESETS = {
     if (!period || period.last) return null;
     const window = gachaRewardWindow(period,now);
     return {...window, period, done:game.gachaDaily.completed.includes(window.day)};
+  }
+
+  function reconcileGachaDailyStatus(previous, next, now=Date.now()) {
+    const before = gameLibraryStatus(previous);
+    const after = gameLibraryStatus(next);
+    if (before === after || !next.gacha || !next.gachaDaily ||
+        JSON.stringify(previous.gachaDaily) !== JSON.stringify(next.gachaDaily)) return next;
+    const data = structuredClone(next.gachaDaily);
+    const period = data.periods.at(-1);
+    if (before === 'playing' && !period.last) {
+      const {day} = gachaRewardWindow(period,now);
+      period.last = day < period.first ? period.first : day;
+      data.pausedByStatus = true;
+    } else if (after === 'playing' && data.pausedByStatus && period.last) {
+      const {reset,zone,reminder} = period;
+      const first = gachaRewardWindow(period,now).day;
+      data.periods.push({first,full:addDays(first,1),reset,zone,reminder});
+      delete data.pausedByStatus;
+    } else return next;
+    return {...next,gachaDaily:data};
   }
 
   function gachaDailyReport(data) {
@@ -18354,6 +18375,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   syncHost.addEventListener('click',event=>{const button=event.target.closest('[data-d2]');if(button)runSyncAction(button.dataset.d2,button);});
 
   function d2SaveLibrary(nextGames,nextSessions=sessions,nextSettings=settings){
+    if (nextGames !== games) {
+      const previousById = new Map(games.map(game=>[game.id,game]));
+      const now = Date.now();
+      nextGames = nextGames.map(game=>{
+        const previous = previousById.get(game.id);
+        return previous ? reconcileGachaDailyStatus(previous,game,now) : game;
+      });
+    }
     d2Validate({games:nextGames,sessions:nextSessions,settings:nextSettings});
     persistLibraryReplacement(nextGames,nextSessions,nextSettings);render();
   }
@@ -19230,7 +19259,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.2.1';
+    const APP_VERSION = '10.2.2';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 10.2.2
+-------------------
+- Pause Gacha daily tracking in Backlog or Archived and resume it when the game returns to Playing.
+
 Version 10.2.1
 -------------------
 - Show Gacha entries and send reminders only for games with Playing status.
