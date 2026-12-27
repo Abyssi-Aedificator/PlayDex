@@ -9822,7 +9822,7 @@ var EXTRA_ACCENT_PRESETS = {
   function staleGameEntries() {
     const cut = staleCutoffMs();
     if (!cut) return [];
-    const lastStop = {};
+    const lastStop = Object.create(null);
     sessions.forEach(s => {
       if (s.stop === null) return;
       const t = new Date(s.stop).getTime();

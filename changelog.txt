@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Include eligible imported games in stale-game reminders even when their IDs match object property names.
 - Show correct session counts and last-played dates in Games for imported IDs that match object property names.
 - Keep Favorite game accurate when imported sessions reference missing games or use unusual game IDs.
 - Count first plays and per-game playtime accurately in recaps for all imported game IDs.
