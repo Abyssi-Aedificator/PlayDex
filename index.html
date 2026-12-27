@@ -1483,7 +1483,8 @@ opacity: 0.18;
   #tab-stats .card :is(.stats-insight-row,.d2-history-row,.recap-ranking li):last-child { border-bottom:0; padding-bottom:0; }
   #tab-stats .stats-section-title { color:var(--text2); font-size:.76rem; font-weight:600; margin:16px 0 4px; }
   #tab-stats .playtime-month-controls { padding:8px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); }
-  #tab-stats .playtime-month-controls button { min-width:40px; min-height:40px; }
+  #tab-stats .playtime-month-controls button { flex:none; min-width:40px; min-height:40px; }
+  #playtime-month { min-width:0; text-align:center; overflow-wrap:anywhere; }
   #tab-stats .playtime-days { gap:4px; }
   #tab-stats .playtime-days button { min-width:0; }
   #tab-stats .playtime-days button[data-has-playtime="true"]:not([aria-pressed="true"]) { background:var(--accent-dim); }

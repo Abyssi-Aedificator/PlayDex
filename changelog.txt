@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep the Stats calendar navigation visible on narrow screens with enlarged text.
 - Keep session actions and export controls inside the card on narrow screens with enlarged text.
 - Let Classic appearance buttons wrap on narrow screens with enlarged text.
 - Keep Liquid Glass time pickers centered under their controls while opening.
