@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Match playthrough milestone prerequisites to the themed choice panels.
 - Match the milestone prerequisite group to other themed choice panels.
 - Theme the Play after group in the Play order editor.
 - Match the Stats month picker to Material 3 and Liquid Glass date controls.
