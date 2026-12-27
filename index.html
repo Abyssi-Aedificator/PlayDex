@@ -14066,7 +14066,7 @@ var EXTRA_ACCENT_PRESETS = {
     const game = library.find(entry=>entry.id===id && isPlayingGachaGame(entry));
     if (!game) throw Error('This Gacha game is no longer available.');
     mutate(game);
-    if (!validGachaDaily(game.gachaDaily)) throw Error('Check the reset time and time zone.');
+    if (game.gachaDaily !== undefined && !validGachaDaily(game.gachaDaily)) throw Error('Check the reset time and time zone.');
     d2SaveLibrary(library);
     refreshGachaPasses();
   }
@@ -14116,7 +14116,7 @@ var EXTRA_ACCENT_PRESETS = {
     return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
       (active?'<div class="gacha-reset-row">'+(showRing?'<div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div>':'')+'<div class="gacha-reset-copy"><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
-      (data?action('correct','Correct history'):'')+'</div>'+
+      (data?action('correct','Correct history')+'<button type="button" class="btn-ghost btn-sm btn-danger" data-daily-action="delete">Delete daily tracking</button>':'')+'</div>'+
       (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
         '<details class="gacha-claim-history" data-daily-history'+(open?' open':'')+'><summary>Daily history <span>'+history.length+'</span></summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li><time datetime="'+day+'">'+day+'</time><span class="daily-history-status'+
           (status==='Completed'?' is-complete':'')+'">'+status+'</span></li>').join('')+'</ul></details>':'')+'</section>';
@@ -14363,6 +14363,18 @@ var EXTRA_ACCENT_PRESETS = {
       if (action==='profile') { openDashboard(game.id); return; }
       if (action==='edit') { editGachaDaily(game); return; }
       if (action==='correct') { correctGachaDaily(game); return; }
+      if (action==='delete') {
+        if (!game.gachaDaily) return;
+        const original = JSON.stringify(game.gachaDaily);
+        d2Edit('Delete daily tracking?', '<p>Delete all daily check-ins and tracking settings for <strong>'+
+          escHtml(game.name)+'</strong>? This cannot be undone.</p>',()=>{
+          saveGachaDaily(game.id,entry=>{
+            if (JSON.stringify(entry.gachaDaily)!==original) throw Error('Daily tracking changed. Reopen the confirmation to try again.');
+            delete entry.gachaDaily;
+          });
+        },'Delete daily tracking',null,{destructive:true});
+        return;
+      }
       try {
         saveGachaDaily(game.id,entry=>{
           const daily=gachaDailyStatus(entry);

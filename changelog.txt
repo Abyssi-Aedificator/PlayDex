@@ -6,6 +6,10 @@ Version 10.2.4
 - Protect daily check-ins from outdated buttons across the game reset.
 - Keep Gacha cards updating while Daily history is expanded.
 
+Unreleased
+-------------------
+- Delete a game’s daily tracking settings and check-in history after confirmation.
+
 Version 10.2.3
 -------------------
 - Match Gacha section titles, reset text and history to the app’s typography.
