@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Wrap long option labels inside Material 3 menus.
 - Let Gacha summary cards reflow on narrow screens with enlarged text.
 - Let Profile playstyle labels wrap on narrow screens with enlarged text.
 - Keep the Stats calendar navigation visible on narrow screens with enlarged text.
