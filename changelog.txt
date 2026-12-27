@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Put the daily status beside its date and show the history chart once it has multiple entries.
 - Align the Daily history chart and date rows inside a bordered panel.
 - Add space between the unclaimed monthly pass accent line and its content.
 

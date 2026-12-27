@@ -1904,6 +1904,9 @@ opacity: 0.18;
   .gacha-daily .gacha-reset-row { justify-self:start; }
   .gacha-daily-graph { display:flex; flex-wrap:wrap; gap:4px; margin:0; padding:2px 12px 8px; }
   .gacha-daily-graph:empty { display:none; }
+  [data-daily-history] li { justify-content:space-between; flex-wrap:wrap; }
+  [data-daily-history] li .daily-history-status { color:var(--text2); font-size:.78rem; font-weight:600; }
+  [data-daily-history] li .daily-history-status.is-complete { color:var(--green-ink); }
   .gacha-daily-graph span { display:grid; place-items:center; width:22px; height:22px; border-radius:4px; background:var(--surface3); }
   .gacha-daily-graph .done { background:var(--green-dim); color:var(--green-ink); }
   .gacha-daily-graph .missed { background:var(--red-dim); }
@@ -14106,13 +14109,14 @@ var EXTRA_ACCENT_PRESETS = {
     const action = (key,label,primary=false) => '<button type="button" class="'+(primary?'btn-primary':'btn-ghost')+' btn-sm" data-daily-action="'+key+'">'+label+'</button>';
     const report = data && gachaDailyReport(data);
     const history = report ? [...report.days.entries()].sort().reverse() : [];
-    const graph = history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
+    const graph = history.length < 2 ? '' : history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
     return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
       (active?'<div class="gacha-reset-row">'+(showRing?'<div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div>':'')+'<div><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
       (data?action('correct','Correct history'):'')+'</div>'+
       (report?'<p class="backup-hint">'+report.done+' completed · '+report.missed+' missed · '+(report.done+report.missed?Math.round(100*report.done/(report.done+report.missed)):0)+'% complete · Streak '+report.current+' · Best '+report.longest+'</p>'+
-        '<details class="gacha-claim-history" data-daily-history'+(open?' open':'')+'><summary>Daily history <span>'+history.length+'</span></summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li>'+day+' · '+status+'</li>').join('')+'</ul></details>':'')+'</section>';
+        '<details class="gacha-claim-history" data-daily-history'+(open?' open':'')+'><summary>Daily history <span>'+history.length+'</span></summary><div class="gacha-daily-graph" aria-label="Recent completed and missed days">'+graph+'</div><ul>'+history.map(([day,status])=>'<li><time datetime="'+day+'">'+day+'</time><span class="daily-history-status'+
+          (status==='Completed'?' is-complete':'')+'">'+status+'</span></li>').join('')+'</ul></details>':'')+'</section>';
   }
 
   function correctGachaDaily(game) {
