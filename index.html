@@ -1007,7 +1007,7 @@ opacity: 0.18;
   }
 
   /* Input */
-  input[type="text"], input[type="number"], input[type="time"], #feature-editor input[type="date"] {
+  input[type="text"], input[type="number"], input[type="time"], #feature-editor :is(input[type="date"],input[type="search"]) {
     background: var(--surface2);
     border: 1px solid var(--border);
     color: var(--text);
@@ -4695,7 +4695,7 @@ opacity: 0.18;
   /* --- Text fields: M3 outlined fields with a floating label ---------------- */
   :root[data-ui="material"] input[type="text"],
   :root[data-ui="material"] input[type="number"],
-  :root[data-ui="material"] #feature-editor :is(input[type="date"],input[type="time"]),
+  :root[data-ui="material"] #feature-editor :is(input[type="date"],input[type="time"],input[type="search"]),
   :root[data-ui="material"] .cal-trigger {
     background: transparent;
     border: 1px solid var(--md-outline);
@@ -4705,7 +4705,7 @@ opacity: 0.18;
   }
   :root[data-ui="material"] input[type="text"]:focus,
   :root[data-ui="material"] input[type="number"]:focus,
-  :root[data-ui="material"] #feature-editor :is(input[type="date"],input[type="time"]):focus,
+  :root[data-ui="material"] #feature-editor :is(input[type="date"],input[type="time"],input[type="search"]):focus,
   :root[data-ui="material"] .cal-trigger:focus-visible,
   :root[data-ui="material"] .cal-field.open .cal-trigger {
     border-color: var(--md-primary);
@@ -5492,7 +5492,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .session-sync.on { color:var(--green); background:var(--green-dim); border-color:transparent; }
 :root[data-ui="apple"] :is(button,input,select,textarea,[tabindex]):focus-visible { outline:3px solid var(--apple-ink); outline-offset:3px; }
 :root[data-ui="apple"] :is(button,input,select,textarea):disabled { opacity:.45; }
-:root[data-ui="apple"] #feature-editor :is(input[type="date"],input[type="time"]),
+:root[data-ui="apple"] #feature-editor :is(input[type="date"],input[type="time"],input[type="search"]),
 :root[data-ui="apple"] :is(input[type="text"],input[type="number"],input[type="url"],select,textarea,.cal-trigger) { width:100%; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); color:var(--text); font-size:15px; line-height:1.4; box-shadow:none; }
 :root[data-ui="apple"] input.time-input { width:58px; min-height:44px; padding:8px; text-align:center; }
 :root[data-ui="apple"] :is(input,textarea)::placeholder { color:var(--text3); opacity:1; }
@@ -5938,7 +5938,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 #dashboard-playthroughs button[data-d2="run-compare"]:disabled { opacity:.38; cursor:not-allowed; transform:none; }
 .d2-field { display:flex; flex-direction:column; gap:8px; min-width:0; margin:12px 0; color:var(--text2); font-size:13px; }
 .d2-field[hidden] { display:none; }
-#feature-editor :is(input[type="date"],input[type="time"]) { min-height:44px; min-width:0; box-sizing:border-box; color-scheme:inherit; }
+#feature-editor :is(input[type="date"],input[type="time"],input[type="search"]) { min-height:44px; min-width:0; box-sizing:border-box; color-scheme:inherit; }
 .d2-field input,.d2-field select,.d2-field textarea { width:100%; min-width:0; box-sizing:border-box; }
 .d2-field textarea { background:var(--surface2); color:var(--text); font:inherit; border:1px solid var(--border-strong); border-radius:var(--radius); padding:12px; }
 .playthrough-section { margin-top:20px!important; }
