@@ -14270,6 +14270,13 @@ var EXTRA_ACCENT_PRESETS = {
     if(event.data?.type!=='PLAYDEX_GACHA_REMINDER')return;
     document.getElementById('gacha-clear').click();
     goTab('gacha');
+    let key;
+    try { key=JSON.parse(event.data.row); } catch {}
+    if (Array.isArray(key)&&key.length===2&&key[0]==='daily') {
+      const section=[...document.querySelectorAll('.gacha-daily[data-daily-game]')].find(row=>row.dataset.dailyGame===key[1]);
+      section?.querySelector('[data-daily-action=check]')?.focus();
+      return;
+    }
     const card=[...document.querySelectorAll('[data-gacha-game]')].find(row=>row.dataset.gachaGame===event.data.row);
     card?.querySelector('[data-gacha-action="claim"]')?.focus();
   });

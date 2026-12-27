@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Focus the matching daily check-in when opening an existing PlayDex tab from a Gacha daily reminder.
 - Preserve scheduled start dates when converting older Gacha pass records.
 - Order same-day playthrough completions correctly in the game activity timeline when timestamps use different time zone offsets.
 - Sort the backlog’s last-played list correctly when imported sessions use different time zone offsets.
