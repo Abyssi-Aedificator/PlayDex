@@ -6298,7 +6298,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.2.3</span>
+    <span class="version-badge">10.2.4</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14109,7 +14109,7 @@ var EXTRA_ACCENT_PRESETS = {
   function gachaDailyHtml(game,open,showRing) {
     const active = gachaDailyStatus(game);
     const data = game.gachaDaily;
-    const action = (key,label,primary=false) => '<button type="button" class="'+(primary?'btn-primary':'btn-ghost')+' btn-sm" data-daily-action="'+key+'">'+label+'</button>';
+    const action = (key,label,primary=false) => '<button type="button" class="'+(primary?'btn-primary':'btn-ghost')+' btn-sm" data-daily-action="'+key+'"'+(key==='check'?' data-daily-day="'+active.day+'" data-daily-done="'+active.done+'"':'')+'>'+label+'</button>';
     const report = data && gachaDailyReport(data);
     const history = report ? [...report.days.entries()].sort().reverse() : [];
     const graph = history.length < 2 ? '' : history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
@@ -14367,6 +14367,10 @@ var EXTRA_ACCENT_PRESETS = {
         saveGachaDaily(game.id,entry=>{
           const daily=gachaDailyStatus(entry);
           if (!daily) throw Error('Daily tracking is disabled.');
+          if (action==='check' && (daily.day!==dailyButton.dataset.dailyDay || String(daily.done)!==dailyButton.dataset.dailyDone)) {
+            renderGachaPasses();
+            throw Error('Daily activities changed. Check the current status and try again.');
+          }
           if (action==='pause') daily.period.last=daily.day;
           else {
             const days=entry.gachaDaily.completed;
@@ -19268,7 +19272,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.2.3';
+    const APP_VERSION = '10.2.4';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

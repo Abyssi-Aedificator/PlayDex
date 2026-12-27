@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 10.2.4
 -------------------
+- Protect daily check-ins from outdated buttons across the game reset.
 - Keep Gacha cards updating while Daily history is expanded.
 
 Version 10.2.3
