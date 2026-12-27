@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Keep the Classic quest board selector inside the Badges card on very narrow screens.
 - Keep the Material 3 quest board selector inside the Badges card on narrow screens.
 - Match the playthrough checklist editor to Material 3 outlined fields.
 - Match playthrough milestone prerequisites to the themed choice panels.
