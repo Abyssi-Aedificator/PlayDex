@@ -1,8 +1,9 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 10.3.0
 -------------------
+- Return keyboard focus to the Gacha filter when claiming a reward removes the pass from the current view.
 - Preserve keyboard focus when Gacha daily activities refresh.
 - Default the Gacha renewal purchase date to today even before the game’s daily reset.
 - Use the same eligible claims for Gacha renewal costs and reward reports.
