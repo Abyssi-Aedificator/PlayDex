@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Accept semicolon-delimited game CSV files with blank lines before the header.
 - Include Gacha status and Backloggd URL overrides in game details CSV exports and imports.
 
 Version 10.2.6
