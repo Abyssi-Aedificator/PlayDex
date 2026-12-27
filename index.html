@@ -3133,7 +3133,8 @@ opacity: 0.18;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    white-space: nowrap;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .ps-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
@@ -3141,6 +3142,7 @@ opacity: 0.18;
   .ps-dot-standard { background: var(--green); }
   .ps-dot-marathon { background: var(--yellow); }
 
+  .ps-label { min-width:0; overflow-wrap:anywhere; }
   .ps-chip b { color: var(--text); }
 
   .playstyle-empty {
@@ -12648,9 +12650,9 @@ var EXTRA_ACCENT_PRESETS = {
             '<span class="ps-seg ps-marathon" style="flex:' + marathon + '"></span>' +
           '</div>' +
           '<div class="playstyle-legend">' +
-            '<span class="ps-chip"><span class="ps-dot ps-dot-quick"></span>Quick &lt;30m \u00b7 <b>' + quick + '</b> (' + pctOf(quick) + '%)</span>' +
-            '<span class="ps-chip"><span class="ps-dot ps-dot-standard"></span>Standard \u00b7 <b>' + standard + '</b> (' + pctOf(standard) + '%)</span>' +
-            '<span class="ps-chip"><span class="ps-dot ps-dot-marathon"></span>Marathon 2h+ \u00b7 <b>' + marathon + '</b> (' + pctOf(marathon) + '%)</span>' +
+            '<span class="ps-chip"><span class="ps-dot ps-dot-quick"></span><span class="ps-label">Quick &lt;30m \u00b7 <b>' + quick + '</b> (' + pctOf(quick) + '%)</span></span>' +
+            '<span class="ps-chip"><span class="ps-dot ps-dot-standard"></span><span class="ps-label">Standard \u00b7 <b>' + standard + '</b> (' + pctOf(standard) + '%)</span></span>' +
+            '<span class="ps-chip"><span class="ps-dot ps-dot-marathon"></span><span class="ps-label">Marathon 2h+ \u00b7 <b>' + marathon + '</b> (' + pctOf(marathon) + '%)</span></span>' +
           '</div>';
       } else {
         PBOX.className = 'playstyle-empty';
