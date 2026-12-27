@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Show correct session counts and last-played dates in Games for imported IDs that match object property names.
 - Keep Favorite game accurate when imported sessions reference missing games or use unusual game IDs.
 - Count first plays and per-game playtime accurately in recaps for all imported game IDs.
 - Count playtime correctly in Top for imported games with IDs that match JavaScript object properties.

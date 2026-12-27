@@ -14609,7 +14609,7 @@ var EXTRA_ACCENT_PRESETS = {
     const active = filtered.filter(g => !g.archived).sort((a,b)=>Object.keys(GAME_STATUS_LABELS).indexOf(gameLibraryStatus(a))-Object.keys(GAME_STATUS_LABELS).indexOf(gameLibraryStatus(b))||pinnedFirst(a,b));
     const archived = filtered.filter(g => g.archived).sort(pinnedFirst);
 
-    const gs = {};
+    const gs = Object.create(null);
     sessions.forEach(s => {
       if (s.stop === null) return;
       const e = (gs[s.gameId] = gs[s.gameId] || { count: 0, first: Infinity, last: 0 });
