@@ -200,7 +200,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 .milestone-advanced { margin:16px 0; padding:12px 0; border-block:1px solid var(--border); }
 .milestone-advanced > summary { cursor:pointer; padding:8px 0; }
 .milestone-advanced[open] > summary { margin-bottom:12px; }
-.milestone-prerequisites { border:1px solid var(--border); border-radius:12px; padding:10px; margin:12px 0; max-height:240px; overflow:auto; }
+.milestone-prerequisites { max-height:240px; overflow:auto; }
 .milestone-warning { padding:12px; border:1px solid var(--accent); border-radius:12px; color:var(--text); margin:12px 0; }
 #milestone-error,#milestone-template-error { color:var(--red); }
 #milestone-template-preview { overflow-wrap:anywhere; }
@@ -1854,8 +1854,10 @@ opacity: 0.18;
   .play-order-node-actions button { font-size:.75rem; padding:7px 10px; }
   .play-order-picker-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:0 12px; }
   .play-order-editor-title { margin-bottom:16px; }
+.milestone-prerequisites,
 .play-order-predecessor-field { min-inline-size:0; margin:0; padding:10px 12px 12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
-.play-order-predecessor-field > legend { padding:0 6px; color:var(--text2); font-size:.8rem; font-weight:600; }
+:is(.milestone-prerequisites,.play-order-predecessor-field) > legend { padding:0 6px; color:var(--text2); font-size:.8rem; font-weight:600; }
+.milestone-prerequisites { margin-block:12px; }
 .play-order-predecessor-field > .backup-hint { margin-top:0; }
   .gacha-pass { padding:14px; margin:10px 0; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); }
   .gacha-pass-head,.gacha-pass-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }

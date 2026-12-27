@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Match the milestone prerequisite group to other themed choice panels.
 - Theme the Play after group in the Play order editor.
 - Match the Stats month picker to Material 3 and Liquid Glass date controls.
 - Match the Notes editor to the outlined fields in Material 3.
