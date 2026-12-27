@@ -15119,8 +15119,16 @@ var EXTRA_ACCENT_PRESETS = {
     const date=new Date(now);
     date.setHours(hour,minute,0,0);
     if(date.getTime()<=now){
-      date.setDate(date.getDate()+1);
-      date.setHours(hour,minute,0,0);
+      const tomorrow = new Date(date);
+      tomorrow.setDate(tomorrow.getDate()+1);
+      tomorrow.setHours(hour,minute,0,0);
+      // A fall-back transition can repeat the requested local clock time.
+      const offsetChange = tomorrow.getTimezoneOffset() - date.getTimezoneOffset();
+      if (offsetChange > 0) {
+        const repeated = new Date(date.getTime() + offsetChange * 60000);
+        if (repeated.getTime() > now && repeated.getHours() === hour && repeated.getMinutes() === minute) return repeated.getTime();
+      }
+      return tomorrow.getTime();
     }
     return date.getTime();
   }
