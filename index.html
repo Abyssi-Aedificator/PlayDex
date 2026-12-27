@@ -14195,6 +14195,8 @@ var EXTRA_ACCENT_PRESETS = {
     const historyOpen=new Set([...host.querySelectorAll('[data-gacha-game] details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
     const previous=document.activeElement?.closest('[data-gacha-action]');
     const focusedGame=previous?.closest('[data-gacha-game]')?.dataset.gachaGame;
+    const dailyControl=document.activeElement?.closest('[data-daily-action]');
+    const focusedDaily=host.contains(dailyControl)?dailyControl.closest('[data-daily-game]')?.dataset.dailyGame:null;
     lastGachaRender=signature;
     renderGachaOverview(visible);
     const openDaily = new Set([...host.querySelectorAll('[data-daily-history][open]')].map(el=>el.closest('[data-daily-game]').dataset.dailyGame));
@@ -14242,7 +14244,11 @@ var EXTRA_ACCENT_PRESETS = {
       gachaDailyHtml(contentEntry(id),openDaily.has(id),!gamesWithPassCountdown.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
       '<p class="backup-hint">Mark a Playing game as Gacha in its game details to track daily activities or a monthly pass here.</p>');
     updateGachaResetRings(host,now);
-    if(focusedGame){
+    if(focusedDaily){
+      const controls=[...host.querySelectorAll('[data-daily-action]')].filter(control=>control.closest('[data-daily-game]')?.dataset.dailyGame===focusedDaily);
+      const target=controls.find(control=>control.dataset.dailyAction===dailyControl.dataset.dailyAction)||controls.find(control=>control.dataset.dailyAction==='profile');
+      (target||document.getElementById('gacha-status-filter'))?.focus();
+    }else if(focusedGame){
       const row=[...host.querySelectorAll('[data-gacha-game]')].find(element=>element.dataset.gachaGame===focusedGame);
       (row?.querySelector('[data-gacha-action="'+previous.dataset.gachaAction+'"]')||row?.querySelector('button'))?.focus();
     }
