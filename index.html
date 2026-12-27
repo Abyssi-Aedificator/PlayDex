@@ -6298,7 +6298,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.2.4</span>
+    <span class="version-badge">10.2.5</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -14211,7 +14211,11 @@ var EXTRA_ACCENT_PRESETS = {
       if (!grouped.has(game.gameId)) grouped.set(game.gameId,[]);
       grouped.get(game.gameId).push(passHtml);
     });
-    host.innerHTML=[...grouped].map(([id,passes])=>'<section class="gacha-game-card"><div class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
+    const unclaimedGames = new Set(visible.filter(({status})=>status.order===0).map(({game})=>game.gameId));
+    const sortedCards = [...grouped].sort(([a],[b])=>
+      Number(unclaimedGames.has(b))-Number(unclaimedGames.has(a)) ||
+      compareAlphabeticalTitles(contentEntry(a).name,contentEntry(b).name));
+    host.innerHTML=sortedCards.map(([id,passes])=>'<section class="gacha-game-card"><div class="gacha-game-header gacha-cover-title">'+gameCoverHtml(contentEntry(id))+
       '<button class="gacha-game-link" type="button" data-daily-action="profile" data-daily-game="'+milestoneAttr(id)+'">'+escHtml(contentEntry(id).name)+'</button></div>'+
       gachaDailyHtml(contentEntry(id),openDaily.has(id),!gamesWithPassCountdown.has(id))+passes.join('')+'</section>').join('')||(entries.length?'<p class="backup-hint">No activities match this filter.</p>':
       '<p class="backup-hint">Mark a Playing game as Gacha in its game details to track daily activities or a monthly pass here.</p>');
@@ -19284,7 +19288,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.2.4';
+    const APP_VERSION = '10.2.5';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
