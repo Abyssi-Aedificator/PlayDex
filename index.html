@@ -18860,13 +18860,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         escHtml(label)+'</small></span><strong>'+fmtDurationShort(remaining)+' remaining</strong></div>';
     }).join('');
     const title='Review unfinished targets';
+    const report=rows?'<div class="rotation-report"><div class="game-milestones">'+rows+'</div></div>':'';
     if(!hasMoves){
       const message=rows?'No planned days need moving.':'There are no unfinished weekly targets in this draft.';
-      d2Edit(title,'<p class="backup-hint">'+message+'</p>'+(rows?'<div class="game-milestones">'+rows+'</div>':''),()=>{},'Done',null,{compact:!rows,acknowledge:true});
+      d2Edit(title,'<p class="backup-hint">'+message+'</p>'+report,()=>{},'Done',null,{compact:!rows,acknowledge:true,startAtTop:!!rows});
       return;
     }
     d2Edit(title,'<p class="backup-hint">Review the proposed moves for targets scheduled before today. Played time still counts toward each weekly target.</p>'+
-      '<div class="game-milestones">'+rows+'</div>',()=>{plannerUI.draft=draft;renderWeeklyPlanner();},'Apply to draft');
+      report,()=>{plannerUI.draft=draft;renderWeeklyPlanner();},'Apply to draft',null,{startAtTop:true});
   }
   function showFourWeekRotationReport(){
     const thisWeek=weekKeyFor(todayStr());
