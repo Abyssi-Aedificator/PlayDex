@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Match the Stats month picker to Material 3 and Liquid Glass date controls.
 - Match the Notes editor to the outlined fields in Material 3.
 - Match the Gacha search field to Material 3 and Liquid Glass controls.
 - Match the weekly planner’s game search field to the active interface style.
