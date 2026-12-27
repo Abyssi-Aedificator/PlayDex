@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Match the playthrough checklist editor to Material 3 outlined fields.
 - Match playthrough milestone prerequisites to the themed choice panels.
 - Match the milestone prerequisite group to other themed choice panels.
 - Theme the Play after group in the Play order editor.
