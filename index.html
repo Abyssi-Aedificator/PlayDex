@@ -10840,7 +10840,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
 
     // Per-game totals for the filtered range
-    const byGame = {};
+    const byGame = Object.create(null);
     filtered.forEach(s => {
       if (!byGame[s.gameName]) byGame[s.gameName] = { ms: 0, count: 0, syncedMs: 0, syncedCount: 0, unsyncedMs: 0, unsyncedCount: 0 };
       const ms = s.durationMs || 0;
@@ -11266,7 +11266,7 @@ var EXTRA_ACCENT_PRESETS = {
     const weekDates = new Set(days.map(d => d.date));
     const weekSessions = completed.filter(s => weekDates.has(dateKey(s.start)));
     const weekCount = weekSessions.length;
-    const weekByGame = {};
+    const weekByGame = Object.create(null);
     weekSessions.forEach(s => { weekByGame[s.gameName] = (weekByGame[s.gameName] || 0) + (s.durationMs || 0); });
     const weekTop = Object.entries(weekByGame).sort((a, b) => b[1] - a[1])[0];
 
@@ -11294,7 +11294,7 @@ var EXTRA_ACCENT_PRESETS = {
     const reviewDays=Array.from({length:7},(_,i)=>{const date=addDays(reviewStart,i);return {date,ms:totalMsForDate(date)};});
     const reviewDates=new Set(reviewDays.map(day=>day.date));
     const reviewSessions=completed.filter(session=>reviewDates.has(dateKey(session.start)));
-    const reviewTotal=reviewDays.reduce((sum,day)=>sum+day.ms,0),reviewByGame={};
+    const reviewTotal=reviewDays.reduce((sum,day)=>sum+day.ms,0),reviewByGame=Object.create(null);
     reviewSessions.forEach(session=>{reviewByGame[session.gameName]=(reviewByGame[session.gameName]||0)+(session.durationMs||0);});
     const reviewTop=Object.entries(reviewByGame).sort((a,b)=>b[1]-a[1])[0];
     document.getElementById('wr-period').textContent=reviewStart+' - '+addDays(reviewStart,6)+' / Compared with the full previous week: '+previousStart+' - '+addDays(reviewStart,-1)+'.';
