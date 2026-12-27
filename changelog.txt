@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Prevent Gacha check-ins from being recorded before tracking began when the device clock moves backward.
 - Allow disabling Gacha daily tracking after the device clock moves backward.
 
 Version 10.3.0

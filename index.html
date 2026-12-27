@@ -14418,6 +14418,7 @@ var EXTRA_ACCENT_PRESETS = {
         saveGachaDaily(game.id,entry=>{
           const daily=gachaDailyStatus(entry);
           if (!daily) throw Error('Daily tracking is disabled.');
+          if (action==='check' && daily.day<daily.period.first) throw Error('The current game day is before daily tracking began. Check your device date and time.');
           if (action==='check' && (daily.day!==dailyButton.dataset.dailyDay || String(daily.done)!==dailyButton.dataset.dailyDone)) {
             renderGachaPasses();
             throw Error('Daily activities changed. Check the current status and try again.');
