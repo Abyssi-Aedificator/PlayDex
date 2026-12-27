@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Use the full first day of rolling and custom comparison ranges when daylight saving time skips midnight.
 - Include the first hour of the week in weekly totals when a daylight saving transition skips midnight on a different day.
 - Show the end date of overnight sessions in session history overlap reports.
 - Avoid false overlap warnings from zero-length sessions or a running timer whose start time is in the future.

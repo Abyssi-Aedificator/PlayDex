@@ -8983,7 +8983,7 @@ var EXTRA_ACCENT_PRESETS = {
       return dates ? { start: new Date(dates.from + 'T00:00:00'), end: new Date(dates.to + 'T23:59:59.999') } : { start:null, end:null };
     }
     if (period === 'rolling7') {
-      const start=startOfDay(now);start.setDate(start.getDate()-6);
+      const start=new Date(now);start.setDate(start.getDate()-6);start.setHours(0,0,0,0);
       return { start, end:endOfDay(now) };
     }
     if (period === 'month') {
@@ -9003,7 +9003,7 @@ var EXTRA_ACCENT_PRESETS = {
     const cur = getPeriodBounds(period, now);
     if (!cur.start) return { start: null, end: null };
     if (period === 'custom') {
-      const start = new Date(cur.start); start.setDate(start.getDate() - topCalendarDays(cur.start, cur.end));
+      const start = new Date(cur.start); start.setDate(start.getDate() - topCalendarDays(cur.start, cur.end)); start.setHours(0,0,0,0);
       return { start, end: endOfDay(new Date(cur.start.getTime() - 1)) };
     }
     if (period === 'month') {
@@ -9011,7 +9011,7 @@ var EXTRA_ACCENT_PRESETS = {
       return { start: new Date(y, m - 1, 1, 0, 0, 0, 0), end: new Date(y, m, 0, 23, 59, 59, 999) };
     }
     if (period === 'rolling7') {
-      const start=new Date(cur.start);start.setDate(start.getDate()-7);
+      const start=new Date(cur.start);start.setDate(start.getDate()-7);start.setHours(0,0,0,0);
       return { start, end:endOfDay(new Date(cur.start.getTime()-1)) };
     }
     return getWeekBounds(new Date(cur.start.getTime() - 1));
