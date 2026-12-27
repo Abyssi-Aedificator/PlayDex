@@ -14878,19 +14878,19 @@ var EXTRA_ACCENT_PRESETS = {
     function addMilestones(items,runName){
       for(const item of items||[]){
         if(milestoneValidDate(item.completedAt)){
-          events.push({date:item.completedAt,order:item.completedAt,name:item.name,context:'Milestone completed'+(runName?' · '+runName:'')});
+          events.push({date:item.completedAt,order:-Infinity,name:item.name,context:'Milestone completed'+(runName?' · '+runName:'')});
         }
       }
     }
     addMilestones(game.milestones);
     for(const run of runs){
       if(run.finishedAt&&Number.isFinite(Date.parse(run.finishedAt))){
-        events.push({date:dateKey(run.finishedAt),order:run.finishedAt,name:run.name,context:'Playthrough finished'});
+        events.push({date:dateKey(run.finishedAt),order:Date.parse(run.finishedAt),name:run.name,context:'Playthrough finished'});
       }
       addMilestones(run.content?.base?.milestones,run.name);
     }
     if(!events.length)return '';
-    events.sort((a,b)=>b.date.localeCompare(a.date)||b.order.localeCompare(a.order));
+    events.sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order);
     return '<section class="game-milestones game-activity"><div class="game-milestones-heading"><h4>Activity timeline</h4></div><ol class="completion-timeline">'+
       events.map(event=>'<li><div class="completion-timeline-info"><strong>'+escHtml(event.name)+'</strong><small>'+
         escHtml(event.context)+'</small><time datetime="'+event.date+'">'+fmtDateShort(event.date+'T12:00:00')+'</time></div></li>').join('')+
