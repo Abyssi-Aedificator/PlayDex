@@ -1939,8 +1939,8 @@ opacity: 0.18;
   #tab-gacha .gacha-game-link { display:block; min-height:0; padding:0; border:0; background:transparent; color:var(--text); font:inherit; font-weight:700; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
   #tab-gacha .gacha-game-link:hover { text-decoration:underline; }
   .gacha-title-copy small { display:block; color:var(--text2); margin-top:2px; }
-  .gacha-pass.is-due { border-inline-start:3px solid var(--accent); }
-  .gacha-game-card > .gacha-pass.is-due { padding-inline-start:12px; }
+  :is(.gacha-pass,.gacha-daily).is-due { border-inline-start:3px solid var(--accent); }
+  .gacha-game-card > :is(.gacha-pass,.gacha-daily).is-due { padding-inline-start:12px; }
   .gacha-card-footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
   .gacha-card-footer .gacha-pass-actions { box-sizing:border-box; flex:1 1 100%; margin:0; padding:8px; background:var(--surface); border-radius:var(--radius-sm); }
   @media (max-width:580px) { .gacha-filters { grid-template-columns:minmax(0,1fr) auto; } .gacha-filters > :first-child { grid-column:1 / -1; } }
@@ -14113,7 +14113,7 @@ var EXTRA_ACCENT_PRESETS = {
     const report = data && gachaDailyReport(data);
     const history = report ? [...report.days.entries()].sort().reverse() : [];
     const graph = history.length < 2 ? '' : history.slice(0,30).reverse().map(([day,status])=>'<span class="'+(status==='Completed'?'done':'missed')+'" title="'+day+' '+status+'">'+(status==='Completed'?'✓':'–')+'</span>').join('');
-    return '<section class="gacha-daily" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
+    return '<section class="gacha-daily'+(active&&!active.done?' is-due':'')+'" data-daily-game="'+milestoneAttr(game.id)+'"><strong>Daily activities</strong>'+
       (active?'<div class="gacha-reset-row">'+(showRing?'<div class="gacha-reset-ring" data-gacha-reset="'+active.nextReset+'" role="progressbar" aria-label="Time until daily reset" aria-valuemin="0" aria-valuemax="1440"><span></span></div>':'')+'<div class="gacha-reset-copy"><strong>'+(active.done?'Completed today':'Pending')+'</strong><div>Next reset '+escHtml(new Date(active.nextReset).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div></div></div>':'')+
       '<div class="gacha-pass-actions">'+(active?action('check',active.done?'Undo completion':'Mark as completed',!active.done)+action('edit','Edit tracking')+action('pause','Disable tracking'):action('edit','Enable daily tracking'))+
       (data?action('correct','Correct history')+'<button type="button" class="btn-ghost btn-sm btn-danger" data-daily-action="delete">Delete daily tracking</button>':'')+'</div>'+

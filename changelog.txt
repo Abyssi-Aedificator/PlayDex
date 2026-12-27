@@ -8,6 +8,7 @@ Version 10.2.4
 
 Unreleased
 -------------------
+- Highlight pending daily activities with the same accent bar as unclaimed monthly passes.
 - Delete a game’s daily tracking settings and check-in history after confirmation.
 
 Version 10.2.3
