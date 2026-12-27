@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 10.2.6
+-------------------
+- Set an optional Backloggd game URL in game settings to replace the generated link.
+
 Version 10.2.5
 -------------------
 - Sort Gacha game cards alphabetically within the unclaimed and remaining groups.

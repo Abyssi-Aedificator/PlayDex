@@ -6298,7 +6298,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.2.5</span>
+    <span class="version-badge">10.2.6</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7629,6 +7629,10 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="text" id="rename-subgenre" list="rename-subgenre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
       <datalist id="rename-subgenre-options"></datalist>
     </div>
+    <div class="field-group">
+      <label for="rename-backloggd-url">Backloggd URL override (optional)</label>
+      <input type="text" inputmode="url" id="rename-backloggd-url" placeholder="https://backloggd.com/games/…" maxlength="2048" autocomplete="off">
+    </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="rename-cancel">Cancel</button>
       <button class="btn btn-start" id="rename-save" style="padding:8px 16px;font-size:0.85rem;">Save</button>
@@ -7869,6 +7873,8 @@ var EXTRA_ACCENT_PRESETS = {
       if (reminderLead) o.savePointLead = reminderLead;
       if (milestoneValidDate(g.recommendationSnoozeUntil)) o.recommendationSnoozeUntil = g.recommendationSnoozeUntil;
       if (g.gacha === true) o.gacha = true;
+      const backloggdUrl = normalizeBackloggdUrl(g.backloggdUrl);
+      if (backloggdUrl) o.backloggdUrl = backloggdUrl;
       if (validGachaDaily(g.gachaDaily)) o.gachaDaily=structuredClone(g.gachaDaily);
       if (validGachaAccounts(g.gachaAccounts)) o.gachaAccounts=structuredClone(g.gachaAccounts);
       if (validGachaCodes(g.gachaCodes)) o.gachaCodes=structuredClone(g.gachaCodes);
@@ -14801,7 +14807,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('dashboard-title').textContent = game.name;
     dashboardStatus.value=gameLibraryStatus(game);
     showDashboardGameFlags(game);
-    document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name);
+    document.getElementById('dashboard-backloggd').innerHTML=backloggdLinkHtml(game.name,game.backloggdUrl);
     paintCover(document.getElementById('dashboard-cover'), game, 'No cover');
     renderDashboardBody(game);
     document.getElementById('dashboard-modal').classList.add('open');
@@ -15363,6 +15369,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-genre').value = game.genre || '';
     document.getElementById('rename-genre-options').innerHTML = gameGenreSuggestionsHtml();
     document.getElementById('rename-subgenre').value = game.subgenre || '';
+    document.getElementById('rename-backloggd-url').value = game.backloggdUrl || '';
     document.getElementById('rename-subgenre-options').innerHTML = gameGenreSuggestionsHtml('subgenre');
     gamePlatformField.value = game.platform || '';
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
@@ -15390,6 +15397,11 @@ var EXTRA_ACCENT_PRESETS = {
       const subgenre = normalizeGameGenre(document.getElementById('rename-subgenre').value);
       if (subgenre) next.subgenre = subgenre;
       else delete next.subgenre;
+      const override = document.getElementById('rename-backloggd-url').value.trim();
+      const backloggdUrl = normalizeBackloggdUrl(override);
+      if (override && !backloggdUrl) { toast('Enter an HTTPS Backloggd game URL.'); return; }
+      if (backloggdUrl) next.backloggdUrl = backloggdUrl;
+      else delete next.backloggdUrl;
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
       const dashboard=document.getElementById('dashboard-modal');
       if(dashboard.classList.contains('open')&&dashboard.dataset.gameId===game.id)openDashboard(game.id);
@@ -17912,10 +17924,20 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     scheduleAutoUpload();
     return true;
   }
-  function backloggdLinkHtml(name) {
+  function normalizeBackloggdUrl(value) {
+    if (typeof value !== 'string' || value.length > 2048) return '';
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || !['backloggd.com','www.backloggd.com'].includes(url.hostname) ||
+          url.username || url.password || url.port || !/^\/games\/[^/]+\/?$/.test(url.pathname)) return '';
+      return url.href;
+    } catch { return ''; }
+  }
+  function backloggdLinkHtml(name,override) {
     const slug=(name||'').replace(/:/g,'').trim().toLowerCase().replace(/\s+/g,'-');
-    if(!slug || slug==='.' || slug==='..')return '';
-    return '<a class="backloggd-link" href="https://backloggd.com/games/' + encodeURIComponent(slug) + '/" target="_blank" rel="noopener noreferrer" aria-label="View on Backloggd (opens in a new tab)">Backloggd<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-10 10M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></a>';
+    const href = normalizeBackloggdUrl(override) || (slug && slug!=='.' && slug!=='..' ? 'https://backloggd.com/games/'+encodeURIComponent(slug)+'/' : '');
+    if (!href) return '';
+    return '<a class="backloggd-link" href="' + milestoneAttr(href) + '" target="_blank" rel="noopener noreferrer" aria-label="View on Backloggd (opens in a new tab)">Backloggd<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-10 10M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></a>';
   }
   function showFinishReview(id) {
     const session = sessions.find(entry => entry.id === id && entry.stop !== null);
@@ -17941,7 +17963,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       }
 
     }
-    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + sessionRatingField("finish-session-rating",sessionRating(session.rating)) + pendingMilestones;
+    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName,contentEntry(session.gameId)?.backloggdUrl) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + sessionRatingField("finish-session-rating",sessionRating(session.rating)) + pendingMilestones;
     const button = document.getElementById('session-finish-sync');
     button.disabled = !!session.synced;
     finishReview.classList.add('open');
@@ -19288,7 +19310,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.2.5';
+    const APP_VERSION = '10.2.6';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
