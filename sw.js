@@ -1,6 +1,6 @@
 /* PlayDex service worker */
 const SW_VERSION = '10.2.6';
-const CACHE_NAME = 'playdex-v0729';
+const CACHE_NAME = 'playdex-v0730';
 const UPDATE_CACHE = 'playdex-update-control';
 const APPROVED_KEY = new URL('./__approved-version__', self.registration.scope).href;
 const APP_SHELL = ['./', './index.html', './changelog.txt', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png', './assets/material/RobotoFlex.ttf'];
@@ -10,17 +10,23 @@ async function approvedCache() {
   const saved = await control.match(APPROVED_KEY);
   if (saved) return saved.text();
   // Migrate installations that predate confirmation-based updates.
-  const previous = (await caches.keys()).filter(key => /^playdex-v\d+$/.test(key) && key !== CACHE_NAME)
-    .sort((a,b) => Number(b.slice(9)) - Number(a.slice(9)))[0];
-  const name = previous || CACHE_NAME;
+  const previousCaches = (await caches.keys()).filter(key => /^playdex-v\d+$/.test(key) && key !== CACHE_NAME)
+    .sort((a,b) => Number(b.slice(9)) - Number(a.slice(9)));
+  let name = CACHE_NAME;
+  for (const previous of previousCaches) {
+    if (await (await caches.open(previous)).match('./index.html')) {
+      name = previous;
+      break;
+    }
+  }
   await control.put(APPROVED_KEY, new Response(name));
   return name;
 }
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    await approvedCache();
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(APP_SHELL);
+    await approvedCache();
     // No automatic skipWaiting: approval is sent by the Update now button.
   })());
 });
