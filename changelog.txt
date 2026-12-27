@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Keep Gacha cards updating while Daily history is expanded.
+
 Version 10.2.3
 -------------------
 - Match Gacha section titles, reset text and history to the app’s typography.

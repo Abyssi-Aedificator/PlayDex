@@ -14170,7 +14170,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     const signature=JSON.stringify([filter,search,visible.map(({game,status,report})=>[game.id,game.name,game.image,game.gachaPass,game.gachaPassHistory,gachaDailyStatus(game,now),game.gachaDaily,status,report])]);
     if(lastGachaRender===signature)return;
-    const historyOpen=new Set([...host.querySelectorAll('details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
+    const historyOpen=new Set([...host.querySelectorAll('[data-gacha-game] details[open]')].map(details=>details.closest('[data-gacha-game]').dataset.gachaGame+':'+details.dataset.history));
     const previous=document.activeElement?.closest('[data-gacha-action]');
     const focusedGame=previous?.closest('[data-gacha-game]')?.dataset.gachaGame;
     lastGachaRender=signature;
