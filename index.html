@@ -4317,6 +4317,10 @@ opacity: 0.18;
   .settings-key-link:hover { color:var(--text); }
   #tab-settings .theme-select { padding:4px; border-radius:13px; background:var(--surface2); gap:4px; }
   #tab-settings .theme-opt { min-height:42px; border-radius:10px; }
+  @media (max-width:420px) {
+    :root:is([data-ui="classic"],:not([data-ui])) #tab-settings .theme-select { flex-wrap:wrap; }
+    :root:is([data-ui="classic"],:not([data-ui])) #tab-settings .theme-opt { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+  }
   #tab-settings .target-row { gap:10px; align-items:flex-start; }
   #tab-settings .target-label { flex-basis:100%; font-size:.78rem; }
   #tab-settings .target-presets { flex-wrap:wrap; gap:6px; }
