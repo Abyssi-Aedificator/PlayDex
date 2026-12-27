@@ -14342,7 +14342,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     const previousPurchase=renew?game.type.periods.reduce((latest,period)=>
       !latest||period.expires>latest.expires?period:latest,null):existing;
-    const pass=existing&&!renew?existing:{purchased:existing?gachaRewardWindow(existing).day:todayStr(),
+    const pass=existing&&!renew?existing:{purchased:todayStr(),
       expires:'',reset:existing?.reset||'00:00',zone:existing?.zone||localZone,
       price:previousPurchase?.price,currency:previousPurchase?.currency||''};
     const field=(key,label,type,required=true)=>'<div class="field-group"><label for="gacha-'+key+'">'+label+'</label>'+

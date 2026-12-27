@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Default the Gacha renewal purchase date to today even before the game’s daily reset.
 - Use the same eligible claims for Gacha renewal costs and reward reports.
 - Keep recorded Gacha spending totals consistent with rounded purchase prices.
 - Focus the matching daily check-in when opening an existing PlayDex tab from a Gacha daily reminder.
