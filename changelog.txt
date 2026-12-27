@@ -3,6 +3,7 @@ PlayDex - Changelog
 
 Unreleased
 -------------------
+- Count playtime correctly in Top for imported games with IDs that match JavaScript object properties.
 - Keep custom Top chart bars accurate across daylight-saving changes that skip midnight.
 - Use the full first day of rolling and custom comparison ranges when daylight saving time skips midnight.
 - Include the first hour of the week in weekly totals when a daylight saving transition skips midnight on a different day.

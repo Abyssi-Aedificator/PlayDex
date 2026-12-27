@@ -9049,7 +9049,7 @@ var EXTRA_ACCENT_PRESETS = {
     let streak = 0;
     for (let i = 0; i < CAP; i++) {
       const wb = getWeekBounds(anchor);
-      const totals = {};
+      const totals = Object.create(null);
       sessions.forEach(s => {
         if (s.stop === null) return;
         const t = new Date(s.start).getTime();
@@ -9126,7 +9126,7 @@ var EXTRA_ACCENT_PRESETS = {
   // --- Top tab: games ranked by total playtime in the selected period ---
   function buildTopInsights(period,cur,prev,gameList=games,history=sessions) {
     const allowed=gameList.filter(topIncludesGame), ids=new Set(allowed.map(g=>g.id));
-    const total={},previous={},days={},count={},first={};
+    const total=Object.create(null), previous=Object.create(null), days=Object.create(null), count=Object.create(null), first=Object.create(null);
     allowed.forEach(g=>{total[g.id]=0;previous[g.id]=0;days[g.id]=new Set();count[g.id]=0;});
     history.forEach(session=>{
       if(session.stop===null || !ids.has(session.gameId))return;
@@ -9205,8 +9205,8 @@ var EXTRA_ACCENT_PRESETS = {
       return t >= b.start.getTime() && t <= b.end.getTime();
     };
 
-    const thisMs = {};
-    const prevMs = {};
+    const thisMs = Object.create(null);
+    const prevMs = Object.create(null);
     games.forEach(g => { thisMs[g.id] = 0; prevMs[g.id] = 0; });
     sessions.forEach(s => {
       if (s.stop === null || !(s.gameId in thisMs)) return;
@@ -9220,7 +9220,7 @@ var EXTRA_ACCENT_PRESETS = {
     const ranked = games.filter(g => topIncludesGame(g) && thisMs[g.id] > 0).sort(byPlaytime);
 
     // Previous-period positions (active games with playtime there), keyed by id
-    const prevRank = {};
+    const prevRank = Object.create(null);
     if (hasTrend) {
       games.filter(g => topIncludesGame(g) && prevMs[g.id] > 0)
         .sort((a, b) => (prevMs[b.id] - prevMs[a.id]) || compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' }))
@@ -9229,7 +9229,7 @@ var EXTRA_ACCENT_PRESETS = {
 
     // Per-bucket playtime (for the sparkline)
     const buckets = topPeriodBuckets(period, cur);
-    const bucketMs = {};
+    const bucketMs = Object.create(null);
     games.forEach(g => {
       bucketMs[g.id] = [];
       for (let i = 0; i < buckets.length; i++) bucketMs[g.id].push(0);
