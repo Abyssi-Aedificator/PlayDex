@@ -9075,7 +9075,7 @@ var EXTRA_ACCENT_PRESETS = {
       for (let i=0; i<days; i+=step) {
         const start = new Date(cur.start); start.setDate(start.getDate()+i);
         const end = new Date(cur.start); end.setDate(end.getDate()+Math.min(days-1,i+step-1));
-        buckets.push({ start, end:endOfDay(end) });
+        buckets.push({ start:startOfDay(start), end:endOfDay(end) });
       }
     } else if (period === 'week' || period === 'rolling7') {
       for (let i = 0; i < 7; i++) {
