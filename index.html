@@ -19374,15 +19374,15 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       }).catch(error=>{registrationPromise=null;throw error;});
       return registrationPromise;
     }
-    function waitForUpdateInstall(worker){
+    function waitForUpdateInstall(worker,activate=false){
       if(!worker)return Promise.resolve();
       return new Promise((resolve,reject)=>{
         const finish=error=>{clearTimeout(timer);worker.removeEventListener('statechange',check);error?reject(error):resolve();};
         const check=()=>{
-          if(['installed','activating','activated'].includes(worker.state))finish();
-          else if(worker.state==='redundant')finish(Error('The update could not be downloaded. Please try again.'));
+          if(worker.state==='activated'||(!activate&&['installed','activating'].includes(worker.state)))finish();
+          else if(worker.state==='redundant')finish(Error(activate?'This update is no longer available. Check for updates again.':'The update could not be downloaded. Please try again.'));
         };
-        const timer=setTimeout(()=>finish(Error('Update download timed out. Please try again.')),20000);
+        const timer=setTimeout(()=>finish(Error(activate?'Update activation timed out. Please try again.':'Update download timed out. Please try again.')),activate?15000:20000);
         worker.addEventListener('statechange',check);check();
       });
     }
@@ -19421,11 +19421,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       try {
         const {worker,cache}=offeredUpdate;
         await askWorker(worker,{type:'PLAYDEX_APPROVE_UPDATE',cache});
-        if(worker.state !== 'activated') await new Promise((resolve,reject)=>{
-          const timer=setTimeout(()=>reject(new Error('Update is taking longer than expected. Reopen the app.')),15000);
-          const check=()=>{if(worker.state==='activated'){clearTimeout(timer);worker.removeEventListener('statechange',check);resolve();}};
-          worker.addEventListener('statechange',check);check();
-        });
+        await waitForUpdateInstall(worker,true);
         location.reload();
       } catch(error) {toast(error.message);button.disabled=false;}
     });
