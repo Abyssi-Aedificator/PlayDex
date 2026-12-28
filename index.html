@@ -5797,6 +5797,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
  :root[data-ui="apple"] :is(header,.tab-bar,.modal,.cal-popover,.time-popover,#toast) { background:Canvas!important; border:1px solid CanvasText; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
  :root[data-ui="apple"] .apple-tab-lens { background:Highlight!important; outline:1px solid Highlight!important; }
  :root[data-ui="apple"] .tab-btn.active { color:HighlightText!important; }
+ :root:not([data-ui="apple"]) .tab-btn.active:not(:focus-visible) { outline:2px solid Highlight; outline-offset:-4px; }
 }
 
 
@@ -6349,7 +6350,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.3.0</span>
+    <span class="version-badge">10.4.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -19419,7 +19420,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.3.0';
+    const APP_VERSION = '10.4.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
