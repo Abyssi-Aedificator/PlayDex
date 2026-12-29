@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 10.4.1
+-------------------
+- Keep the scroll position in the Weekly rotation editor when removing an entry.
+
 Version 10.4.0
 -------------------
 - Keep the selected tab visible in Classic and Material 3 when forced colors are enabled.

@@ -6350,7 +6350,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.4.0</span>
+    <span class="version-badge">10.4.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -18492,7 +18492,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(action==='planner-four-week')return showFourWeekRotationReport();
     if(action==='planner-load-last')return loadLastWeekIntoPlanner();
     if(action==='planner-blocks'){editRotationBlocks(button.dataset.entry);return;}
-    if(action==='planner-remove'){delete plannerUI.draft.targets[button.dataset.entry];delete plannerUI.draft.days[button.dataset.entry];delete plannerUI.draft.playthroughs[button.dataset.entry];delete plannerUI.draft.priorities[button.dataset.entry];delete plannerUI.raw['target:'+button.dataset.entry];plannerUI.draft.ids=plannerUI.draft.ids.filter(id=>id!==button.dataset.entry);renderWeeklyPlanner();document.querySelector('#weekly-planner-body [data-d2="planner-add"]')?.focus();return;}
+    if(action==='planner-remove'){const removedIndex=plannerUI.draft.ids.indexOf(button.dataset.entry);delete plannerUI.draft.targets[button.dataset.entry];delete plannerUI.draft.days[button.dataset.entry];delete plannerUI.draft.playthroughs[button.dataset.entry];delete plannerUI.draft.priorities[button.dataset.entry];delete plannerUI.raw['target:'+button.dataset.entry];plannerUI.draft.ids=plannerUI.draft.ids.filter(id=>id!==button.dataset.entry);renderWeeklyPlanner();
+      const removeButtons=document.querySelectorAll('#weekly-planner-body [data-d2="planner-remove"]');
+      (removeButtons[Math.min(removedIndex,removeButtons.length-1)]||document.querySelector('#weekly-planner-body [data-d2="planner-add"]'))?.focus({preventScroll:true});return;}
 
   }
   function focusPlaythroughField(id){requestAnimationFrame(()=>{const field=document.getElementById(id);if(!field)return;(field.classList.contains('mx-native-select')?field.nextElementSibling:field)?.focus();});}
@@ -19420,7 +19422,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.4.0';
+    const APP_VERSION = '10.4.1';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
