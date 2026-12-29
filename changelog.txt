@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 10.5.0
+-------------------
+- Hide the Gacha, Upcoming, Play order, Notes, Stats and Top tabs while they have no data. Open an empty Gacha, Upcoming, Play order or Notes tab from Settings → Appearance → Hidden tabs.
+
 Version 10.4.1
 -------------------
 - Keep the scroll position in the Weekly rotation editor when removing an entry.

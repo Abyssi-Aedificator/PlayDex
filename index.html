@@ -507,6 +507,8 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     transform: translateY(0) scale(0.97);
   }
 
+  .tab-bar .tab-btn.tab-empty { display: none; }
+  .hidden-tab-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .tab-btn.active { color: var(--accent); }
   .tab-btn.active .tab-icon { transform: translateY(-2px) scale(1.08); }
 
@@ -1800,7 +1802,7 @@ opacity: 0.18;
   .games-layout { display:flex; flex-direction:column; gap:16px; }
   .games-layout > .card { margin-bottom:0; min-width:0; }
   @media(max-width:599px) {
-    :root:is([data-ui="classic"],:not([data-ui])) .tab-bar { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
+    :root:is([data-ui="classic"],:not([data-ui])) .tab-bar { display:grid; grid-template-columns:repeat(var(--mx-tab-columns,6),minmax(0,1fr)); }
     :root:is([data-ui="classic"],:not([data-ui])) .app-content { padding-bottom:calc(var(--mx-nav-height,132px) + 24px); }
     :root:is([data-ui="classic"],:not([data-ui])) #toast { bottom:calc(var(--mx-nav-height,132px) + 16px); }
   }
@@ -5333,7 +5335,7 @@ opacity: 0.18;
     :root[data-ui="material"] header { padding:12px 16px; }
     :root[data-ui="material"] .mx-page-title { font-size:16px; }
   }
-  @media(max-width:599px) { :root[data-ui="material"] .tab-bar { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  @media(max-width:599px) { :root[data-ui="material"] .tab-bar { grid-template-columns:repeat(var(--mx-tab-columns,6),minmax(0,1fr)); } }
   @media(max-width:400px) { #mx-picker.mx-date { width:100vw; padding:12px; } :root[data-ui="material"] .app-title { gap:2px; } :root[data-ui="material"] .version-badge { display:none; } }
   @media(prefers-reduced-motion:reduce) { :root[data-ui="material"] *, :root[data-ui="material"] *::before,:root[data-ui="material"] *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
 
@@ -5506,7 +5508,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] :is(.stat-value,.dash-value) { font-weight:600; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
 :root[data-ui="apple"] .stat-value { font-size:26px; line-height:1.25; }
 :root[data-ui="apple"] :is(.stat-label,.big-time-label,.modal-subheader) { color:var(--text2); font-size:12px; letter-spacing:.01em; }
-:root[data-ui="apple"] .tab-bar { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px; width:calc(100% - 24px); max-width:900px; left:50%; right:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); padding:6px; box-sizing:border-box; background:var(--apple-glass-solid); border:1px solid var(--glass-border); border-radius:28px; box-shadow:0 8px 30px rgba(0,0,0,.14); }
+:root[data-ui="apple"] .tab-bar { display:grid; grid-template-columns:repeat(var(--mx-tab-columns,6),minmax(0,1fr)); gap:2px; width:calc(100% - 24px); max-width:900px; left:50%; right:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); padding:6px; box-sizing:border-box; background:var(--apple-glass-solid); border:1px solid var(--glass-border); border-radius:28px; box-shadow:0 8px 30px rgba(0,0,0,.14); }
 :root[data-ui="apple"] .tab-btn { position:relative; min-width:0; min-height:50px; padding:6px 2px; border-radius:21px; color:var(--text2); font-size:11px; font-weight:500; line-height:1.15; gap:4px; transition:background .2s cubic-bezier(.4,0,.2,1),color .2s cubic-bezier(.4,0,.2,1); }
 :root[data-ui="apple"] .tab-btn .tab-icon { width:23px; height:23px; transform:none; }
 :root[data-ui="apple"] .tab-btn.active { background:var(--accent-dim); color:var(--apple-ink); font-weight:600; }
@@ -6350,7 +6352,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.4.1</span>
+    <span class="version-badge">10.5.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7030,6 +7032,11 @@ var EXTRA_ACCENT_PRESETS = {
 <label class="dbx-toggle"><input id="apple-reduce-transparency" type="checkbox"><span class="dbx-toggle-label">Reduce transparency</span></label>
 <label class="dbx-toggle"><input id="apple-increase-contrast" type="checkbox"><span class="dbx-toggle-label">Increase contrast</span></label>
 </div>
+      <div id="hidden-tabs" hidden>
+        <div class="card-header" style="margin-top:18px;">Hidden tabs</div>
+        <p class="backup-hint">These tabs appear once they have something to show. Open one to get started.</p>
+        <div class="hidden-tab-options" id="hidden-tab-options"></div>
+      </div>
       <div class="card-header" id="accent-header" style="margin-top:18px;">Theme Colour</div>
       <div class="accent-picker" id="accent-picker">
         <div class="accent-col">
@@ -9444,7 +9451,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (inp) setTimeout(() => inp.focus(), 60);
       return;
     }
-    if (SHORTCUT_TABS[k]) goTab(SHORTCUT_TABS[k]);
+    if (SHORTCUT_TABS[k] && tabHasData(SHORTCUT_TABS[k])) goTab(SHORTCUT_TABS[k]);
   });
 
   document.getElementById('quest-board-select').addEventListener('change', e => {
@@ -17453,10 +17460,44 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.addEventListener('pointerup',releaseAppleGlass,{passive:true});document.addEventListener('pointercancel',releaseAppleGlass,{passive:true});
 
 
+  function tabHasData(name){
+    switch(name){
+      case 'stats': case 'top': return sessions.some(session=>session.stop!==null);
+      case 'gacha': return games.some(isPlayingGachaGame);
+      case 'upcoming': return !!settings.upcomingGames?.length;
+      case 'playorder': return playOrderNodes().length>0;
+      // Include unsaved text so leaving the tab never hides a draft.
+      case 'notes': return !!(settings.generalNote?.trim()||document.getElementById('general-note').value.trim());
+      default: return true;
+    }
+  }
+  // The open tab stays visible even when empty, so its first entry can be added.
+  function updateTabVisibility(){
+    const empty=[];
+    for(const button of document.querySelectorAll('.tab-btn')){
+      const name=button.dataset.tab,hasData=tabHasData(name);
+      const hide=!hasData&&name!==currentTab;
+      if(button.classList.contains('tab-empty')!==hide)button.classList.toggle('tab-empty',hide);
+      if(!hasData&&['gacha','upcoming','playorder','notes'].includes(name))empty.push([name,button.textContent.trim()]);
+    }
+    const host=document.getElementById('hidden-tab-options'),key=empty.map(([name])=>name).join();
+    if(host.dataset.tabs===key)return;
+    host.dataset.tabs=key;
+    document.getElementById('hidden-tabs').hidden=!empty.length;
+    host.innerHTML=empty.map(([name,label])=>'<button type="button" class="btn-ghost" data-open-tab="'+name+'">'+escHtml(label)+'</button>').join('');
+  }
+  document.getElementById('hidden-tab-options').addEventListener('click',event=>{
+    const name=event.target.closest('[data-open-tab]')?.dataset.openTab;if(!name)return;
+    goTab(name);updateTabVisibility();
+    document.querySelector('.tab-btn[data-tab="'+name+'"]').focus({preventScroll:true});
+  });
   function mxNavigation(){
     const bar=document.querySelector('.tab-bar');if(!bar)return;
+    updateTabVisibility();
     const visible=[...bar.querySelectorAll('.tab-btn')].filter(button=>getComputedStyle(button).display!=='none');
     const count=String(visible.length);if(document.documentElement.style.getPropertyValue('--mx-tab-count')!==count)document.documentElement.style.setProperty('--mx-tab-count',count);
+    // Phones use one row for up to six tabs, then two balanced rows.
+    const columns=String(visible.length>6?Math.ceil(visible.length/2):visible.length);if(document.documentElement.style.getPropertyValue('--mx-tab-columns')!==columns)document.documentElement.style.setProperty('--mx-tab-columns',columns);
     const height=Math.round(bar.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue('--mx-nav-height')!==height)document.documentElement.style.setProperty('--mx-nav-height',height);
     const title=document.querySelector('.mx-page-title');const label=document.querySelector('.tab-btn.active')?.textContent.trim()||'Today';if(title&&title.textContent!==label)title.textContent=label;
     if(mxSheet.open&&(!mxMaterial()||innerWidth>=900))mxCloseFilters();
@@ -19422,7 +19463,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.4.1';
+    const APP_VERSION = '10.5.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

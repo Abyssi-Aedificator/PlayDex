@@ -254,6 +254,13 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 - Keep feature UI contextual: playthroughs render inline in the game dashboard, one Plan week action opens the Weekly rotation editor, and sync/recovery renders inside Dropbox settings. Do not reintroduce a shared feature hub or Games shortcuts.
 - UI state is independent for playthrough selection, planner drafts, sync review and focused editors. Opening Settings must not fetch Dropbox; pause automatic transfers only for explicit review/restore and release the guard on cancel, success or navigation away during loading.
 
+## Tab visibility
+
+- `tabHasData(name)` decides whether a bottom tab has content; `updateTabVisibility()` (run by `mxNavigation`) hides empty Gacha, Upcoming, Play order, Notes, Stats and Top buttons with `.tab-empty`. Today, Sessions, Games, Badges, Profile and Settings always stay visible.
+- The open tab is never hidden, and unsaved Notes text counts as data. Visibility is derived, never stored in settings.
+- Upcoming, Play order and Notes can only be started from their own tabs, so Settings → Appearance → Hidden tabs must keep listing them (and Gacha) while empty. Any new tab that can hide needs a reachable way to add its first entry.
+- Below 600px, `--mx-tab-columns` gives one row for up to six visible tabs, otherwise two balanced rows.
+
 ## In-page section navigation
 
 - Play order is a separate tab after Upcoming. Optional shared `settings.playOrder.nodes` stores `{id,gameId,name,state,after,source?}`. Optional upcoming source uses the Upcoming entry ID and is rebound when added to Games; state is retained for backup compatibility, and after contains earlier node IDs. Derive Play order status from the game library for display, counts and removal. Playing maps to Playing now, Backlog to Planned, and Archived to Completed. Upcoming and unavailable entries are Planned. `validatePlayOrder` rejects duplicate nodes/games, invalid edges and cycles before replacement; `playOrderLayers` supplies automatic layout. Keep JSON imports, Dropbox/history and recovery compatible with missing map data. Preserve unavailable library references as labelled nodes. Live-session highlights are derived, never written over plan status. Map removal removes its edges only; this feature never changes weekly targets or session eligibility.
