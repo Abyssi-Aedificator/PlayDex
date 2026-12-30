@@ -37,7 +37,7 @@
     --border-strong: rgba(148, 163, 184, 0.28);
     --text: #e7ecf4;
     --text2: #98a2b8;
-    --text3: #5c6577;
+    --text3: #8892a8;
     --accent: #fb923c;
     --accent-gradient: #fb923c;
     --accent-dim: rgba(251, 146, 60, 0.14);
@@ -63,7 +63,7 @@
     --border-strong: rgba(71, 85, 105, 0.28);
     --text: #0f172a;
     --text2: #475569;
-    --text3: #94a3b8;
+    --text3: #5b6980;
     --accent: #fb923c;
     --accent-gradient: #fb923c;
     --accent-dim: rgba(251, 146, 60, 0.1);
@@ -490,9 +490,11 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   }
 
   @media (max-width: 420px) {
-    .tab-btn { font-size: 0.62rem; padding: 10px 2px 9px; }
+    .tab-btn { font-size: 0.6875rem; padding: 10px 2px 9px; }
     .tab-btn .tab-icon svg { width: 20px; height: 20px; }
   }
+  /* Two rows of six need the smaller size to keep neighbouring names apart. */
+  @media (max-width: 350px) { .tab-btn { font-size: 0.62rem; } }
 
   .tab-btn .tab-icon { font-size: 1.3rem; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .tab-btn .tab-icon svg { width: 22px; height: 22px; display: block; }
@@ -2305,7 +2307,7 @@ opacity: 0.18;
     letter-spacing: 0.5px;
     margin: 16px 0 2px;
   }
-  .top-row.fellout { opacity: 0.6; }
+  .top-row.fellout :is(.top-rank, .top-game-link, .top-time) { color: var(--text3); }
   .top-trend.out {
     color: var(--text3);
     font-size: 0.66rem;
@@ -3453,13 +3455,13 @@ opacity: 0.18;
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 14px;
-    opacity: 0.85;
     transition: border-color 0.2s, box-shadow 0.2s;
   }
+  /* Dim only the locked icon so progress text stays readable. */
+  .ach-card:not(.unlocked) .ach-medal { opacity: 0.7; }
 
   .ach-card.unlocked {
     border-color: var(--accent);
-    opacity: 1;
     background: var(--accent-dim);
     box-shadow: 0 8px 20px -14px var(--accent-violet);
   }

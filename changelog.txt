@@ -4,6 +4,7 @@ PlayDex - Changelog
 Unreleased
 -------------------
 - Give the Gacha and Notes tabs their own icons in Material 3.
+- Make hints, tab names, locked badges and other secondary text easier to read, with larger tab names on phones in Classic.
 
 Version 10.5.1
 -------------------
