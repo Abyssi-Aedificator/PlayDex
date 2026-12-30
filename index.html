@@ -9413,12 +9413,18 @@ var EXTRA_ACCENT_PRESETS = {
     }).join('');
   }
 
-  // Keep the daily total above Sessions on desktop and on Today on mobile.
+  // Keep the daily total above Sessions on desktop and on Today on mobile, where starting a game comes first.
   const todayDesktopLayout = window.matchMedia('(min-width: 768px)');
   function layoutTodayCards() {
     const summary = document.getElementById('today-summary-cards');
-    if (todayDesktopLayout.matches) document.getElementById('tab-sessions').prepend(summary);
-    else document.getElementById('weekly-rotation-card').before(summary);
+    const startCard = document.getElementById('start-game-card');
+    if (todayDesktopLayout.matches) {
+      document.getElementById('tab-sessions').prepend(summary);
+      document.getElementById('tab-today').append(startCard);
+    } else {
+      document.getElementById('weekly-rotation-card').before(summary);
+      document.getElementById('tab-today').prepend(startCard);
+    }
   }
   todayDesktopLayout.addEventListener('change', layoutTodayCards);
   layoutTodayCards();

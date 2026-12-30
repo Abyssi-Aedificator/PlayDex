@@ -7,6 +7,7 @@ Unreleased
 - Make hints, tab names, locked badges and other secondary text easier to read, with larger tab names on phones in Classic.
 - Keep tab names from overlapping on narrow phones in Material 3 and Liquid Glass.
 - Show archived games at full strength with an Archived label in Material 3.
+- Put Start a Game at the top of Today on phones.
 
 Version 10.5.1
 -------------------

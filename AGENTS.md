@@ -272,6 +272,10 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - Reserve 72px on desktop only while section navigation is present. Measure the sticky header for section-jump offsets, keep mobile menus above bottom navigation, and respect system reduced motion.
 - Section navigation icons must be unique within the current page, including merged Today/Sessions. Use the dedicated section icon catalog and its unused-icon fallback.
 
+## Everyday screens
+
+- `layoutTodayCards()` puts `#start-game-card` first on Today below 768px and last on desktop; keep the DOM order matching the visual order.
+
 ## Release notes
 
 - Settings → Data → About PlayDex opens the latest release or full changelog in the shared changelog viewer. Render release text as text nodes and restore focus to the triggering control when closing.
