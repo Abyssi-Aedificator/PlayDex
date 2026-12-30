@@ -5272,6 +5272,7 @@ opacity: 0.18;
   :root[data-ui="material"] .m3-fab { bottom:calc(var(--mx-nav-height) + 16px); height:56px; border-radius:20px; background:var(--md-tertiary-container); color:var(--md-on-tertiary-container); box-shadow:var(--md-elev-2); }
   :root[data-ui="material"] .toast { bottom:calc(var(--mx-nav-height) + 16px); font:400 14px/20px var(--md-font); min-height:48px; }
   :root[data-ui="material"] body:has(.m3-fab.show) .toast { bottom:calc(var(--mx-nav-height) + 88px); }
+  :root[data-ui="material"] .toast:has(.toast-action) { width:max-content; }
   :root[data-ui="material"] .boot-stack { border-radius:36px; }
   :root[data-ui="material"] .boot-logo { font-family:var(--md-font); }
   :root[data-ui="material"] .mx-native-select { display:none!important; }
@@ -18491,13 +18492,13 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   });
   document.addEventListener('visibilitychange',showRotationResetPrompt);
 
-  function queueStartupSyncReview() {
+  function queueStartupSyncNotice() {
     const observer = new MutationObserver(showWhenReady);
     function showWhenReady() {
-      if (document.getElementById('boot-splash') || document.querySelector('.modal-overlay.open, dialog[open]')) return;
+      if (document.getElementById('boot-splash') || document.querySelector('.modal-overlay.open, dialog[open], #toast.show')) return;
       observer.disconnect();
-      if (!unsyncedCompletedSessions().length) return;
-      openUnsyncedReview();
+      const count = unsyncedCompletedSessions().length;
+      if (count) toast(count + ' unsynced session' + (count === 1 ? '' : 's'), 'Review', openUnsyncedReview, 8000);
     }
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open'] });
     showWhenReady();
@@ -19543,7 +19544,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     dropboxCheckForUpdates();
     scheduleAutoUpload();
     if (window.hideBootSplash) window.hideBootSplash();
-    queueStartupSyncReview();
+    queueStartupSyncNotice();
   });
 
   // --- PWA install ---

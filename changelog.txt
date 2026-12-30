@@ -10,6 +10,7 @@ Unreleased
 - Put Start a Game at the top of Today on phones.
 - Make badge groups collapsible, with progress shown for each group.
 - Keep Edit and Stats on each game and move Pin, Archive and Delete into a More menu.
+- Show a small notice about unsynced sessions at launch instead of opening a window.
 
 Version 10.5.1
 -------------------
