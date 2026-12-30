@@ -1819,7 +1819,7 @@ opacity: 0.18;
   .upcoming-summary-metrics dd { margin:0; color:var(--accent); font-weight:700; }
   @media(min-width:1100px) { #tab-upcoming.active { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:20px; align-items:start; } }
   .upcoming-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
-  .upcoming-heading .card-header { margin:0; }
+  .upcoming-heading .card-header, :root[data-ui] .upcoming-heading .card-header { margin:0; }
   .upcoming-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; border-top:1px solid var(--border); }
   .upcoming-month { margin-top:12px; }
   .upcoming-month-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:12px 0 8px; color:var(--text2); font-size:.8rem; font-weight:700; }
@@ -2410,7 +2410,8 @@ opacity: 0.18;
     gap: 8px;
   }
 
-  .add-game-form input { flex: 1; }
+  .add-game-form[hidden] { display: none; }
+  .add-game-form input { flex: 1; min-width: 0; }
 
   .add-game-form .btn { flex-shrink: 0; padding: 10px 18px; }
 
@@ -6411,7 +6412,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">10.5.1</span>
+    <span class="version-badge">10.6.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -6947,13 +6948,13 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="games-layout">
 
     <div class="card games-library">
-      <div class="card-header">Manage Games</div>
-      <div class="add-game-form" style="margin-bottom:14px;">
-        <input type="text" id="add-game-input" placeholder="Game name..." maxlength="50">
+      <div class="upcoming-heading"><div class="card-header">Manage Games</div><button class="btn-primary" type="button" id="game-add-toggle" aria-expanded="false" aria-controls="game-add-form">+ Add game</button></div>
+      <div class="add-game-form" id="game-add-form" style="margin-bottom:14px;" hidden>
+        <input type="text" id="add-game-input" placeholder="Name of the new game" aria-label="Name of the new game" maxlength="50">
         <button class="btn btn-start" id="add-game-btn">Add</button>
       </div>
+      <input type="text" id="game-search-input" aria-label="Search games" placeholder="Search games..." maxlength="50" autocomplete="off" style="margin:0 0 10px;">
       <button class="btn-ghost btn-accent" id="pick-game-btn" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
-      <input type="text" id="game-search-input" placeholder="Search games..." maxlength="50" autocomplete="off" style="margin:0 0 10px;">
       <div class="games-filter-chips" id="games-filter-chips" aria-label="Applied game filters"></div>
       <div id="games-list"></div>
     </div>
@@ -15325,6 +15326,16 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   // Add game on Games tab
+  function setGameAddForm(open) {
+    const toggle = document.getElementById('game-add-toggle');
+    document.getElementById('game-add-form').hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Close' : '+ Add game';
+    if (open) document.getElementById('add-game-input').focus();
+  }
+  document.getElementById('game-add-toggle').addEventListener('click', event => {
+    setGameAddForm(event.currentTarget.getAttribute('aria-expanded') !== 'true');
+  });
   document.getElementById('add-game-btn').addEventListener('click', () => {
     const inp = document.getElementById('add-game-input');
     if(addGame(inp.value))inp.value = '';
@@ -15334,6 +15345,9 @@ var EXTRA_ACCENT_PRESETS = {
     if (e.key === 'Enter') {
       const inp = document.getElementById('add-game-input');
       if(addGame(inp.value))inp.value = '';
+    } else if (e.key === 'Escape') {
+      setGameAddForm(false);
+      document.getElementById('game-add-toggle').focus();
     }
   });
 
@@ -19639,7 +19653,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '10.5.1';
+    const APP_VERSION = '10.6.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

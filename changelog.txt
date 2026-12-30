@@ -1,7 +1,7 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 10.6.0
 -------------------
 - Give the Gacha and Notes tabs their own icons in Material 3.
 - Make hints, tab names, locked badges and other secondary text easier to read, with larger tab names on phones in Classic.
@@ -12,6 +12,7 @@ Unreleased
 - Keep Edit and Stats on each game and move Pin, Archive and Delete into a More menu.
 - Show a small notice about unsynced sessions at launch instead of opening a window.
 - Hide the Sections bar while scrolling down on phones and bring it back when scrolling up.
+- Put search first in Games and open adding a game from an Add game button.
 
 Version 10.5.1
 -------------------
