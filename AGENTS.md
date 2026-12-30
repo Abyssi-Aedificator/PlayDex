@@ -91,6 +91,8 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 ## Architecture
 
 - Application markup, CSS and logic live in `index.html`. Scripts include pre-paint setup and the main application IIFE. Search by function or semantic element ID rather than relying on fixed line numbers.
+- `goTab()` calls `renderTab(name)`, which refreshes only the opened tab; data changes must call `render()`. When a renderer starts writing into another tab's panel, add it to that tab's case in `renderTab`.
+- `totalMsForDate()` uses a shared per-day index only inside `withDayTotals()`. Never keep that index beyond a render, because sessions can change in place.
 - There are no external frameworks or build artifacts. Data lives in `localStorage`; optional Dropbox sync is XHR/cloud (the browser's own storage, not server-side).
 - PWA identity is locked to `/PlayDex/` (see `manifest.webmanifest`) because sibling PWAs (e.g. `MedsADay`) live on the **same GitHub Pages origin**. Never reintroduce `clients.claim()` or a global `caches.keys().filter(k => k !== X).forEach(delete)` — that crosses app scopes.
 

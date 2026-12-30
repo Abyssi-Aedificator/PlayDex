@@ -8222,7 +8222,28 @@ var EXTRA_ACCENT_PRESETS = {
     return date.toISOString().split('T')[0];
   }
 
+  // Daily totals are shared only while a render runs, so later session edits are never stale.
+  let dayTotalsActive = false, dayTotals = null;
+  function withDayTotals(work) {
+    const outer = dayTotalsActive;
+    dayTotalsActive = true;
+    dayTotals = null;
+    try { return work(); }
+    finally { dayTotalsActive = outer; dayTotals = null; }
+  }
+
   function totalMsForDate(dateStr) {
+    if (dayTotalsActive) {
+      if (!dayTotals) {
+        dayTotals = new Map();
+        for (const session of sessions) {
+          if (session.stop === null) continue;
+          const day = dateKey(session.start);
+          dayTotals.set(day, (dayTotals.get(day) || 0) + (session.durationMs || 0));
+        }
+      }
+      return dayTotals.get(dateStr) || 0;
+    }
     return sessions.filter(s => s.stop !== null && dateKey(s.start) === dateStr)
       .reduce((sum, s) => sum + (s.durationMs || 0), 0);
   }
@@ -9406,7 +9427,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.querySelector('.app-content').classList.toggle('merged', name === 'today');
     const fab = document.getElementById('m3-fab-log');
     if (fab) fab.classList.toggle('show', name === 'today');
-    render();
+    renderTab(name);
     if(name!=='settings'&&syncUI.reviewing&&!editorUI.busy&&!d2Editor.classList.contains('open'))endSyncReview();
     if (name === 'settings') renderSyncSettings();
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
@@ -9932,17 +9953,39 @@ var EXTRA_ACCENT_PRESETS = {
 
   function render() {
     if(libraryConversionBlocked)return;
-    renderTodayTab();
-    renderSessionsTab();
-    renderStatsTab();
-    renderAchievementsTab();
-    renderProfileTab();
-    renderGamesTab();
-    renderUpcomingGames();
-    if(currentTab==='gacha')renderGachaPasses();
-    renderPlayOrder();
-    renderGeneralNote();
-    renderTop();
+    withDayTotals(()=>{
+      renderTodayTab();
+      renderSessionsTab();
+      renderStatsTab();
+      renderAchievementsTab();
+      renderProfileTab();
+      renderGamesTab();
+      renderUpcomingGames();
+      if(currentTab==='gacha')renderGachaPasses();
+      renderPlayOrder();
+      renderGeneralNote();
+      renderTop();
+    });
+  }
+  // Switching tabs refreshes only what the opened tab shows. Data changes use render().
+  function renderTab(name) {
+    if(libraryConversionBlocked)return;
+    withDayTotals(()=>{
+      switch(name){
+        case 'today': case 'sessions': renderTodayTab(); renderSessionsTab(); break;
+        case 'stats': renderStatsTab(); break;
+        case 'badges': renderAchievementsTab(); break;
+        case 'profile': renderAchievementsTab(); renderProfileTab(); break;
+        case 'games': renderGamesTab(); break;
+        case 'upcoming': renderUpcomingGames(); break;
+        case 'gacha': renderGachaPasses(); break;
+        case 'playorder': renderPlayOrder(); break;
+        case 'notes': renderGeneralNote(); break;
+        case 'top': renderTop(); break;
+        // Goal and reminder controls are synchronized by the Today renderer.
+        case 'settings': renderTodayTab(); break;
+      }
+    });
   }
 
   function roundDailyAverageHours(totalMs, days) {
