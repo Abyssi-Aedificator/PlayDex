@@ -8036,12 +8036,6 @@ var EXTRA_ACCENT_PRESETS = {
     catch { return defaultSettings(); }
   }
 
-  function mergeFullClear(a, b) {
-    if (!a || typeof a !== 'object' || !a.clear) return b;
-    if (!b || typeof b !== 'object' || !b.clear) return a;
-    return a.clear >= b.clear ? a : b;
-  }
-
   function saveSettings(settings) {
     checkStorageFresh();
     const rotationChange={};
@@ -9599,7 +9593,6 @@ var EXTRA_ACCENT_PRESETS = {
   function recordedSessionMs(session,now=Date.now()){return session.stop===null?Math.max(0,activeElapsedMs(session,now)):session.durationMs||0;}
   function contentMs(session,key,now=Date.now()){return session.gameId===key?recordedSessionMs(session,now):0;}
   function contentSessions(key){return sessions.filter(session=>session.gameId===key);}
-  function refreshContentViews(){render();const entry=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);if(entry)renderDashboardBody(entry);}
   function restoredContentFitsBudget(keys) {
     const selected = keys.filter(key => unavailableRotationIds().includes(key));
     const additional = selected.reduce((sum,key) => sum + rotationTargetMinutes(key),0);
