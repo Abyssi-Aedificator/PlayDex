@@ -5,6 +5,7 @@ Unreleased
 -------------------
 - Give the Gacha and Notes tabs their own icons in Material 3.
 - Make hints, tab names, locked badges and other secondary text easier to read, with larger tab names on phones in Classic.
+- Keep tab names from overlapping on narrow phones in Material 3 and Liquid Glass.
 
 Version 10.5.1
 -------------------

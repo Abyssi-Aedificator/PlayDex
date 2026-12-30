@@ -5338,6 +5338,12 @@ opacity: 0.18;
     :root[data-ui="material"] .mx-page-title { font-size:16px; }
   }
   @media(max-width:599px) { :root[data-ui="material"] .tab-bar { grid-template-columns:repeat(var(--mx-tab-columns,6),minmax(0,1fr)); } }
+  /* Keep neighbouring tab names apart on narrow phones. */
+  @media(max-width:400px) {
+    :root[data-ui="material"] .tab-bar { gap:4px 0; padding-left:4px; padding-right:4px; }
+    :root[data-ui="material"] .tab-btn { font-size:11px; }
+  }
+  @media(max-width:350px) { :root[data-ui="material"] .tab-btn { font-size:10px; } }
   @media(max-width:400px) { #mx-picker.mx-date { width:100vw; padding:12px; } :root[data-ui="material"] .app-title { gap:2px; } :root[data-ui="material"] .version-badge { display:none; } }
   @media(prefers-reduced-motion:reduce) { :root[data-ui="material"] *, :root[data-ui="material"] *::before,:root[data-ui="material"] *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
 
@@ -5762,6 +5768,12 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   background:color-mix(in srgb,var(--surface) 88%,transparent); backdrop-filter:blur(24px) saturate(140%); -webkit-backdrop-filter:blur(24px) saturate(140%);
  }
 }
+/* Keep neighbouring tab names apart on narrow phones. */
+@media(max-width:375px) {
+ :root[data-ui="apple"] .tab-bar { width:calc(100% - 12px); padding:6px 4px; }
+ :root[data-ui="apple"] .tab-btn { font-size:10.5px; }
+}
+@media(max-width:350px) { :root[data-ui="apple"] .tab-btn { font-size:10px; } }
 @media(min-width:600px) {
  :root[data-ui="apple"] .tab-bar { border-radius:35px; padding:7px; }
  :root[data-ui="apple"] :is(.session-edit,.session-sync) { border-radius:11px; }
