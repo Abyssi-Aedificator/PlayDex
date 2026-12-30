@@ -164,6 +164,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
   no `padding-left` and `.app-content` keeps `28px 28px 96px`. A 88px M3
   navigation rail was built and then removed at the user's request — do not
   reintroduce it without asking.
+- Every bottom tab needs its own entry in `mxRefreshIcons()`'s `navigation` map; `mxSymbol()` silently falls back to the Games controller for unknown names.
 - Material uses the existing custom select adapter (`mx-native-select` and its visible trigger/menu); keep the source select and change events intact. The custom RTF time picker remains compact HH/MM controls, and the HSL palette approximates Material You.
 - Watch the equal-specificity trap: `:root[data-ui="material"] input[type="text"]`
   and `:root[data-ui="material"] input.time-input` are both (0,3,1), so the
