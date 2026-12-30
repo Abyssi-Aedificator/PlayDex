@@ -6137,7 +6137,11 @@ body:has(.modal-overlay.open,dialog[open]) :is(#section-navigation,#section-tool
   .section-jump { flex-shrink:0; justify-content:center; width:44px; padding:10px; }
   .section-jump-label { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 }
-@media(max-width:1023px) { #section-tooltip { display:none; } }
+@media(max-width:1023px) {
+  #section-tooltip { display:none; }
+  #section-navigation { transition:transform 0.2s cubic-bezier(0.4,0,0.2,1),opacity 0.2s cubic-bezier(0.4,0,0.2,1); }
+  #section-navigation[data-tucked] { transform:translateY(-100%); opacity:0; pointer-events:none; }
+}
 
 /* Shared checkbox states, including controls created by focused editors. */
 :root input[type="checkbox"] { accent-color:var(--accent); color-scheme:inherit; cursor:pointer; flex-shrink:0; }
@@ -19820,7 +19824,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     sectionEntries=entries;
     if(signature!==sectionSignature){
       const focused=document.activeElement?.closest('#section-links button')?.dataset.section;
-      if(!sectionSignature.startsWith(currentTab+'|')){sectionClose();sectionPreferred=null;}
+      if(!sectionSignature.startsWith(currentTab+'|')){sectionUntuck();sectionClose();sectionPreferred=null;}
       sectionSignature=signature;const navScroll=sectionLinks.scrollTop,usedIcons=new Set();
       sectionLinks.innerHTML=entries.map(entry=>'<button type="button" class="section-jump" data-section="'+entry.id+'" aria-label="'+milestoneAttr(entry.label)+'">'+sectionIcon(entry.label,usedIcons)+'<span class="section-jump-label">'+escHtml(entry.label)+'</span></button>').join('');
       sectionLinks.scrollTop=navScroll;
@@ -19879,8 +19883,18 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.addEventListener('touchstart',clearSectionPreference,{passive:true});
   document.addEventListener('pointerdown',clearSectionPreference,{passive:true});
   document.addEventListener('keydown',event=>{if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(event.key))clearSectionPreference(event);});
-  window.addEventListener('scroll',()=>{sectionTooltip.hidden=true;if(!sectionScrollFrame)sectionScrollFrame=requestAnimationFrame(updateSectionLocation);},{passive:true});
-  window.addEventListener('resize',()=>{sectionClose();scheduleSectionNavigation();});
+  // On phones and tablets the bar tucks away while scrolling down and returns on the way up.
+  let sectionTuckY=window.scrollY;
+  function sectionUntuck(){sectionNav.removeAttribute('data-tucked');sectionTuckY=window.scrollY;}
+  function updateSectionTuck(){
+    const maxScroll=Math.max(0,document.documentElement.scrollHeight-innerHeight),y=Math.max(0,Math.min(window.scrollY,maxScroll)),moved=y-sectionTuckY;
+    if(innerWidth>=1024||y<80||sectionNav.hasAttribute('data-open')||sectionNav.querySelector(':focus-visible')){sectionUntuck();return;}
+    if(Math.abs(moved)<8)return;
+    sectionNav.toggleAttribute('data-tucked',moved>0);sectionTuckY=y;
+  }
+  sectionNav.addEventListener('focusin',sectionUntuck);
+  window.addEventListener('scroll',()=>{updateSectionTuck();sectionTooltip.hidden=true;if(!sectionScrollFrame)sectionScrollFrame=requestAnimationFrame(updateSectionLocation);},{passive:true});
+  window.addEventListener('resize',()=>{sectionUntuck();sectionClose();scheduleSectionNavigation();});
   new ResizeObserver(scheduleSectionNavigation).observe(document.querySelector('header'));
   new MutationObserver(scheduleSectionNavigation).observe(document.querySelector('.app-content'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden']});
   new MutationObserver(scheduleSectionNavigation).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui','data-theme']});

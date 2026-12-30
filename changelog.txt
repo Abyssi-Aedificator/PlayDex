@@ -11,6 +11,7 @@ Unreleased
 - Make badge groups collapsible, with progress shown for each group.
 - Keep Edit and Stats on each game and move Pin, Archive and Delete into a More menu.
 - Show a small notice about unsynced sessions at launch instead of opening a window.
+- Hide the Sections bar while scrolling down on phones and bring it back when scrolling up.
 
 Version 10.5.1
 -------------------
