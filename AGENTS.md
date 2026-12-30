@@ -275,6 +275,7 @@ Before proposing or implementing features, consult `plan_dontwant.txt`. Do not p
 ## Release notes
 
 - Settings → Data → About PlayDex opens the latest release or full changelog in the shared changelog viewer. Render release text as text nodes and restore focus to the triggering control when closing.
+- Service worker installs request every APP_SHELL file with `cache:'no-cache'`. GitHub Pages allows ten minutes of reuse, so a plain `cache.addAll` can store the previous release under the new cache name.
 - Cache changelog.txt in APP_SHELL. The update popup must obtain pending-release notes from that worker's PLAYDEX_CHANGELOG message, never from the approved old cache or an unrelated network release. Viewing notes must not approve or install an update.
 
 - Weekly rotation picker no longer offers Any playthrough. normalizePlannerRuns resolves missing, empty or unavailable draft selections to a valid saved run, default open run, then alphabetically first open run. Resolve current plans, reuse and added games in the draft only; commit on Save plan. With no open runs omit the assignment and show no editable run picker. Keep old combined maps readable.

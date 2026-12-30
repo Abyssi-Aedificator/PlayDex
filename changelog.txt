@@ -1,9 +1,10 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 10.5.1
 -------------------
 - Switch tabs faster in libraries with a long session history.
+- Always install the latest files when two updates are released close together.
 
 Version 10.5.0
 -------------------

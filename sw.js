@@ -1,6 +1,6 @@
 /* PlayDex service worker */
-const SW_VERSION = '10.5.0';
-const CACHE_NAME = 'playdex-v0787';
+const SW_VERSION = '10.5.1';
+const CACHE_NAME = 'playdex-v0788';
 const UPDATE_CACHE = 'playdex-update-control';
 const APPROVED_KEY = new URL('./__approved-version__', self.registration.scope).href;
 const APP_SHELL = ['./', './index.html', './changelog.txt', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png', './assets/material/RobotoFlex.ttf'];
@@ -25,7 +25,9 @@ async function approvedCache() {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_SHELL);
+    // Revalidate every file: hosting allows reuse for several minutes, which could
+    // otherwise store the previous release under this release's cache name.
+    await cache.addAll(APP_SHELL.map(path => new Request(path, {cache:'no-cache'})));
     await approvedCache();
     // No automatic skipWaiting: approval is sent by the Update now button.
   })());
