@@ -3433,13 +3433,44 @@ opacity: 0.18;
     margin-bottom: 10px;
   }
 
-  .ach-section-header svg { width: 16px; height: 16px; color: var(--accent); }
+  .ach-section-header svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
+
+  summary.ach-section-header {
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    margin-bottom: 0;
+    list-style: none;
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  summary.ach-section-header::-webkit-details-marker { display: none; }
+  summary.ach-section-header:hover { border-color: var(--accent); }
+  summary.ach-section-header:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ach-section + .ach-section { margin-top: 10px; }
+  .ach-section[open] > summary { margin-bottom: 10px; }
+  .ach-section[open] + .ach-section { margin-top: 20px; }
+
+  .ach-section-bar {
+    flex: 0 1 96px;
+    height: 6px;
+    margin-left: auto;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface3);
+  }
+  .ach-section-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 
   .ach-section-count {
-    margin-left: auto;
     color: var(--text3);
     font-weight: 600;
+    text-transform: none;
+    white-space: nowrap;
   }
+  .ach-section-header .ach-section-chevron { width: 12px; height: 12px; color: var(--text3); transition: transform 0.2s cubic-bezier(0.4,0,0.2,1); }
+  .ach-section[open] .ach-section-chevron { transform: rotate(180deg); }
 
   .ach-grid {
     display: grid;
@@ -11776,6 +11807,12 @@ var EXTRA_ACCENT_PRESETS = {
   const badgeCategory = document.getElementById('ach-category-filter');
   badgeCategory.replaceChildren(new Option('All categories', ''), ...ACH_CATS.map(cat => new Option(cat.name, cat.id)));
   badgeCategory.addEventListener('change', renderAchievementsTab);
+  // Groups start collapsed unless they hold a badge earned in the last day; choices last until the app closes.
+  const badgeGroupsOpen = new Map();
+  document.getElementById('ach-groups').addEventListener('click', event => {
+    const group = event.target.closest('summary')?.parentElement;
+    if (group) badgeGroupsOpen.set(group.dataset.badgeGroup, !group.open);
+  });
 
   function computeAchStats() {
     const completed = sessions.filter(s => s.stop !== null);
@@ -12063,6 +12100,10 @@ var EXTRA_ACCENT_PRESETS = {
     return { id: 'common', name: 'Common' };
   }
 
+  function isFreshBadge(s) {
+    const unlockedAt = s.unlocked && settings.achievementUnlocks ? settings.achievementUnlocks[s.def.id] : null;
+    return !!unlockedAt && (Date.now() - new Date(unlockedAt).getTime()) < 86400000;
+  }
   function achCardHtml(s) {
     const a = s.def;
     const status = s.unlocked
@@ -12071,7 +12112,7 @@ var EXTRA_ACCENT_PRESETS = {
     const track = !s.unlocked ? '<div class="progress-track ach-track"><div class="progress-fill" style="width:' + s.pct + '%"></div></div>' : '';
     const eta = !s.unlocked && s.etaWeeks != null ? '<div class="ach-eta">' + fmtEta(s.etaWeeks) + '</div>' : '';
     const unstamp = s.unlocked && settings.achievementUnlocks ? settings.achievementUnlocks[a.id] : null;
-    const fresh = s.unlocked && unstamp && (Date.now() - new Date(unstamp).getTime()) < 86400000;
+    const fresh = isFreshBadge(s);
     const tier = achTierFor(a.xp);
     let cls = 'ach-card ach-tier-' + tier.id + (s.unlocked ? ' unlocked' : '');
     if (fresh) cls += ' ach-fresh';
@@ -12341,11 +12382,15 @@ var EXTRA_ACCENT_PRESETS = {
     ACH_CATS.forEach(cat => {
       if (badgeCategory.value && cat.id !== badgeCategory.value) return;
       const items = stats.filter(s => s.def.cat === cat.id).sort((x, y) => (y.unlocked - x.unlocked) || (y.pct - x.pct));
-      html += '<div class="ach-section fade-in" style="--i:0ms">' +
-        '<div class="ach-section-header">' + iconSvg(cat.icon) + '<span>' + cat.name + '</span>' +
-        '<span class="ach-section-count">' + items.filter(s => s.unlocked).length + '/' + items.length + '</span></div>' +
+      const earned = items.filter(s => s.unlocked).length;
+      const open = !!badgeCategory.value || (badgeGroupsOpen.get(cat.id) ?? items.some(isFreshBadge));
+      html += '<details class="ach-section fade-in" data-badge-group="' + cat.id + '" style="--i:0ms"' + (open ? ' open' : '') + '>' +
+        '<summary class="ach-section-header">' + iconSvg(cat.icon) + '<span>' + cat.name + '</span>' +
+        '<span class="ach-section-bar" aria-hidden="true"><span style="width:' + (items.length ? earned / items.length * 100 : 0) + '%"></span></span>' +
+        '<span class="ach-section-count">' + earned + ' of ' + items.length + '</span>' +
+        '<svg class="ach-section-chevron" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1 L6 6 L11 1"/></svg></summary>' +
         '<div class="ach-grid">' + items.map(achCardHtml).join('') + '</div>' +
-      '</div>';
+      '</details>';
     });
     groupsEl.innerHTML = html;
 
@@ -19740,7 +19785,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   sectionLinks.addEventListener('click',event=>{
     const button=event.target.closest('[data-section]'),entry=sectionEntries.find(item=>item.id===button?.dataset.section);if(!entry)return;
     sectionPreferred=entry.id;sectionClose();const offset=sectionHeaderClearance()+(innerWidth<1024?sectionNav.getBoundingClientRect().height:0)+16;
-    entry.node.setAttribute('tabindex','-1');entry.node.focus({preventScroll:true});
+    if(entry.node.matches('summary')){entry.node.parentElement.open=true;badgeGroupsOpen.set(entry.node.parentElement.dataset.badgeGroup,true);}
+    else entry.node.setAttribute('tabindex','-1');
+    entry.node.focus({preventScroll:true});
     window.scrollTo({top:Math.max(0,window.scrollY+entry.node.getBoundingClientRect().top-offset),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     requestAnimationFrame(updateSectionLocation);
   });

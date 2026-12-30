@@ -275,6 +275,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 ## Everyday screens
 
 - `layoutTodayCards()` puts `#start-game-card` first on Today below 768px and last on desktop; keep the DOM order matching the visual order.
+- Badge categories are `<details>` groups. They start collapsed unless a badge was earned in the last day; `badgeGroupsOpen` keeps choices for the visit and is never stored. Section jumps open the target group.
 
 ## Release notes
 
