@@ -9,6 +9,7 @@ Unreleased
 - Show archived games at full strength with an Archived label in Material 3.
 - Put Start a Game at the top of Today on phones.
 - Make badge groups collapsible, with progress shown for each group.
+- Keep Edit and Stats on each game and move Pin, Archive and Delete into a More menu.
 
 Version 10.5.1
 -------------------

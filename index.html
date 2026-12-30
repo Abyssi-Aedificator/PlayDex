@@ -2166,10 +2166,16 @@ opacity: 0.18;
 
   .game-item-actions .btn-icon { flex: 0 0 auto; display:inline-flex; align-items:center; justify-content:center; }
   .btn-icon svg { width: 16px; height: 16px; display: block; }
+  .game-pinned { display:inline-flex; color:var(--accent); flex-shrink:0; }
+  .game-pinned svg { width:14px; height:14px; display:block; }
+  #game-menu { position:fixed; z-index:120; min-width:190px; max-width:calc(100vw - 16px); padding:6px; display:flex; flex-direction:column; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); }
+  #game-menu[hidden] { display:none; }
+  #game-menu button { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border:0; border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+  #game-menu button:hover, #game-menu button:focus-visible { background:var(--surface2); }
+  #game-menu button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  #game-menu button[data-action="delete"] { color:color-mix(in srgb,var(--red) 70%,var(--text)); }
+  #game-menu svg { width:18px; height:18px; flex-shrink:0; }
 
-  .btn-icon.archive:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
-  .btn-icon.restore:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
-  .btn-icon.pin.on { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
 
   .btn-icon.play { color: var(--accent); }
   .btn-icon.play:hover { border-color: var(--accent); background: var(--accent-dim); }
@@ -5482,8 +5488,6 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root:is([data-ui="classic"],:not([data-ui])) :is(.game-item-actions .btn-icon:not(.play),.session-edit,.session-sync:not(.on)) { color:var(--text2); }
 :root:is([data-ui="classic"],:not([data-ui])) :is(.game-item-actions .btn-icon,.session-edit,.session-sync):hover { background:var(--surface2); border-color:var(--border-strong); }
 :root:is([data-ui="classic"],:not([data-ui])) .game-item-actions .btn-icon.play { background:var(--accent-dim); color:var(--accent); border-color:var(--accent); }
-:root:is([data-ui="classic"],:not([data-ui])) .game-item-actions .btn-icon.pin.on { color:var(--accent); background:var(--accent-dim); }
-:root:is([data-ui="classic"],:not([data-ui])) .game-item-actions .btn-icon.danger { margin-left:10px; color:var(--red); }
 :root:is([data-ui="classic"],:not([data-ui])) .session-delete { margin-left:14px; }
 :root:is([data-ui="classic"],:not([data-ui])) :is(.progress-track,.rotation-game .progress-track,.rotation-budget-meter,.classic-milestone-progress) { height:8px; box-sizing:border-box; border:1px solid var(--border); background:var(--surface2); border-radius:999px; overflow:hidden; }
 :root:is([data-ui="classic"],:not([data-ui])) :is(.progress-fill,.rotation-budget-meter-fill,.classic-milestone-fill) { height:100%; border-radius:inherit; }
@@ -5571,7 +5575,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .btn-icon { display:inline-flex; justify-content:center; align-items:center; width:44px; height:44px; padding:10px; border:0; background:var(--surface2); color:var(--text2); }
 :root[data-ui="apple"] .btn-icon svg { width:19px; height:19px; }
 :root[data-ui="apple"] .btn-icon:hover { background:var(--surface3); border:0; transform:none; }
-:root[data-ui="apple"] :is(.btn-icon.play,.btn-icon.pin.on) { background:var(--accent-dim); color:var(--apple-ink); }
+:root[data-ui="apple"] .btn-icon.play { background:var(--accent-dim); color:var(--apple-ink); }
 :root[data-ui="apple"] :is(.btn-icon.danger,.session-delete) { color:var(--red); margin-left:8px; }
 :root[data-ui="apple"] .session-delete { min-width:44px; padding:12px; }
 :root[data-ui="apple"] .session-sync.on { color:var(--green); background:var(--green-dim); border-color:transparent; }
@@ -5767,7 +5771,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
  background:var(--surface2); color:var(--text); border:0; border-radius:999px;
 }
 :root[data-ui="apple"] .btn-ghost.btn-danger { background:var(--red-dim); color:var(--red); }
-:root[data-ui="apple"] :is(.btn-icon.play,.btn-icon.pin.on) { background:var(--surface2); color:var(--apple-ink); }
+:root[data-ui="apple"] .btn-icon.play { background:var(--surface2); color:var(--apple-ink); }
 :root[data-ui="apple"] :is(.target-opt.on,.pick-opt.on,.top-period.active,.top-period.on,.game-tag-filter.on) { background:var(--surface3); color:var(--text); }
 :root[data-ui="apple"] :is(.btn-icon,.session-delete) { border-radius:50%; }
 :root[data-ui="apple"] header :is(.sync-btn,.install-btn) { background:transparent; color:var(--text); box-shadow:none; }
@@ -14688,7 +14692,73 @@ var EXTRA_ACCENT_PRESETS = {
       .map(([label,hours])=>({label,hoursRemaining:Math.max(0,hours*3600000-played)/3600000}));
   }
 
+  // One body-level menu serves every game row, so cards and animations cannot clip it.
+  const gameMenu = document.createElement('div');
+  gameMenu.id = 'game-menu';
+  gameMenu.hidden = true;
+  gameMenu.setAttribute('role', 'menu');
+  gameMenu.setAttribute('aria-label', 'Game actions');
+  document.body.append(gameMenu);
+  let gameMenuButton = null;
+  function pinnedMark(game) {
+    return game.pinned ? '<span class="game-pinned" role="img" aria-label="Pinned" title="Pinned to top">' + iconSvg('pin') + '</span>' : '';
+  }
+  function closeGameMenu(restore = false) {
+    if (!gameMenuButton) return;
+    const button = gameMenuButton;
+    gameMenuButton = null;
+    gameMenu.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (restore) button.focus({ preventScroll: true });
+  }
+  function openGameMenu(button) {
+    closeGameMenu();
+    const game = games.find(g => g.id === button.dataset.id);
+    if (!game) return;
+    const item = (action, icon, label) => '<button type="button" role="menuitem" tabindex="-1" data-action="' + action + '">' + iconSvg(icon) + '<span>' + label + '</span></button>';
+    gameMenu.innerHTML = item('pin', 'pin', game.pinned ? 'Unpin' : 'Pin to top') +
+      (game.archived ? item('restore', 'restore', 'Restore from archive') : item('archive', 'archive', 'Archive')) +
+      item('delete', 'delete', 'Delete');
+    gameMenuButton = button;
+    button.setAttribute('aria-expanded', 'true');
+    gameMenu.hidden = false;
+    const box = button.getBoundingClientRect();
+    const floor = document.querySelector('.tab-bar').getBoundingClientRect().top;
+    const below = box.bottom + 6;
+    gameMenu.style.top = Math.max(8, below + gameMenu.offsetHeight <= floor - 8 ? below : box.top - gameMenu.offsetHeight - 6) + 'px';
+    gameMenu.style.left = Math.max(8, Math.min(box.right, document.documentElement.clientWidth - 8) - gameMenu.offsetWidth) + 'px';
+    gameMenu.firstElementChild.focus({ preventScroll: true });
+  }
+  gameMenu.addEventListener('click', event => {
+    const action = event.target.closest('[data-action]')?.dataset.action;
+    if (!action) return;
+    const id = gameMenuButton.dataset.id;
+    closeGameMenu(true);
+    if (action === 'archive') archiveGame(id);
+    else if (action === 'restore') restoreGame(id);
+    else if (action === 'delete') openDeleteModal(id);
+    else {
+      togglePinGame(id);
+      [...document.querySelectorAll('#games-list [data-action="more"]')].find(button => button.dataset.id === id)?.focus({ preventScroll: true });
+    }
+  });
+  gameMenu.addEventListener('keydown', event => {
+    if (event.key === 'Tab') { closeGameMenu(true); return; }
+    if (event.key !== 'Enter' && event.key !== ' ') event.stopPropagation();
+    if (event.key === 'Escape') { event.preventDefault(); closeGameMenu(true); return; }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const items = [...gameMenu.children], index = items.indexOf(document.activeElement);
+    items[event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (gameMenuButton && !gameMenu.contains(event.target) && !gameMenuButton.contains(event.target)) closeGameMenu();
+  });
+  window.addEventListener('scroll', () => closeGameMenu(), { passive: true });
+  window.addEventListener('resize', () => closeGameMenu());
+
   function renderGamesTab() {
+    closeGameMenu();
     renderGeneralMilestones();
     const container = document.getElementById('games-list');
     const nameSort = (a, b) => compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' });
@@ -14848,17 +14918,15 @@ var EXTRA_ACCENT_PRESETS = {
         const heading=i===0||gameLibraryStatus(active[i-1])!==status ? '<div class="archive-section-label">'+GAME_STATUS_LABELS[status]+'</div>' : '';
         return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             budgetResultsHtml(g) + tagsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) +
           '</div></div>' +
           '<div class="game-item-actions">' +
             '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
-            '<button class="btn-icon pin' + (g.pinned ? ' on' : '') + '" data-action="pin" data-id="' + g.id + '" title="' + (g.pinned ? 'Unpin' : 'Pin to top') + '">' + iconSvg('pin') + '</button>' +
             '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
-            '<button class="btn-icon archive" data-action="archive" data-id="' + g.id + '" title="Archive">' + iconSvg('archive') + '</button>' +
-            '<button class="btn-icon danger" data-action="delete" data-id="' + g.id + '" title="Delete">' + iconSvg('delete') + '</button>' +
+            '<button class="btn-icon" data-action="more" data-id="' + g.id + '" title="More" aria-label="More actions for ' + milestoneAttr(g.name) + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -14872,17 +14940,15 @@ var EXTRA_ACCENT_PRESETS = {
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">Archived</span>' + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">Archived</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             budgetResultsHtml(g) + tagsHtml(g) +
             gameMeta(count, e) +
           '</div></div>' +
           '<div class="game-item-actions">' +
             '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
-            '<button class="btn-icon pin' + (g.pinned ? ' on' : '') + '" data-action="pin" data-id="' + g.id + '" title="' + (g.pinned ? 'Unpin' : 'Pin to top') + '">' + iconSvg('pin') + '</button>' +
             '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
-            '<button class="btn-icon restore" data-action="restore" data-id="' + g.id + '" title="Restore from archive" aria-label="Restore game from archive">' + iconSvg('restore') + '</button>' +
-            '<button class="btn-icon danger" data-action="delete" data-id="' + g.id + '" title="Delete">' + iconSvg('delete') + '</button>' +
+            '<button class="btn-icon" data-action="more" data-id="' + g.id + '" title="More" aria-label="More actions for ' + milestoneAttr(g.name) + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -14893,12 +14959,10 @@ var EXTRA_ACCENT_PRESETS = {
     container.querySelectorAll('.btn-icon').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.id;
-        if (btn.dataset.action === 'pin') { togglePinGame(id); }
-        else if (btn.dataset.action === 'view') openDashboard(id);
+        if (btn.dataset.action === 'view') openDashboard(id);
         else if (btn.dataset.action === 'rename') openRenameModal(id);
-        else if (btn.dataset.action === 'archive') archiveGame(id);
-        else if (btn.dataset.action === 'restore') restoreGame(id);
-        else openDeleteModal(id);
+        else if (gameMenuButton === btn) closeGameMenu();
+        else openGameMenu(btn);
       });
     });
   }
@@ -15202,6 +15266,7 @@ var EXTRA_ACCENT_PRESETS = {
     rename: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>',
     archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
     restore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v11h16V9M12 18v-6m-3 3 3-3 3 3"/></svg>',
     delete: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
     deleteX: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
