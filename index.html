@@ -10181,6 +10181,7 @@ var EXTRA_ACCENT_PRESETS = {
       stopped.pausedAt = null;
     }
 
+    stopped.rating = sessionRating(stopped.rating) || DEFAULT_SESSION_RATING;
     const stoppedId = stopped.id;
     persistSessionReplacement(sessions.map(session => session.id === stoppedId ? stopped : session));
     render();
@@ -16755,6 +16756,7 @@ var EXTRA_ACCENT_PRESETS = {
       stop: new Date(t2).toISOString(),
       durationMs: t2 - t1,
       playthroughId: document.querySelector('#add-session-playthrough [data-playthrough-choice]')?.value || null,
+      rating: DEFAULT_SESSION_RATING,
       synced: false
     };
     persistSessionReplacement([...sessions, session]);
@@ -16764,13 +16766,16 @@ var EXTRA_ACCENT_PRESETS = {
   });
 
   // --- Edit session modal ---
+  // New sessions start at 3; older sessions without a rating stay out of the averages until saved with one.
+  const DEFAULT_SESSION_RATING = 3;
   function sessionRating(value) {
     return Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
   }
 
   function sessionRatingField(id, value) {
-    return '<label class="d2-field">Enjoyment (optional)<select id="'+id+'"><option value="">Unrated</option>'+
-      [1,2,3,4,5].map(score => '<option value="'+score+'"'+(score === value?' selected':'')+'>'+score+' / 5</option>').join('')+
+    const selected = value || DEFAULT_SESSION_RATING;
+    return '<label class="d2-field">Enjoyment<select id="'+id+'">'+
+      [1,2,3,4,5].map(score => '<option value="'+score+'"'+(score === selected?' selected':'')+'>'+score+' / 5</option>').join('')+
       '</select></label>';
   }
 
@@ -16809,9 +16814,7 @@ var EXTRA_ACCENT_PRESETS = {
       return;
     }
     s.playthroughId=document.querySelector('#edit-session-playthrough [data-playthrough-choice]')?.value || null;
-    const rating = sessionRating(Number(document.getElementById('edit-session-rating').value));
-    if (rating) s.rating = rating;
-    else delete s.rating;
+    s.rating = sessionRating(Number(document.getElementById('edit-session-rating').value)) || DEFAULT_SESSION_RATING;
     const unchangedLegacy=t1===Date.parse(original.start)&&t2===Date.parse(original.stop);
     // An untouched legacy duration may intentionally differ from the wall-clock range.
     if(!unchangedLegacy){
@@ -19135,11 +19138,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const entry = sessions.find(row => row.id === finishReviewId);
     if (!entry?.stop) return;
     const updated = {...entry};
-    const rating = sessionRating(Number(event.target.value));
-    if (rating) updated.rating = rating;
-    else delete updated.rating;
+    updated.rating = sessionRating(Number(event.target.value)) || DEFAULT_SESSION_RATING;
     try { persistSessionReplacement(sessions.map(row => row.id === updated.id ? updated : row)); toast('Rating saved'); }
-    catch (error) { event.target.value = sessionRating(entry.rating) || ''; toast(error.message); }
+    catch (error) { event.target.value = sessionRating(entry.rating) || DEFAULT_SESSION_RATING; toast(error.message); }
   });
   document.getElementById('session-finish-details').addEventListener('change',event=>{if(event.target.matches('[data-finish-manual],[data-finish-step]'))updateFinishMilestone(event.target);});
   document.getElementById('session-finish-details').addEventListener('click',event=>{const button=event.target.closest('[data-finish-save-counter]');if(button)updateFinishMilestone(button);});

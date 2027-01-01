@@ -291,6 +291,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - Manifest `shortcuts` open `#start`, `#log` and `#search`, handled by `runLaunchShortcut()` after the boot splash and on `hashchange`. Keep the manifest URLs and that list in step; `#gacha` belongs to notifications.
 - `checkForgottenTimer()` shares the idle reminder dialog and uses active time, so paused sessions never trigger it. Answers stay in the device-only `playdex.forgotten-check` key. `stopSession(stopAt)` trims pauses to an earlier stop; called without a number it stops now.
 - Optional `game.price` and `game.currency` are saved together or not at all; `applyGamePrice()` parses every form and CSV entry and `validGamePrice()` guards backups. Never convert or add up different currencies, or mix in Gacha pass prices. The Spending card stays hidden until a price exists.
+- New sessions save `DEFAULT_SESSION_RATING` (3); there is no Unrated choice. Older sessions without `rating` are never filled in automatically, only when saved from the editor.
 
 ## Release notes
 
