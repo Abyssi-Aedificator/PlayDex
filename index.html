@@ -4910,6 +4910,8 @@ opacity: 0.18;
     outline-offset: -1px;
   }
   /* Where a floating label exists, it replaces the placeholder hint. */
+  /* An empty date field shows its label in the field, so the format hint would sit on top of it. */
+  :root[data-ui="material"] .field-group:has(> label):not(:has(.cal-label:not(.placeholder))) .cal-label.placeholder { color: transparent; }
   :root[data-ui="material"] .field-group input::placeholder,
   :root[data-ui="material"] .m3-field input::placeholder { color: transparent; }
   /* Closed-state M3 outlining for native selects; the popup itself stays

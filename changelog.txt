@@ -20,6 +20,7 @@ Unreleased
 - Long messages wrap on small screens instead of running past the edges.
 - Track version updates for live games in the new Versions tab: list each version's content, tick off what you finish, and see what is left and when it ends.
 - Set a catch-up goal in Versions to see the hours you need each week and a suggested order, then use that pace in your Weekly rotation.
+- In Material 3, empty date fields no longer show their label on top of the date format.
 
 Version 10.6.0
 -------------------
