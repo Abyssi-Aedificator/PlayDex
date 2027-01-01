@@ -12,7 +12,6 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 | `manifest.webmanifest` | PWA install manifest, identity locked to `/PlayDex/` |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
 | `README.md` | User-facing docs |
-| `plan.txt` | Feature ideas not yet chosen for implementation |
 | `AGENTS.md` | Repo conventions (this file) |
 
 ## Validation
