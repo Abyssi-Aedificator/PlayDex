@@ -1582,6 +1582,13 @@ opacity: 0.18;
   .stats-objective-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   .stats-details > summary { cursor:pointer; padding:12px 0; color:var(--text2); font-size:13px; }
   /* Stats uses the same surfaces, type and spacing across its cards. */
+  #tab-stats .stats-views { margin-bottom:16px; column-span:all; }
+  #tab-stats .stats-views .top-period { min-height:42px; padding-left:8px; padding-right:8px; background:var(--surface); }
+  #tab-stats .stats-views .top-period.active { background:color-mix(in srgb,var(--accent) 16%,var(--surface)); }
+  #tab-stats[data-view="overview"] > .card:not([data-stats-view="overview"]),
+  #tab-stats[data-view="habits"] > .card:not([data-stats-view="habits"]),
+  #tab-stats[data-view="library"] > .card:not([data-stats-view="library"]),
+  #tab-stats[data-view="compare"] > .card:not([data-stats-view="compare"]) { display:none; }
   #tab-stats .card { min-width:0; }
   #tab-stats .card > .card-header { margin-bottom:16px; }
   #tab-stats .stat-grid { gap:8px; margin:0; }
@@ -6762,9 +6769,15 @@ var EXTRA_ACCENT_PRESETS = {
   </div>
 
   <!-- STATS TAB -->
-  <div id="tab-stats" class="tab-panel">
-    <div class="card"><div class="card-header">Backlog analytics</div><div id="backlog-analytics"></div></div>
-    <div class="card" id="playtime-calendar">
+  <div id="tab-stats" class="tab-panel" data-view="overview">
+    <div class="top-periods stats-views" id="stats-views" role="group" aria-label="Stats view">
+      <button class="top-period active" type="button" data-view="overview" aria-pressed="true">Overview</button>
+      <button class="top-period" type="button" data-view="habits" aria-pressed="false">Habits</button>
+      <button class="top-period" type="button" data-view="library" aria-pressed="false">Library</button>
+      <button class="top-period" type="button" data-view="compare" aria-pressed="false">Compare</button>
+    </div>
+    <div class="card" data-stats-view="library"><div class="card-header">Backlog analytics</div><div id="backlog-analytics"></div></div>
+    <div class="card" data-stats-view="habits" id="playtime-calendar">
       <div class="card-header">Playtime calendar</div>
       <div class="playtime-month-controls">
         <button type="button" class="btn-ghost" id="playtime-prev" aria-label="Previous month">&#8249;</button>
@@ -6774,7 +6787,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="playtime-days" class="playtime-days" role="group" aria-label="Days of the month"></div>
       <div id="playtime-day-details"></div>
     </div>
-    <div class="card">
+    <div class="card" data-stats-view="overview">
       <div class="card-header">This Week Review</div>
       <p class="backup-hint" id="wr-period"></p>
       <div class="stat-grid">
@@ -6786,7 +6799,7 @@ var EXTRA_ACCENT_PRESETS = {
         <div class="stat-box"><div class="stat-value" id="wr-streak">0</div><div class="stat-label">Streak</div></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" data-stats-view="overview">
       <div class="card-header">Last 7 Days</div>
       <div class="stat-grid">
         <div class="stat-box"><div class="stat-value" id="stat-week-total">0:00:00</div><div class="stat-label">Total Time</div></div>
@@ -6796,26 +6809,26 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
       <div class="bar-chart" id="week-chart"></div>
     </div>
-    <div class="card" id="consistency-card"><div class="card-header">Gaming consistency</div><label class="stats-month-label" for="stats-consistency-month">Month<input type="month" id="stats-consistency-month"></label><div id="stats-consistency" aria-live="polite"></div></div>
-    <div class="card" id="weekly-trend-card"><div class="card-header">Weekly playtime trend</div><p class="backup-hint">Last 12 calendar weeks, following Week starts on. The current week is incomplete.</p><div id="stats-weekly-trend"></div></div>
-    <div class="card">
+    <div class="card" data-stats-view="habits" id="consistency-card"><div class="card-header">Gaming consistency</div><label class="stats-month-label" for="stats-consistency-month">Month<input type="month" id="stats-consistency-month"></label><div id="stats-consistency" aria-live="polite"></div></div>
+    <div class="card" data-stats-view="habits" id="weekly-trend-card"><div class="card-header">Weekly playtime trend</div><p class="backup-hint">Last 12 calendar weeks, following Week starts on. The current week is incomplete.</p><div id="stats-weekly-trend"></div></div>
+    <div class="card" data-stats-view="overview">
       <div class="card-header">Last 30 Days</div>
       <div class="bar-chart" id="month-chart"></div>
     </div>
-    <div class="card"><div class="card-header">Monthly playtime</div><div id="stats-monthly-playtime"></div></div>
-    <div class="card"><div class="card-header">Session ratings</div><div id="stats-session-ratings"></div></div>
-    <div class="card"><div class="card-header">Session lengths</div><div id="stats-session-lengths"></div></div>
-    <div class="card" id="platform-stats-card"><div class="card-header">Playtime by Platform</div><div id="platform-stats"></div></div>
-    <div class="card" id="spending-card" hidden><div class="card-header">Spending</div><div id="spending-stats"></div></div>
-    <div class="card" id="genre-stats-card"><div class="card-header">Genre analytics</div><div id="genre-stats"></div></div>
-    <div class="card" id="stats-milestones-card"><div class="card-header">Milestone progress</div><div id="stats-milestone-progress"></div></div>
-    <div class="card" id="comparison-card">
+    <div class="card" data-stats-view="habits"><div class="card-header">Monthly playtime</div><div id="stats-monthly-playtime"></div></div>
+    <div class="card" data-stats-view="habits"><div class="card-header">Session ratings</div><div id="stats-session-ratings"></div></div>
+    <div class="card" data-stats-view="habits"><div class="card-header">Session lengths</div><div id="stats-session-lengths"></div></div>
+    <div class="card" data-stats-view="library" id="platform-stats-card"><div class="card-header">Playtime by Platform</div><div id="platform-stats"></div></div>
+    <div class="card" data-stats-view="library" id="spending-card" hidden><div class="card-header">Spending</div><div id="spending-stats"></div></div>
+    <div class="card" data-stats-view="library" id="genre-stats-card"><div class="card-header">Genre analytics</div><div id="genre-stats"></div></div>
+    <div class="card" data-stats-view="library" id="stats-milestones-card"><div class="card-header">Milestone progress</div><div id="stats-milestone-progress"></div></div>
+    <div class="card" data-stats-view="compare" id="comparison-card">
       <div class="card-header">Compare games</div>
       <div class="insight-selects"><div><label for="compare-game-a">First game</label><select id="compare-game-a"></select></div><div><label for="compare-game-b">Second game</label><select id="compare-game-b"></select></div></div>
       <div id="comparison-result" aria-live="polite"></div>
     </div>
-    <div class="card" id="stats-playthrough-card"><div class="card-header">Playthrough comparison</div><label class="d2-field" for="stats-playthrough-game">Game<select id="stats-playthrough-game"></select></label><div id="stats-playthrough-comparison"></div></div>
-    <div class="card" id="recap-card">
+    <div class="card" data-stats-view="compare" id="stats-playthrough-card"><div class="card-header">Playthrough comparison</div><label class="d2-field" for="stats-playthrough-game">Game<select id="stats-playthrough-game"></select></label><div id="stats-playthrough-comparison"></div></div>
+    <div class="card" data-stats-view="overview" id="recap-card">
       <div class="card-header">Your gaming recap</div>
       <div class="insight-selects"><div><label for="recap-mode">Recap</label><select id="recap-mode"><option value="month">Monthly</option><option value="year">Yearly</option></select></div><div><label for="recap-period">Period</label><select id="recap-period"></select></div></div>
       <div id="recap-result" aria-live="polite"></div>
@@ -17097,6 +17110,17 @@ var EXTRA_ACCENT_PRESETS = {
     syncFilter = 'all';
     document.querySelectorAll('#sync-filter button').forEach(b => b.classList.toggle('active', b.dataset.sync === 'all'));
     renderSessionsTab(false);
+  });
+
+  // The chosen Stats view lasts for this visit and is not saved.
+  document.getElementById('stats-views').addEventListener('click', event => {
+    const view = event.target.closest('button')?.dataset.view;
+    if (!view) return;
+    document.getElementById('tab-stats').dataset.view = view;
+    document.querySelectorAll('#stats-views button').forEach(button => {
+      button.classList.toggle('active', button.dataset.view === view);
+      button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    });
   });
 
   function changePlaytimeMonth(delta) {

@@ -11,6 +11,7 @@ Unreleased
 - On phones, Upcoming games use the full width for their name and date, and Delete moved into a More menu.
 - Game rows are shorter: several missing details share one label that opens the full list.
 - Added Today, 7 days and All buttons to Sessions, with the other filters behind a Filters button on phones.
+- Split Stats into Overview, Habits, Library and Compare.
 
 Version 11.0.0
 -------------------

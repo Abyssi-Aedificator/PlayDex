@@ -51,7 +51,7 @@ Game profiles include an **Activity timeline** with finished runs and completed 
 
 Use the **Notes** tab to write and save a general note. It is included in backups and Dropbox sync.
 
-**Stats → Backlog analytics** shows known remaining or reference estimates, games never played, longest since last play, and changes recorded on this device. **Play order → Series forecast** lists each series of two or more connected games by its first game and estimates its finish date at the weekly budget. Every unfinished game in a listed series needs both Main Story and Main + Extra estimates. Games without an open playthrough use their full saved HLTB reference estimates, when available.
+**Stats → Library → Backlog analytics** shows known remaining or reference estimates, games never played, longest since last play, and changes recorded on this device. **Play order → Series forecast** lists each series of two or more connected games by its first game and estimates its finish date at the weekly budget. Every unfinished game in a listed series needs both Main Story and Main + Extra estimates. Games without an open playthrough use their full saved HLTB reference estimates, when available.
 
 Use the **Search** button in the header, or **Ctrl+K**, to search games, playthroughs, milestones, versions, Upcoming entries, the general note, and sessions together. Sessions can also be found by date. Choose a result to open it.
 
@@ -61,7 +61,7 @@ While a session runs, **Full-screen timer** on Today shows a large clock with Pa
 
 If a session runs about three times longer than your usual ones (between 4 and 10 hours), PlayDex asks whether you are still playing when you open it. Choose **I stopped earlier** to enter the real stop time. Turn this off under **Settings → Session tracking → Live session**.
 
-Add an optional **Price** and three-letter **Currency** code in **Edit Game** or the Add game form. The game’s details show its cost per hour after one hour of play, and **Stats → Spending** shows totals, the money in your backlog, and your best value games. Currencies are listed separately, without conversion, and Gacha passes are not included.
+Add an optional **Price** and three-letter **Currency** code in **Edit Game** or the Add game form. The game’s details show its cost per hour after one hour of play, and **Stats → Library → Spending** shows totals, the money in your backlog, and your best value games. Currencies are listed separately, without conversion, and Gacha passes are not included.
 
 ### Weekly rotation
 
@@ -133,7 +133,7 @@ Tracked-playtime milestones use recorded active time, either total time or time 
 
 **Genre analytics** compares all-time playtime shares, the leading genre for each of the last 12 months, backlog shares, and the percentage of played or finished games with a finished playthrough. Genres use current library metadata.
 
-**Stats** shows recorded playtime trends, session lengths, platform totals, comparisons, and monthly or yearly recaps with completed playthroughs, milestones, and badges. Calendar-week views follow **Week starts on**. **Top** ranks games for this week, the last seven days, this month, or all time. **Badges** and **Profile** show achievements, quests, records, and playstyle. Game Progress badges track finished playthroughs and how many different games you’ve finished a run in.
+**Stats** is split into **Overview** (recent playtime and your recap), **Habits** (calendar, trends and session patterns), **Library** (backlog, milestones, platforms, genres and spending) and **Compare**. It shows recorded playtime trends, session lengths, platform totals, comparisons, and monthly or yearly recaps with completed playthroughs, milestones, and badges. Calendar-week views follow **Week starts on**. **Top** ranks games for this week, the last seven days, this month, or all time. **Badges** and **Profile** show achievements, quests, records, and playstyle. Game Progress badges track finished playthroughs and how many different games you’ve finished a run in.
 
 **Profile** shows a cumulative playtime graph grouped by month and 20 milestones for playtime, completed sessions, badges, and streaks.
 
@@ -141,7 +141,7 @@ Use **Profile → Yearly goals** to set how many games to finish, how many hours
 
 In **Profile → Completion Timeline**, finished playthroughs appear as markers on a date graph and as a newest-first list. Entries use the game title. The list also shows game artwork and the finish date. Select a marker or title to open the associated playthrough. Finished playthroughs from archived games are included.
 
-**Stats → Your gaming recap → Create image** draws the chosen month or year as a picture with playtime, sessions, finished playthroughs and most-played games. Save it, or share it where the browser supports sharing. It is made on your device and nothing is uploaded. **Yearly** recaps also show hours by month, highlights, finished games, and totals for the year before.
+**Stats → Overview → Your gaming recap → Create image** draws the chosen month or year as a picture with playtime, sessions, finished playthroughs and most-played games. Save it, or share it where the browser supports sharing. It is made on your device and nothing is uploaded. **Yearly** recaps also show hours by month, highlights, finished games, and totals for the year before.
 
 ## Settings, backups, and Dropbox
 
