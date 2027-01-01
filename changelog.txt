@@ -1,9 +1,10 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 11.3.0
 -------------------
 - Add or update many game versions at once: export versions as CSV from the Versions tab, fill in a spreadsheet, and review the changes before importing.
+- A version’s Start date is now called Release date.
 
 Version 11.2.1
 -------------------

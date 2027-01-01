@@ -109,17 +109,19 @@ Use **Renew** to schedule another purchase for the same pass type. Renewals begi
 
 The **Versions** tab tracks version updates for live games. Choose **+ Track a game**, or turn on **Versions** in a game's details. Any game works; F2P and Gacha games are listed first. Archived games are hidden and keep their versions.
 
-Add each version with its number, title, start date, quest name, and optional notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list what it includes, one per line, with optional hours.
+Add each version with its number, title, release date, quest name, and optional notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list what it includes, one per line, with optional hours.
 
 Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Unfinished content from past versions still counts as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
 
 **Change goal** sets when to finish the versions that are already out: before the next version, by the current version's last day, by your own date, or no goal. The pace divides the hours left by the time left, today included. Content without hours is not counted. **Suggested order** starts with the oldest version and follows the order you added its content. A warning appears when the pace does not fit your weekly capacity. **Plan … in Weekly rotation** opens the planner with the pace rounded up to whole hours; choose **Save plan** to keep it. The game must be **Playing**.
 
-When adding a version, use the suggested start date, based on how long the previous version lasted, and **Copy content list from** an earlier version. Check the suggested date against the game's announcement. **Finished and skipped** shows when each version was finished and whether that was on time or how many days late.
+When adding a version, use the suggested release date, based on how long the previous version lasted, and **Copy content list from** an earlier version. Check the suggested date against the game's announcement. **Finished and skipped** shows when each version was finished and whether that was on time or how many days late.
 
 Today lists versions about to start or end, except while a timer is running. After a session on a tracked game, tick off what you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
 
-To add many versions at once, use **Export CSV** and **Import CSV** at the bottom of the Versions tab. The file has one row per version. New versions need a game name, version, version title, start date and quest name; leave **Game ID** blank unless two games share a name. Games must already be in your library, and importing starts tracking them. **Status** is Open, Done or Skipped. In **Content**, write one item per line as `Name | hours | done date`, for example `Main story | 2.5`. Hours and the done date are optional. Write dates as `YYYY-MM-DD`.
+To add many versions at once, use **Export CSV** and **Import CSV** at the bottom of the Versions tab. The file has one row per version, with separate **Game name**, **Version number**, **Title**, **Release date** and **Quest name** columns. New versions need all five. Write dates as `YYYY-MM-DD`. Games must already be in your library, and importing starts tracking them. A **Game ID** column appears only when two games share a name.
+
+You can add **Notes**, **Status** (Open, Done or Skipped), **Status date** and **Content** columns yourself. In **Content**, write one item per line as `Name | hours | done date`, for example `Main story | 2.5`. Hours and the done date are optional. These four columns are not exported.
 
 Rows match existing versions by game and version number. Blank cells and content you leave out are never removed. A preview lists every change first, and if any row has a problem nothing is imported.
 
