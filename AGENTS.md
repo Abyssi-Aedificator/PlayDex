@@ -273,6 +273,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 
 ## Everyday screens
 
+- The boot splash closes as soon as the first render finishes; never add a minimum display time. Its card fades in after 300ms so quick starts do not flash it, and a five-second failsafe covers startup errors.
 - `#continue-card` is always first on Today. `layoutTodayCards()` puts `#start-game-card` right after it below 768px and last on desktop; keep the DOM order matching the visual order.
 - `renderContinue()` picks the most recently played eligible game, including pending rotation games, and leaves it out of the Start a Game grid. It hides Resume playthrough for the same game and resumes that run itself.
 - `.has-cover` colours the Continue and live cards with a blurred CSS copy of the cover under a theme scrim. Never sample cover colours through a canvas, because linked images taint it. Check text contrast with all-white and all-black covers in both themes, and hide the backdrop for increased contrast and reduced transparency.

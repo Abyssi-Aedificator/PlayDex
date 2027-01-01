@@ -127,11 +127,13 @@
     transition:opacity 280ms cubic-bezier(0.4,0,0.2,1),visibility 280ms cubic-bezier(0.4,0,0.2,1);
   }
   #boot-splash.done { opacity:0; visibility:hidden; pointer-events:none; }
+  #boot-splash.done .boot-stack { animation-play-state:paused; }
   .boot-glow { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 42%,var(--accent-dim),transparent 62%); }
   .boot-stack {
     position:relative; width:min(100%,360px); padding:28px; border:1px solid var(--border);
     border-radius:var(--radius-lg); background:var(--surface); box-shadow:var(--shadow-soft);
-    animation:boot-enter var(--md-dur-medium2,480ms) var(--md-decel,cubic-bezier(0.4,0,0.2,1)) both;
+    /* The delay keeps the card from flashing when the app is ready quickly. */
+    animation:boot-enter var(--md-dur-medium2,480ms) var(--md-decel,cubic-bezier(0.4,0,0.2,1)) 300ms both;
   }
   .boot-kicker { color:var(--text2); font-size:var(--fs-xs); font-weight:600; letter-spacing:.15em; text-align:center; }
   .boot-brand { display:flex; justify-content:center; align-items:center; margin:14px 0 0; }
@@ -4718,7 +4720,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   :root[data-ui="material"] .boot-stack {
     width:min(100%,360px); padding:32px; border:0; border-radius:var(--r-xl);
     background:var(--md-surface-container,var(--surface)); box-shadow:none;
-    animation:m3-shared-axis-y var(--md-dur-medium2) var(--md-decel) both;
+    animation:m3-shared-axis-y var(--md-dur-medium2) var(--md-decel) 300ms both;
   }
   :root[data-ui="material"] .boot-kicker {
     color:var(--md-on-surface-variant,var(--text2)); font-size:var(--fs-xs); font-weight:500; letter-spacing:.04em;
@@ -8172,13 +8174,11 @@ var EXTRA_ACCENT_PRESETS = {
 <div class="modal-overlay" id="overlap-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlap-title"><h3 id="overlap-title">Overlapping session</h3><p class="backup-hint">These times overlap existing sessions. Cancel to adjust the times, or keep both if the overlap is intentional.</p><ul class="overlap-list" id="overlap-list"></ul><div class="modal-actions"><button class="btn-ghost" id="overlap-cancel">Cancel</button><button class="btn-primary" id="overlap-keep">Keep both</button></div></div></div>
 
 <script>
-/* Brief launch transition, dismissed when ready with a failsafe for startup errors. */
+/* Launch screen, dismissed as soon as the app is ready with a failsafe for startup errors. */
 (function () {
   var el = document.getElementById('boot-splash');
   if (!el) { window.hideBootSplash = function () {}; return; }
-  var startedAt = Date.now();
   var skipLoading = new URLSearchParams(window.location.search).get('debug') === '1';
-  var minVisible = skipLoading ? 0 : 2000 + Math.random() * 3000; // 2-5 seconds per launch
   var faded = false;
   function fade() {
     if (faded) return;
@@ -8191,12 +8191,8 @@ var EXTRA_ACCENT_PRESETS = {
       document.dispatchEvent(new Event('playdex-ready'));
     }, skipLoading ? 0 : 300);
   }
-  window.hideBootSplash = function () {
-    var remaining = minVisible - (Date.now() - startedAt);
-    if (remaining <= 0) fade(); else setTimeout(fade, remaining);
-  };
-  window.addEventListener('load', function () { window.hideBootSplash(); });
-  setTimeout(window.hideBootSplash, minVisible);
+  window.hideBootSplash = fade;
+  setTimeout(fade, 5000);
 })();
 </script>
 

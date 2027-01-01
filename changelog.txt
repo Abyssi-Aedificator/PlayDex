@@ -13,6 +13,7 @@ Unreleased
 - Text and corners follow one consistent set of sizes across every tab and all three interfaces, with less very small text.
 - Card headings are larger and no longer in capitals in Classic, and key numbers stand out more.
 - The live timer has its own row, so it stays large in long sessions.
+- PlayDex opens as soon as your library is ready instead of holding the launch screen for a few seconds.
 
 Version 11.4.1
 -------------------
