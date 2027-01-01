@@ -2023,6 +2023,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .upcoming-info h3 { margin:0 0 5px; font-size:var(--fs-sm); }
   .upcoming-info p { margin:3px 0; color:var(--text2); font-size:var(--fs-xs); }
   .upcoming-info .upcoming-countdown { color:var(--text); font-weight:600; }
+  #today-versions-list .version-when { color:var(--accent-ink); }
   .upcoming-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
   .play-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .play-order-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
@@ -15304,7 +15305,7 @@ var EXTRA_ACCENT_PRESETS = {
     syncVersionSettings();
     const rows = activeSession ? [] : versionReminders();
     document.getElementById('today-versions-card').hidden = !rows.length;
-    document.getElementById('today-versions-list').innerHTML = rows.slice(0, 5).map(row => '<div class="upcoming-row"><div class="upcoming-info"><h3>' + escHtml(row.game.name) + '</h3><p class="upcoming-countdown">' + escHtml(row.text) + '</p></div>' +
+    document.getElementById('today-versions-list').innerHTML = rows.slice(0, 5).map(row => '<div class="upcoming-row"><div class="upcoming-info"><h3>' + escHtml(row.game.name) + '</h3><p class="upcoming-countdown">' + escHtml(row.text).replace(/(today|tomorrow|in \d+ days)$/, '<span class="version-when">$1</span>') + '</p></div>' +
       '<button type="button" class="btn-ghost btn-sm" data-today-version="' + milestoneAttr(row.versionId) + '" data-game="' + milestoneAttr(row.game.id) + '" aria-label="Open ' + milestoneAttr(row.game.name + ', ' + row.text) + '">Open</button></div>').join('') +
       (rows.length > 5 ? '<p class="backup-hint">And ' + (rows.length - 5) + ' more in Versions.</p>' : '');
   }

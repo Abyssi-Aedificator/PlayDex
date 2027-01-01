@@ -4,6 +4,7 @@ PlayDex - Changelog
 Unreleased
 -------------------
 - Set each game version as Primary or Event: events are optional, can have their own last day, and do not count towards versions to finish, hours left or the catch-up goal.
+- Version updates on Today shows when a version starts or ends in your Theme Colour.
 
 Version 11.5.0
 -------------------
