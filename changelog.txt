@@ -17,6 +17,7 @@ Unreleased
 - The yearly recap adds hours by month, your best month, longest session, longest run of days, top genre, finished games and a comparison with the year before.
 - Save what you paid for a game to see its cost per hour, and see total spending, best value and backlog cost in Stats.
 - New sessions start with an Enjoyment rating of 3, and the Unrated choice is gone.
+- Long messages wrap on small screens instead of running past the edges.
 
 Version 10.6.0
 -------------------

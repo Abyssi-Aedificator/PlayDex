@@ -2609,13 +2609,17 @@ opacity: 0.18;
     transition: all 0.3s;
     z-index: 300;
     pointer-events: none;
-    white-space: nowrap;
+    width: max-content;
+    max-width: min(560px, calc(100vw - 32px));
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
     box-shadow: var(--shadow);
   }
 
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .toast .toast-action {
+    white-space: nowrap;
     margin-left: 8px;
     padding: 4px 10px;
     border: 1px solid var(--accent);
