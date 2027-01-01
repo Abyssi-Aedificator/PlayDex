@@ -6196,7 +6196,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 #feature-editor { z-index:1200; }
 #feature-editor .modal { width:100%; max-width:700px; max-height:calc(100dvh - 32px); overflow:auto; }
 #feature-editor .modal.compact-confirmation { max-width:460px; }
-#forgotten-date .cal-popover,#forgotten-time .cal-popover.time-popover,#version-goal-date .cal-popover,#version-start .cal-popover,#version-end .cal-popover,#version-item-end .cal-popover,#general-date .cal-popover,#d2-objective-date .cal-popover,#upcoming-date .cal-popover { position:relative; inset:auto; width:100%; max-width:336px; margin-top:8px; }
+#forgotten-date .cal-popover,#forgotten-time .cal-popover.time-popover,#version-goal-date .cal-popover,#version-start .cal-popover,#general-date .cal-popover,#d2-objective-date .cal-popover,#upcoming-date .cal-popover { position:relative; inset:auto; width:100%; max-width:336px; margin-top:8px; }
 .d2-section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 .d2-section-head h4 { margin:0; font-size:13px; }
 .d2-section-head [data-d2="run-hltb"] { position:relative; top:-4px; }
@@ -14993,7 +14993,8 @@ var EXTRA_ACCENT_PRESETS = {
       const end = next ? addDays(next.start, -1) : null;
       const when = version.start > today ? 'upcoming' : index < list.length - 1 && list[index + 1].start <= today || end && end < today ? 'past' : 'current';
       const items = version.items.map(item => {
-        const until = item.end || (item.kind === 'event' ? end : null);
+        // Events end with their version. Older items may hold their own end date, which is no longer used.
+        const until = item.kind === 'event' ? end : null;
         return { item, until, missed:!item.doneOn && !!until && until < today };
       });
       const left = items.filter(row => !row.item.doneOn && !row.missed), done = items.filter(row => row.item.doneOn).length;
@@ -15334,7 +15335,7 @@ var EXTRA_ACCENT_PRESETS = {
       '<label class="d2-field">Title<input id="version-title" type="text" maxlength="80" autocomplete="off" value="' + milestoneAttr(original?.title || '') + '"></label>' +
       (suggested ? '<button type="button" class="btn-ghost btn-sm" id="version-suggest">Use ' + escHtml(short(suggested.start)) + '</button><p class="backup-hint version-suggestion">Suggested from the ' + versionCount(suggested.length, 'day') + ' of ' + escHtml(versionName(suggested.from)) + '. Check the real date.</p>' : '') +
       versionDateField('version-start', 'Start date') + '<label class="d2-field">Quest name<input id="version-quest" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original?.quest || '') + '"></label>' +
-      (copyable.length ? '<label class="d2-field">Copy content list from<select id="version-copy"><option value="">None</option>' + copyable.map(version => '<option value="' + milestoneAttr(version.id) + '">' + escHtml(versionName(version) + ' (' + versionCount(version.items.length, 'item') + ')') + '</option>').join('') + '</select></label><p class="backup-hint">Copies names, types and hours. Ticks and last days are left out.</p>' : '') +
+      (copyable.length ? '<label class="d2-field">Copy content list from<select id="version-copy"><option value="">None</option>' + copyable.map(version => '<option value="' + milestoneAttr(version.id) + '">' + escHtml(versionName(version) + ' (' + versionCount(version.items.length, 'item') + ')') + '</option>').join('') + '</select></label><p class="backup-hint">Copies names, types and hours. Ticks are left out.</p>' : '') +
       '<label class="d2-field">Notes (optional)<textarea id="version-note" rows="3" maxlength="1000">' + escHtml(original?.note || '') + '</textarea></label>' +
       '<p class="backup-hint">The version runs until the next one starts.</p>' + (original ? versionRemoveButton('Delete version') : ''), () => {
         const value = id => document.getElementById(id).value.trim();
@@ -15375,23 +15376,20 @@ var EXTRA_ACCENT_PRESETS = {
   function editVersionItem(gameId, versionId, itemId = null) {
     const version = contentEntry(gameId)?.versions?.list.find(entry => entry.id === versionId), original = version?.items.find(item => item.id === itemId);
     if (!version) return;
-    let endField;
     d2Edit(original ? 'Edit content' : 'Add content to ' + versionName(version),
       (original ? '<label class="d2-field">Name<input id="version-item-name" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original.name) + '"></label>' :
         '<label class="d2-field">Names, one per line<textarea id="version-item-name" rows="5" placeholder="Main story&#10;New area"></textarea></label>') +
       '<label class="d2-field">Type<select id="version-item-kind">' + Object.entries(VERSION_ITEM_KINDS).map(([key, label]) => '<option value="' + key + '"' + (key === (original?.kind || 'story') ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
       '<label class="d2-field">Hours ' + (original ? '' : 'each ') + '(optional)<input id="version-item-hours" type="text" inputmode="decimal" maxlength="6" autocomplete="off" value="' + (original?.hours ?? '') + '"></label>' +
-      versionDateField('version-item-end', 'Last day (optional)') + '<p class="backup-hint">Events without a last day end with their version.</p>' + (original ? versionRemoveButton('Remove content') : ''), () => {
+      '<p class="backup-hint">Events end with their version.</p>' + (original ? versionRemoveButton('Remove content') : ''), () => {
         const names = document.getElementById('version-item-name').value.split('\n').map(name => name.trim()).filter(Boolean), raw = document.getElementById('version-item-hours').value.trim();
-        const hours = /^\d+([.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN, kind = document.getElementById('version-item-kind').value, end = endField.value;
+        const hours = /^\d+([.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN, kind = document.getElementById('version-item-kind').value;
         if (!names.length) throw Error('Enter a name.');
         if (names.some(name => name.length > 120)) throw Error('Keep each name to 120 characters.');
         if (raw && !(hours > 0 && hours <= 1000)) throw Error('Enter hours as a number above 0, such as 2.5.');
-        if (end && end < version.start) throw Error('The last day cannot be before the version starts.');
         const apply = (item, name) => {
           Object.assign(item, { name, kind });
           if (raw) item.hours = hours; else delete item.hours;
-          if (end) item.end = end; else delete item.end;
           return item;
         };
         updateVersion(gameId, versionId, saved => {
@@ -15405,8 +15403,7 @@ var EXTRA_ACCENT_PRESETS = {
           }
           versionsOpen.set(versionId, true);
         });
-      }, 'Save', null, { onClose:() => mxFieldRegistry.delete('version-item-end') });
-    endField = createCalField('version-item-end'); endField.value = original?.end || '';
+      }, 'Save');
     if (original) document.getElementById('version-remove').onclick = () => {
       document.getElementById('d2-editor-cancel').click();
       try { removeVersionItem(gameId, versionId, itemId); } catch (error) { toast(error.message); }

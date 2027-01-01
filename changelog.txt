@@ -4,6 +4,7 @@ PlayDex - Changelog
 Unreleased
 -------------------
 - Versions now need a title and a quest name, shown in the version’s details and found by Search. It replaces the version’s last day, so a version always runs until the next one starts.
+- Version content no longer has its own last day; events end with their version.
 
 Version 11.2.0
 -------------------
