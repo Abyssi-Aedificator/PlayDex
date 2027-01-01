@@ -288,6 +288,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `drawRecapImage()` uses `recapMetrics()` and `recapCounts()` so the picture always matches the recap card. Never draw covers on it: linked images taint the canvas and block export.
 - `searchLibrary()` builds the header search results from saved records on each input; never store an index. The search opens as a native `<dialog>`, which must close before a result opens an app modal, because modals render beneath the top layer. Letter shortcuts stay off while any `dialog[open]` exists.
 - The full-screen timer is a `<dialog>` driven by `updateFocusTimer()` in the timer loop. It closes itself when the session ends or any `.modal-overlay` opens, because alerts render beneath it. Enter full screen before `showModal()`.
+- Manifest `shortcuts` open `#start`, `#log` and `#search`, handled by `runLaunchShortcut()` after the boot splash and on `hashchange`. Keep the manifest URLs and that list in step; `#gacha` belongs to notifications.
 
 ## Release notes
 

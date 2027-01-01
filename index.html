@@ -9793,6 +9793,26 @@ var EXTRA_ACCENT_PRESETS = {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeFocusTimer(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('focus-timer').open) holdFocusTimerScreen(); });
 
+  // --- App icon shortcuts (manifest "shortcuts") ---
+  function runLaunchShortcut() {
+    const action = location.hash.slice(1);
+    if (!['start', 'log', 'search'].includes(action)) return;
+    // Clear the address so reloading does not repeat the action.
+    history.replaceState(null, '', location.pathname + location.search);
+    if (libraryConversionBlocked) return;
+    if (action === 'search') { openSearch(); return; }
+    goTab('today');
+    if (document.querySelector('.modal-overlay.open, dialog[open]')) return;
+    if (action === 'log') openAddSessionModal();
+    else if (!activeSession) {
+      document.getElementById('start-game-card').scrollIntoView({ block: 'nearest' });
+      document.querySelector('#start-game-buttons button')?.focus({ preventScroll: true });
+    }
+  }
+  // Runs before the other startup prompts, which already wait for open dialogs.
+  document.addEventListener('playdex-ready', runLaunchShortcut, { capture: true });
+  window.addEventListener('hashchange', () => { if (!document.getElementById('boot-splash')) runLaunchShortcut(); });
+
   document.getElementById('quest-board-select').addEventListener('change', e => {
     settings.questView = e.target.value;
     saveSettings(settings);

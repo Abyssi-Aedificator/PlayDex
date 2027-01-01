@@ -12,6 +12,7 @@ Unreleased
 - Create an image of your monthly or yearly recap in Stats to save or share.
 - Search games, playthroughs, milestones, upcoming games, notes and sessions together from the header or with Ctrl+K.
 - Open a full-screen timer for the running session that keeps the screen on, with Pause and Stop.
+- Hold or right-click the installed app icon to start a session, log a past session or search, where the device supports it.
 
 Version 10.6.0
 -------------------
