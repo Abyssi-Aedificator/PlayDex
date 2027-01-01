@@ -7,6 +7,9 @@ Unreleased
 - Start a Game shows your games as a grid of covers instead of a list of names.
 - The live session card shows the full cover and takes its colours from it.
 - Resume playthrough only appears when it is for a different game than Continue.
+- Today shows playtime, daily goal, goal streak and weekly goal as four small tiles, next to Continue on larger screens.
+- Session filters open from a Filters button on every screen size, leaving Today, 7 days and All in view.
+- A planned rest day no longer resets the goal streak shown on Today to zero.
 
 Version 11.4.1
 -------------------

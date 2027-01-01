@@ -407,13 +407,10 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .session-ranges { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
   #session-ranges { flex:1; flex-wrap:nowrap; margin:0; min-width:0; }
   #session-ranges .top-period { min-height:38px; padding-left:8px; padding-right:8px; min-width:0; }
-  #session-filter-toggle { display:none; flex-shrink:0; white-space:nowrap; }
-  @media (max-width:767px) {
-    #session-filter-toggle { display:block; }
-    .session-filters:not(.filters-open) { padding-bottom:12px; }
-    .session-filters:not(.filters-open) .session-ranges { margin-bottom:0; }
-    .session-filters:not(.filters-open) #session-filter-body { display:none; }
-  }
+  #session-filter-toggle { flex-shrink:0; white-space:nowrap; }
+  .session-filters:not(.filters-open) { padding-bottom:12px; }
+  .session-filters:not(.filters-open) .session-ranges { margin-bottom:0; }
+  .session-filters:not(.filters-open) #session-filter-body { display:none; }
   .session-filter-fields { display:grid; grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr)); gap:12px; align-items:end; }
   .session-filter-field { min-width:0; }
   .session-filter-field > label { display:block; color:var(--text2); font-size:.72rem; font-weight:600; margin-bottom:7px; }
@@ -1133,21 +1130,26 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   #target-text { color:var(--text2); font-size:.78rem; font-variant-numeric:tabular-nums; text-align:right; }
 
   /* Today summary */
-  .big-time {
-    font-size: 2.8rem;
-    font-weight: 800;
-    text-align: center;
-    margin-bottom: 4px;
-    font-variant-numeric: tabular-nums;
-  }
-  .big-time.tick { animation: tick 0.35s ease; }
-
-  .big-time-label {
-    text-align: center;
-    font-size: 0.75rem;
-    color: var(--text2);
-    margin-bottom: 14px;
-  }
+  #today-summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  /* Names the group for screen readers and section navigation; each tile shows its own label. */
+  :root #today-glance-heading { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root #today-summary-cards .today-tile { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 14px 16px; }
+  .tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tile-label { font-size: 0.8rem; font-weight: 600; line-height: 1.5; color: var(--text2); }
+  .tile-value { margin: 4px 0 2px; font-size: 1.6rem; font-weight: 750; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tile-value.tick { animation: tick 0.35s ease; transform-origin: left center; }
+  .tile-note { font-size: 0.75rem; line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; }
+  .tile-streak { display: flex; align-items: center; gap: 6px; }
+  .tile-streak svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--yellow-ink); }
+  .tile-streak.off svg { color: var(--text3); }
+  .today-tile .progress-track { height: 8px; margin-top: auto; }
+  .today-tile .tile-note + .progress-track { margin-top: 10px; }
+  .tile-action { position: relative; flex-shrink: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 600; line-height: 1.5; cursor: pointer; }
+  /* A larger touch area than the text, without making the tile taller. */
+  .tile-action::before { content: ''; position: absolute; inset: -12px -14px; }
+  :root #btn-goal-edit { min-width: 0; min-height: 0; padding: 0; }
+  .tile-action:hover:not(:disabled) { text-decoration: underline; }
+  .tile-action:disabled { color: var(--text3); cursor: default; }
 
   .breakdown-list { list-style: none; }
 
@@ -2869,16 +2871,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     margin-bottom: 6px;
   }
 
-  /* Goal progress */
-  .goal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-
-  .goal-text { font-size: 0.85rem; color: var(--text2); }
-  .goal-text strong { color: var(--text); }
   .goal-week-budget { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); color:var(--text2); font-size:.8rem; }
   .goal-week-budget strong { color:var(--text); font-variant-numeric:tabular-nums; }
 
@@ -2915,31 +2907,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     from { background-position: 130% 0; }
     to { background-position: -120% 0; }
   }
-
-  .goal-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 10px;
-  }
-
-  .streak-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--yellow);
-    background: var(--yellow-dim);
-    border: 1px solid var(--yellow);
-    padding: 4px 10px;
-    border-radius: 999px;
-    box-shadow: 0 4px 14px -8px var(--yellow);
-  }
-
-  .streak-pill.off { color: var(--text3); background: var(--surface2); border-color: var(--border); }
-  .streak-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
-  .streak-pill.tick { animation: tick 0.35s ease; }
 
   /* Profile tab — player profile */
   .profile-hero {
@@ -4015,19 +3982,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .live-chase b { color: inherit; }
 
-  .btn-goal-edit {
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--text2);
-    padding: 4px 12px;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: border-color 0.2s, color 0.2s, background 0.2s;
-  }
-  .btn-goal-edit:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
 
   /* Stats cards */
   .stat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 6px; }
@@ -4466,7 +4420,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   /* Tablet adjustments */
   @media (min-width: 768px) {
     .app-content { padding: 28px 28px 96px; }
-    .big-time { font-size: 3.6rem; }
     .active-session .elapsed { font-size: 3rem; }
     .bar-chart { gap: 12px; }
     .bar-track { height: 160px; }
@@ -4702,14 +4655,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     font-family: var(--md-font);
     letter-spacing: 0.1px;
   }
-  /* display-large, for the elapsed timer. Weight 500 rather than the spec's 400
-     so a live-updating timer stays legible; size is fixed by the M3 scale. */
-  :root[data-ui="material"] .big-time {
-    font-size: 45px;
-    font-weight: 500;
-    letter-spacing: -1px;
-  }
-  /* title-large */
   :root[data-ui="material"] .stat-value {
     font-size: 22px;
     font-weight: 500;
@@ -4814,8 +4759,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     border-radius: var(--md-lg);
     box-shadow: none;
   }
-  :root[data-ui="material"] .active-session .big-time,
-  :root[data-ui="material"] .active-session .big-time-label,
   :root[data-ui="material"] .active-session .elapsed {
     color: var(--md-on-primary-container);
   }
@@ -4878,13 +4821,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     color: var(--md-on-surface-variant);
     border-radius: var(--md-full);
   }
-  :root[data-ui="material"] .btn-goal-edit {
-    border-color: var(--md-outline);
-    color: var(--md-primary);
-    border-radius: var(--md-full);
-    font-weight: 500;
-  }
-
   /* --- State layers --------------------------------------------------------
      The M3 signature: a currentColor overlay at 8% hover / 10% focus /
      12% pressed. Excludes .dbx-toggle input and .progress-fill, whose ::after
@@ -5231,18 +5167,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     color: var(--md-on-secondary-container);
     font-weight: 500;
   }
-  :root[data-ui="material"] .streak-pill {
-    border-radius: var(--md-sm);
-    background: var(--md-tertiary-container);
-    border-color: transparent;
-    color: var(--md-on-tertiary-container);
-  }
-  :root[data-ui="material"] .streak-pill.off {
-    background: var(--md-surface-container-highest);
-    border-color: transparent;
-    color: var(--md-on-surface-variant);
-  }
-
   /* --- Dialogs ------------------------------------------------------------- */
   :root[data-ui="material"] .modal-overlay.open { background: rgba(0, 0, 0, 0.32); }
   :root[data-ui="material"] .modal {
@@ -5432,7 +5356,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   :root[data-ui="material"] .card { border:0; border-radius:24px; padding:24px; background:var(--md-surface-container-low); margin-bottom:16px; box-shadow:none; }
   :root[data-ui="material"] .card:hover { box-shadow:none; transform:none; }
   :root[data-ui="material"] .card-header { font:600 16px/24px var(--md-font); letter-spacing:0; color:var(--md-on-surface); margin-bottom:16px; text-transform:none; }
-  :root[data-ui="material"] .big-time { font:500 45px/52px var(--md-font); font-variant-numeric:tabular-nums; letter-spacing:-1px; }
+  :root[data-ui="material"] .tile-value { font:600 26px/32px var(--md-font); font-variant-numeric:tabular-nums; letter-spacing:0; }
   :root[data-ui="material"] .stat-value { font:600 24px/32px var(--md-font); }
   :root[data-ui="material"] .stat-label,:root[data-ui="material"] .bar-label { font:500 12px/16px var(--md-font); color:var(--md-on-surface-variant); }
   :root[data-ui="material"] .stat-box { background:var(--md-surface-container); padding:16px; border:0; border-radius:20px; }
@@ -5449,7 +5373,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   :root[data-ui="material"] .btn-ghost { border:0; background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
   :root[data-ui="material"] .modal-actions .btn-ghost { background:transparent; color:var(--md-primary); }
   :root[data-ui="material"] .btn-danger,:root[data-ui="material"] .btn-stop { background:var(--md-error); color:var(--md-on-error); }
-  :root[data-ui="material"] .btn-icon,:root[data-ui="material"] .session-edit,:root[data-ui="material"] .session-sync,:root[data-ui="material"] .session-delete,:root[data-ui="material"] .btn-goal-edit,:root[data-ui="material"] .name-edit-btn { min-width:48px; min-height:48px; padding:12px!important; border:0; border-radius:24px; display:inline-flex; align-items:center; justify-content:center; background:transparent; color:var(--md-primary); margin-left:0; font:500 14px/20px var(--md-font); }
+  :root[data-ui="material"] .btn-icon,:root[data-ui="material"] .session-edit,:root[data-ui="material"] .session-sync,:root[data-ui="material"] .session-delete,:root[data-ui="material"] .name-edit-btn { min-width:48px; min-height:48px; padding:12px!important; border:0; border-radius:24px; display:inline-flex; align-items:center; justify-content:center; background:transparent; color:var(--md-primary); margin-left:0; font:500 14px/20px var(--md-font); }
   :root[data-ui="material"] .btn-icon svg,:root[data-ui="material"] .mx-symbol { width:24px; height:24px; fill:currentColor; flex-shrink:0; }
   :root[data-ui="material"] .btn-icon.danger,:root[data-ui="material"] .session-delete { color:var(--md-error); }
   :root[data-ui="material"] button:disabled { opacity:.38; cursor:default; transform:none; }
@@ -5743,22 +5667,12 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root:is([data-ui="classic"],:not([data-ui])) .rotation-budget-meter.over-budget { border-color:var(--red); }
 :root:is([data-ui="classic"],:not([data-ui])) .classic-milestone-progress { display:block; margin:4px 0 16px; }
 :root:is([data-ui="classic"],:not([data-ui])) .classic-milestone-fill { display:block; background:var(--accent); }
-:root:is([data-ui="classic"],:not([data-ui])) .card:has(> .goal-header) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 12px; align-items:center; }
-:root:is([data-ui="classic"],:not([data-ui])) .card:has(> .goal-header) > .card-header { grid-column:1; grid-row:1; margin:0; }
-:root:is([data-ui="classic"],:not([data-ui])) :is(.goal-header,.goal-footer) { display:contents; }
-:root:is([data-ui="classic"],:not([data-ui])) .goal-header #goal-text { grid-column:1; grid-row:2; }
-:root:is([data-ui="classic"],:not([data-ui])) #btn-goal-edit { grid-column:2; grid-row:1; justify-self:end; }
-:root:is([data-ui="classic"],:not([data-ui])) #goal-percent { grid-column:2; grid-row:2; text-align:right; font-variant-numeric:tabular-nums; }
-:root:is([data-ui="classic"],:not([data-ui])) #goal-track { grid-column:1 / -1; grid-row:3; margin:0; }
-:root:is([data-ui="classic"],:not([data-ui])) #streak-pill { grid-column:1 / -1; grid-row:4; justify-self:start; }
-:root:is([data-ui="classic"],:not([data-ui])) .goal-week-budget { grid-column:1 / -1; grid-row:5; }
 :root:is([data-ui="classic"],:not([data-ui])) .game-item.archived { opacity:1; }
 :root:is([data-ui="classic"],:not([data-ui])) .game-item.archived .game-item-name { text-decoration:none; color:var(--text2); font-weight:500; }
 :root:is([data-ui="classic"],:not([data-ui])) .classic-archived-label { display:inline-flex; align-items:center; padding:2px 6px; font-size:10px; line-height:16px; color:var(--text2); border:1px solid var(--border); border-radius:6px; background:var(--surface2); flex-shrink:0; }
 :root:is([data-ui="classic"],:not([data-ui])) .game-item.archived .game-item-name-row { flex-wrap:wrap; row-gap:5px; }
 @media(max-width:450px) {
  :root:is([data-ui="classic"],:not([data-ui])) .game-item-actions { flex-wrap:wrap; justify-content:flex-end; row-gap:6px; }
- :root:is([data-ui="classic"],:not([data-ui])) #goal-percent { font-size:12px; }
 }
 
 
@@ -5798,10 +5712,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .card:hover { transform:none; box-shadow:var(--shadow-soft); }
 :root[data-ui="apple"] .card-header { color:var(--text); font-size:17px; font-weight:600; line-height:1.35; letter-spacing:-.025em; text-transform:none; gap:0; margin-bottom:18px; }
 :root[data-ui="apple"] .card-header::before { display:none; }
-:root[data-ui="apple"] .big-time { color:var(--text); font-size:clamp(42px,5vw,58px); font-weight:600; letter-spacing:-.045em; font-variant-numeric:tabular-nums; text-shadow:none; }
 :root[data-ui="apple"] :is(.stat-value,.dash-value) { font-weight:600; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
 :root[data-ui="apple"] .stat-value { font-size:26px; line-height:1.25; }
-:root[data-ui="apple"] :is(.stat-label,.big-time-label,.modal-subheader) { color:var(--text2); font-size:12px; letter-spacing:.01em; }
+:root[data-ui="apple"] :is(.stat-label,.modal-subheader) { color:var(--text2); font-size:12px; letter-spacing:.01em; }
 :root[data-ui="apple"] .tab-bar { display:grid; grid-template-columns:repeat(var(--mx-tab-columns,6),minmax(0,1fr)); gap:2px; width:calc(100% - 24px); max-width:900px; left:50%; right:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); padding:6px; box-sizing:border-box; background:var(--apple-glass-solid); border:1px solid var(--glass-border); border-radius:28px; box-shadow:0 8px 30px rgba(0,0,0,.14); }
 :root[data-ui="apple"] .tab-btn { position:relative; min-width:0; min-height:50px; padding:6px 2px; border-radius:21px; color:var(--text2); font-size:11px; font-weight:500; line-height:1.15; gap:4px; transition:background .2s cubic-bezier(.4,0,.2,1),color .2s cubic-bezier(.4,0,.2,1); }
 :root[data-ui="apple"] .tab-btn .tab-icon { width:23px; height:23px; transform:none; }
@@ -5810,15 +5723,15 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .tab-btn::after,:root[data-ui="apple"] .tab-btn::before { display:none; }
 :root[data-ui="apple"] .tab-btn:hover { background:var(--surface2); transform:none; }
 :root[data-ui="apple"] .tab-btn.active:hover { background:var(--accent-dim); }
-:root[data-ui="apple"] :is(.btn,.btn-primary,.btn-ghost,.btn-icon,.session-edit,.session-sync,.session-delete,.btn-goal-edit,.name-edit-btn,.sync-btn,.install-btn) { box-sizing:border-box; min-height:44px; font-size:14px; font-weight:600; line-height:1.3; border-radius:14px; box-shadow:none; text-shadow:none; transition:background .2s cubic-bezier(.4,0,.2,1),transform .2s cubic-bezier(.4,0,.2,1); }
+:root[data-ui="apple"] :is(.btn,.btn-primary,.btn-ghost,.btn-icon,.session-edit,.session-sync,.session-delete,.name-edit-btn,.sync-btn,.install-btn) { box-sizing:border-box; min-height:44px; font-size:14px; font-weight:600; line-height:1.3; border-radius:14px; box-shadow:none; text-shadow:none; transition:background .2s cubic-bezier(.4,0,.2,1),transform .2s cubic-bezier(.4,0,.2,1); }
 :root[data-ui="apple"] :is(.btn-primary,.btn-start,.btn-pause) { background:var(--apple-tint); color:var(--apple-on-accent); border:1px solid transparent; padding:11px 18px; }
 :root[data-ui="apple"] :is(.btn-primary,.btn-start,.btn-pause):hover { filter:brightness(.95); transform:none; box-shadow:none; }
 :root[data-ui="apple"] :is(.btn,.btn-primary,.btn-ghost,.btn-icon):active:not(:disabled) { transform:scale(.98); }
 :root[data-ui="apple"] .btn-stop { background:var(--red-dim); border:1px solid transparent; color:var(--red); box-shadow:none; }
 :root[data-ui="apple"] .has-cover .btn-stop { background:linear-gradient(var(--red-dim),var(--red-dim)),var(--surface); }
 :root[data-ui="apple"] .btn-danger { background:var(--red-dim); border-color:transparent; color:var(--red); }
-:root[data-ui="apple"] :is(.btn-ghost,.btn-goal-edit,.name-edit-btn,.session-edit,.session-sync,.sync-btn,.install-btn) { padding:10px 14px; border:1px solid transparent; background:var(--surface2); color:var(--apple-ink); }
-:root[data-ui="apple"] :is(.btn-ghost,.btn-goal-edit,.session-edit,.sync-btn,.install-btn):hover { background:var(--surface3); border-color:transparent; transform:none; }
+:root[data-ui="apple"] :is(.btn-ghost,.name-edit-btn,.session-edit,.session-sync,.sync-btn,.install-btn) { padding:10px 14px; border:1px solid transparent; background:var(--surface2); color:var(--apple-ink); }
+:root[data-ui="apple"] :is(.btn-ghost,.session-edit,.sync-btn,.install-btn):hover { background:var(--surface3); border-color:transparent; transform:none; }
 :root[data-ui="apple"] .btn-accent { background:var(--accent-dim); color:var(--apple-ink); border-color:transparent; }
 :root[data-ui="apple"] .btn-icon { display:inline-flex; justify-content:center; align-items:center; width:44px; height:44px; padding:10px; border:0; background:var(--surface2); color:var(--text2); }
 :root[data-ui="apple"] .btn-icon svg { width:19px; height:19px; }
@@ -5879,7 +5792,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .rotation-percent { color:var(--apple-ink); background:var(--accent-dim); font-size:12px; font-weight:600; border-radius:8px; }
 :root[data-ui="apple"] .rotation-budget-meter-label { font-size:12px; align-items:baseline; }
 :root[data-ui="apple"] .active-session { border:1px solid var(--border); border-radius:26px; box-shadow:var(--shadow-soft); }
-:root[data-ui="apple"] :is(.active-session .big-time,.active-session.paused .big-time) { font-weight:600; text-shadow:none; }
+:root[data-ui="apple"] :is(.active-session .elapsed,.active-session.paused .elapsed) { font-weight:600; text-shadow:none; }
 :root[data-ui="apple"] .active-session .active-game-name { font-size:23px; line-height:1.25; letter-spacing:-.035em; }
 :root[data-ui="apple"] .live-indicator { font-weight:600; box-shadow:none; }
 :root[data-ui="apple"] .modal-overlay { background:rgba(0,0,0,.38); padding:20px 16px; }
@@ -5900,7 +5813,6 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .boot-bar { height:4px; border:0; background:var(--surface3); border-radius:999px; }
 :root[data-ui="apple"] .boot-bar > span { background:var(--apple-tint); box-shadow:none; }
 :root[data-ui="apple"] #toast { bottom:calc(var(--mx-nav-height,132px) + 24px + env(safe-area-inset-bottom,0px)); max-width:min(420px,calc(100vw - 32px)); padding:14px 18px; background:var(--apple-glass-solid); color:var(--text); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); font-size:14px; }
-:root[data-ui="apple"] .streak-pill { box-shadow:none; border:0; }
 @supports ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))) {
  :root[data-ui="apple"] :is(header,.tab-bar,#toast) { background:var(--apple-glass); backdrop-filter:blur(24px) saturate(160%); -webkit-backdrop-filter:blur(24px) saturate(160%); }
 }
@@ -6015,7 +5927,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
  border-radius:999px; background:var(--apple-tint); color:var(--apple-on-accent);
  border:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.1);
 }
-:root[data-ui="apple"] :is(.btn-ghost,.btn-goal-edit,.session-edit,.session-sync,.sync-btn,.install-btn,.btn-accent) {
+:root[data-ui="apple"] :is(.btn-ghost,.session-edit,.session-sync,.sync-btn,.install-btn,.btn-accent) {
  background:var(--surface2); color:var(--text); border:0; border-radius:999px;
 }
 :root[data-ui="apple"] .btn-ghost.btn-danger { background:var(--red-dim); color:var(--red); }
@@ -6730,16 +6642,30 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="live-chase" id="live-chase" style="display:none"></div>
     </div>
 
-    <div id="today-summary-cards">
-    <div class="card">
-      <div class="card-header">Total Playtime Today</div>
-      <div class="big-time" id="today-total">0:00:00</div>
-      <div class="big-time-label" id="today-sessions-count">0 sessions</div>
-    </div>
-
-
-
-    </div>
+    <section id="today-summary-cards" aria-labelledby="today-glance-heading">
+      <h2 class="card-header" id="today-glance-heading">Today at a glance</h2>
+      <div class="card today-tile">
+        <span class="tile-label">Played today</span>
+        <strong class="tile-value" id="today-total">0:00:00</strong>
+        <span class="tile-note" id="today-sessions-count">0 sessions</span>
+      </div>
+      <div class="card today-tile">
+        <span class="tile-head"><span class="tile-label">Daily goal</span><button class="tile-action" id="btn-goal-edit" type="button" aria-label="Edit daily goal">Edit</button></span>
+        <strong class="tile-value" id="goal-text">Not set</strong>
+        <span class="tile-note" id="goal-percent"></span>
+        <div class="progress-track" id="goal-track" style="display:none"><div class="progress-fill" id="goal-fill"></div></div>
+      </div>
+      <div class="card today-tile">
+        <span class="tile-label">Goal streak</span>
+        <strong class="tile-value tile-streak off" id="streak-pill">0 days</strong>
+        <span class="tile-note" id="streak-note"></span>
+      </div>
+      <div class="card today-tile">
+        <span class="tile-label">Weekly goal</span>
+        <strong class="tile-value" id="goal-week-budget">Not set</strong>
+        <span class="tile-note" id="goal-week-average"></span>
+      </div>
+    </section>
 
     <section class="card" id="backup-reminder-card" hidden><h2 class="card-header">Back up your library</h2><p class="backup-hint" id="backup-reminder-text"></p><div class="backup-actions"><button type="button" class="btn btn-start" id="backup-reminder-save">Save backup</button><button type="button" class="btn-ghost" id="backup-reminder-later">Remind me in a week</button></div></section>
     <section class="card" id="today-upcoming-card" hidden><div class="upcoming-heading"><h2 class="card-header">Upcoming releases</h2><button type="button" class="btn-ghost" id="today-upcoming-view">View all</button></div><div id="today-upcoming-list"></div></section>
@@ -6762,23 +6688,6 @@ var EXTRA_ACCENT_PRESETS = {
       </div>
       <div id="resume-playthrough-milestone"></div>
     </section>
-    <div class="card">
-      <div class="card-header">Today&rsquo;s Goal</div>
-      <div class="goal-header">
-        <span class="goal-text" id="goal-text">No goal set</span>
-        <button class="btn-goal-edit" id="btn-goal-edit">Edit</button>
-      </div>
-      <div class="progress-track" id="goal-track" style="display:none">
-        <div class="progress-fill" id="goal-fill"></div>
-      </div>
-      <div class="goal-footer">
-        <span class="streak-pill off" id="streak-pill"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 3.5-1.5 5-3 7-1.8 2.4-2 4.2-2 6a5 5 0 0 0 10 0c0-1.8-.7-3.2-1.5-4.5.5 1 .7 2 .5 3a3 3 0 0 1-3 3c-.6 0-1.2-.3-1.5-.8 1.5.3 3-1 3-3 .1-2.5.1-4.3-.3-5.7C12.8 8.6 12.4 5.5 12 2z"/></svg> 0-day streak</span>
-        <span class="goal-text" id="goal-percent"></span>
-      </div>
-      <div class="goal-week-budget"><span>Weekly goal (7 days)</span><strong id="goal-week-budget">0:00:00</strong></div>
-      <div class="goal-week-budget" style="grid-row:6"><span id="goal-week-average-label">Daily average (last week)</span><strong id="goal-week-average">0s</strong></div>
-    </div>
-
     <div class="card" id="start-game-card">
       <div class="card-header">Start a Game</div>
       <div class="field-group"><label for="start-platform">Platform</label><select id="start-platform"></select></div>
@@ -10804,7 +10713,8 @@ var EXTRA_ACCENT_PRESETS = {
     const automatic = !!settings.autoDailyGoal;
     document.getElementById('setAutoDailyGoal').checked = automatic;
     document.getElementById('btn-goal-edit').disabled = automatic;
-    document.getElementById('btn-goal-edit').textContent = automatic ? 'Automatic' : 'Edit';
+    document.getElementById('btn-goal-edit').textContent = automatic ? 'Auto' : 'Edit';
+    document.getElementById('btn-goal-edit').setAttribute('aria-label', automatic ? 'Daily goal is set automatically' : 'Edit daily goal');
     document.getElementById('goal-hours').disabled = automatic;
     document.getElementById('goal-save').disabled = automatic;
     const goalMin = effectiveDailyGoalMinutes();
@@ -10816,41 +10726,34 @@ var EXTRA_ACCENT_PRESETS = {
     const monthly=settings.autoGoalDays===30;
     lastRenderedGoalLock=monthly?monthlyGoalLockDate():null;
     const cutoff=addDays(monthly?lastRenderedGoalLock:dateKey(getWeekBounds().start),-1);
-    const period=monthly?'last 30 days':'last week';
-    document.getElementById('goal-week-average-label').textContent=
-      'Daily average ('+period+') · through '+fmtDateShort(cutoff+'T12:00:00');
-    document.getElementById('goal-week-average').textContent = (monthly?monthlyGoalHours(lastRenderedGoalLock):lastWeekAverageHours())+'h';
+    const averageEl = document.getElementById('goal-week-average');
+    averageEl.textContent = 'Averaged ' + (monthly?monthlyGoalHours(lastRenderedGoalLock):lastWeekAverageHours()) + 'h a day ' + (monthly ? 'over the last 30 days' : 'last week');
+    averageEl.title = 'Through ' + fmtDateShort(cutoff+'T12:00:00');
     const goalText = document.getElementById('goal-text');
     const track = document.getElementById('goal-track');
     const fill = document.getElementById('goal-fill');
     const percentEl = document.getElementById('goal-percent');
-    const streakEl = document.getElementById('streak-pill');
+    const streakEl = document.getElementById('streak-pill'), streakNote = document.getElementById('streak-note');
 
     if (goalMin <= 0) {
-      goalText.textContent = 'No goal set';
+      goalText.textContent = 'Not set';
       track.style.display = 'none';
       percentEl.textContent = '';
-      streakEl.classList.add('off');
-      streakEl.innerHTML = iconSvg('streak') + ' 0-day streak';
-      lastStreak = 0;
-      return;
-    }
-
-    const goalMs = goalMin * 60000;
-    const pct = Math.min(100, Math.round(todayTotal / goalMs * 100));
-    goalText.textContent = 'Goal: ' + fmtDurationMinutes(goalMs);
-    track.style.display = '';
-    fill.style.width = Math.max(0, pct) + '%';
-    percentEl.textContent = fmtDurationMinutes(todayTotal) + ' of ' + fmtDurationMinutes(goalMs) + ' (' + pct + '%)';
-
-    const streak = computeStreak();
-    if (streak > 0) {
-      streakEl.classList.remove('off');
-      streakEl.innerHTML = iconSvg('streak') + ' ' + streak + '-day streak';
     } else {
-      streakEl.classList.add('off');
-      streakEl.innerHTML = iconSvg('streak') + ' 0-day streak';
+      const goalMs = goalMin * 60000;
+      const pct = Math.min(100, Math.round(todayTotal / goalMs * 100));
+      goalText.textContent = pct + '%';
+      track.style.display = '';
+      fill.style.width = Math.max(0, pct) + '%';
+      percentEl.textContent = fmtDurationMinutes(todayTotal) + ' of ' + fmtDurationMinutes(goalMs);
     }
+
+    // Planned rest days have no goal but do not break a streak.
+    const hasGoal = goalMin > 0 || !!settings.plannerDayBudgets;
+    const streak = hasGoal ? computeStreak() : 0;
+    streakEl.classList.toggle('off', streak === 0);
+    streakEl.innerHTML = iconSvg('streak') + streak + (streak === 1 ? ' day' : ' days');
+    streakNote.textContent = streak ? 'Daily goal met in a row' : goalMin > 0 ? 'Meet today\u2019s goal to start one' : hasGoal ? 'Starts on your next planned day' : 'Needs a daily goal';
     if (streak !== lastStreak) {
       lastStreak = streak;
       streakEl.classList.remove('tick');
@@ -21023,7 +20926,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   // Weekly planner keeps native rotation IDs, targets and weekdays for all existing views.
   const d2NativeDaily=effectiveDailyGoalMinutes,d2NativeGoal=renderGoal;
   effectiveDailyGoalMinutes=function(){return settings.plannerDayBudgets?(Number(settings.plannerDayHours?.[plannedWeekdays[new Date().getDay()]])||0)*60:d2NativeDaily();};
-  renderGoal=function(){d2NativeGoal();document.getElementById('setAutoDailyGoal').disabled=!!settings.plannerDayBudgets;if(settings.plannerDayBudgets){document.getElementById('goal-hours').disabled=true;document.getElementById('goal-save').disabled=true;document.getElementById('goal-week-budget').textContent=fmtDurationMinutes(weeklyRotationBudgetMinutes()*60000);if(!effectiveDailyGoalMinutes())document.getElementById('goal-text').textContent='No playtime planned today';const button=document.getElementById('btn-goal-edit');button.disabled=true;button.textContent='Weekly planner';}};
+  renderGoal=function(){d2NativeGoal();document.getElementById('setAutoDailyGoal').disabled=!!settings.plannerDayBudgets;if(settings.plannerDayBudgets){document.getElementById('goal-hours').disabled=true;document.getElementById('goal-save').disabled=true;document.getElementById('goal-week-budget').textContent=fmtDurationMinutes(weeklyRotationBudgetMinutes()*60000);if(!effectiveDailyGoalMinutes()){document.getElementById('goal-text').textContent='Rest day';document.getElementById('goal-percent').textContent='No playtime planned today';}const button=document.getElementById('btn-goal-edit');button.disabled=true;button.textContent='Planned';button.setAttribute('aria-label','Daily goal comes from Plan week');}};
   function d2LoadDraft(source){
     ensureRotationWeek();
     plannerUI.draft=source?d2Clone(source):{week:settings.weeklyRotationWeek,enabled:!!settings.plannerDayBudgets,hours:Object.fromEntries(plannedWeekdays.map(day=>[day,(Number.isFinite(settings.plannerDayHours?.[day])?settings.plannerDayHours[day]:Math.ceil(d2NativeDaily()/60))])),ids:rotationGameIds(),targets:d2Clone(settings.weeklyRotationTargets||{}),days:d2Clone(settings.weeklyRotationDays||{}),playthroughs:d2Clone(settings.weeklyRotationPlaythroughs||{}),priorities:d2Clone(settings.weeklyRotationPriorities||{})};
@@ -21960,7 +21863,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     flame:'<path d="M13 2c2 7-5 6-3 12-4-1-4-5-4-5-9 17 18 18 13 3-1 4-5 2-3-2 1-4-3-8-3-8Z"/>'
   };
   function sectionIcon(label,used){
-    const rules=[[/version/i,'layers'],[/milestone targets/i,'flag'],[/milestone/i,'target'],[/goal/i,'target'],[/rotation|week review/i,'week'],[/last 7/i,'calendar'],[/last 30/i,'month'],[/monthly/i,'month'],[/weekly.*trend/i,'trend'],[/calendar/i,'calendar'],[/length/i,'timer'],[/current session/i,'timer'],[/^continue$/i,'play'],[/sessions/i,'history'],[/total playtime/i,'clock'],[/consistency|consistent/i,'grid'],[/platform/i,'game'],[/compare|comparison/i,'compare'],[/recap/i,'book'],[/records|podium/i,'trophy'],[/favorite/i,'heart'],[/quest/i,'flag'],[/badge|achievement/i,'medal'],[/profile/i,'user'],[/playstyle/i,'compass'],[/heatmap|time.of.day/i,'sun'],[/streak|dedication/i,'flame'],[/theme|colour|appearance|interface/i,'palette'],[/dropbox|sync/i,'sync'],[/back ?up|export/i,'archive'],[/maintenance/i,'tools'],[/shortcut/i,'keyboard'],[/filter|game list/i,'list'],[/split/i,'pie'],[/game|discover/i,'game'],[/movers/i,'trend']];
+    const rules=[[/version/i,'layers'],[/milestone targets/i,'flag'],[/milestone/i,'target'],[/goal/i,'target'],[/rotation|week review/i,'week'],[/last 7/i,'calendar'],[/last 30/i,'month'],[/monthly/i,'month'],[/weekly.*trend/i,'trend'],[/calendar/i,'calendar'],[/length/i,'timer'],[/current session/i,'timer'],[/^continue$/i,'play'],[/sessions/i,'history'],[/total playtime|at a glance/i,'clock'],[/consistency|consistent/i,'grid'],[/platform/i,'game'],[/compare|comparison/i,'compare'],[/recap/i,'book'],[/records|podium/i,'trophy'],[/favorite/i,'heart'],[/quest/i,'flag'],[/badge|achievement/i,'medal'],[/profile/i,'user'],[/playstyle/i,'compass'],[/heatmap|time.of.day/i,'sun'],[/streak|dedication/i,'flame'],[/theme|colour|appearance|interface/i,'palette'],[/dropbox|sync/i,'sync'],[/back ?up|export/i,'archive'],[/maintenance/i,'tools'],[/shortcut/i,'keyboard'],[/filter|game list/i,'list'],[/split/i,'pie'],[/game|discover/i,'game'],[/movers/i,'trend']];
     const preferred=rules.find(([pattern])=>pattern.test(label))?.[1]||'bars';
     const key=!used.has(preferred)?preferred:Object.keys(sectionIconShapes).find(key=>!used.has(key));
     used.add(key);

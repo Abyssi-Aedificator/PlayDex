@@ -152,10 +152,9 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
   new literal durations.
 - **Type:** Material applies the M3 scale explicitly — `.stat-value`,
   `.modal h3` and `header h1` are title-large (22px/500); `.card-header`,
-  `.stat-label` and the tab labels are label-medium (12px/500); `.big-time` is
-  display-large (45px, **fixed**, so it does not grow to 3.6rem on desktop like
-  Classic does). **`.big-time` weight 500 is a deliberate deviation** from the
-  spec's 400, for legibility on a live-updating timer — keep it.
+  `.stat-label` and the tab labels are label-medium (12px/500); Today tile
+  values are 26px/600. `.active-session .elapsed` stays at weight 500, a deliberate
+  deviation from the spec's 400, for legibility on a live-updating timer — keep it.
 - **Snackbar:** capped at `min(344px, calc(100vw - 32px))` and allowed to wrap,
   then lifted to 146px (mobile) / 168px (desktop) by
   `body:has(.m3-fab.show)` so it always sits 16dp above the FAB. The desktop
@@ -276,6 +275,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `#continue-card` is always first on Today. `layoutTodayCards()` puts `#start-game-card` right after it below 768px and last on desktop; keep the DOM order matching the visual order.
 - `renderContinue()` picks the most recently played eligible game, including pending rotation games, and leaves it out of the Start a Game grid. It hides Resume playthrough for the same game and resumes that run itself.
 - `.has-cover` colours the Continue and live cards with a blurred CSS copy of the cover under a theme scrim. Never sample cover colours through a canvas, because linked images taint it. Check text contrast with all-white and all-black covers in both themes, and hide the backdrop for increased contrast and reduced transparency.
+- `#today-summary-cards` holds the four Today tiles and moves as one group in `layoutTodayCards()`. Its visually hidden heading gives section navigation one destination; tiles use `.tile-label`, never `.card-header`.
 - Write cover markup on Today through `setStableHtml()` so unchanged covers do not reload on every render.
 - Badge categories are `<details>` groups. They start collapsed unless a badge was earned in the last day; `badgeGroupsOpen` keeps choices for the visit and is never stored. Section jumps open the target group.
 - Game rows show Edit, Dashboard and More. The shared body-level `#game-menu` (opened through `showGameMenu()`, also used by Upcoming rows) holds Pin, Archive/Restore and Delete; it must stay outside cards so animations and scroll containers cannot clip it. Pinned games show a mark beside the name.
@@ -304,7 +304,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `game.dropped` is `{on,reason?}` and only valid with `archived:true`; `gameLibraryStatus()` returns `dropped`. Check `game.archived` when both closed statuses count, and the status when only one does. Change status through `setGameStatus()`. Dropped satisfies Play order prerequisites but never counts as completed.
 - Every Stats card needs `data-stats-view` (overview, habits, library or compare); cards outside the view in `#tab-stats[data-view]` are hidden by CSS but still rendered. The view lasts for the visit and is never stored.
 - `playtimeByHour()` supplies both Profile habit cards with active time per weekday and hour; count hours played there, never session starts.
-- `sessionRange()` derives the highlighted Today, 7 days or All button from the two Sessions date fields; never store it. Below 768px `#session-filter-body` opens from `#session-filter-toggle`, which counts filters the quick buttons do not show.
+- `sessionRange()` derives the highlighted Today, 7 days or All button from the two Sessions date fields; never store it. `#session-filter-body` opens from `#session-filter-toggle` at every width, which counts filters the quick buttons do not show.
 - Optional `session.note` is trimmed text of 1 to 500 characters, omitted when empty. `latestSessionNote()` skips notes from a game's other playthroughs; keep that when showing notes elsewhere.
 - New sessions save `DEFAULT_SESSION_RATING` (3); there is no Unrated choice. Older sessions without `rating` are never filled in automatically, only when saved from the editor.
 
