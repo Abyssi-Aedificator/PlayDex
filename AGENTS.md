@@ -284,6 +284,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - Games sorting is the device-only `settings.gamesSort`. It orders games within a status group, after pinned games. New games from every path (add form, Upcoming, CSV) must set the optional `addedAt`; older games have none and must not be given a guessed date.
 - `placeGameFilters()` keeps the single `#games-filter-body` in the side panel from 900px and in `#games-filter-slot` under search below it; Material moves it into its sheet while open. Never duplicate the filter controls.
 - `installApp()` serves both the header button (hidden below 600px) and `#settings-install`.
+- The Today backup reminder keeps `{days,savedAt,snoozedUntil}` in the device-only `playdex.backup-reminder` key, never in settings. Its **Save backup** button is the only full JSON export: the user removed the standalone Settings export, so do not add it back unasked. A connected, unchanged Dropbox library counts as backed up.
 
 ## Release notes
 

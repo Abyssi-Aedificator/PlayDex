@@ -16,7 +16,7 @@ Tap the **Set stop time** row on the live session card to set a countdown to the
 
 Install PlayDex from the browser’s install action when available, or with **Install app** in the header or under **Settings → Data → About PlayDex**. The header button is hidden on phones. On iOS, use Safari’s **Share → Add to Home Screen**. The installed app supports offline use after its app files are cached. When **Update available** appears, **What’s new** previews the pending release notes and **Update now** applies the update. Use **Settings → Data → About PlayDex → Check for update** to check manually.
 
-Browser storage is specific to the browser profile and site address. Export a JSON backup before moving to another browser or clearing site data.
+Browser storage is specific to the browser profile and site address. Today shows a reminder with a **Save backup** button when this browser has had no backup file or Dropbox sync for 30 days. Change the interval or turn it off under **Settings → Data → Backup**. Save a backup before moving to another browser or clearing site data.
 
 ## Tabs
 

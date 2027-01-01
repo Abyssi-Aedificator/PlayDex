@@ -5425,7 +5425,8 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   :root[data-ui="material"] .rotation-elapsed,:root[data-ui="material"] .rotation-target-text { color:var(--md-on-surface-variant); font-size:14px; font-weight:500; line-height:20px; }
   :root[data-ui="material"] .rotation-percent { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-radius:8px; font-size:12px; font-weight:600; }
 
-  #today-milestone-card[hidden],#today-upcoming-card[hidden] { display:none!important; }
+  #backup-reminder-card .backup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  #today-milestone-card[hidden],#today-upcoming-card[hidden],#backup-reminder-card[hidden] { display:none!important; }
   #weekly-rotation-card[hidden] { display:none!important; }
 
   .game-milestones { margin:24px 0; padding:16px; border:1px solid var(--border); border-radius:16px; background:var(--surface2); }
@@ -6502,6 +6503,7 @@ var EXTRA_ACCENT_PRESETS = {
 
     </div>
 
+    <section class="card" id="backup-reminder-card" hidden><h2 class="card-header">Back up your library</h2><p class="backup-hint" id="backup-reminder-text"></p><div class="backup-actions"><button type="button" class="btn btn-start" id="backup-reminder-save">Save backup</button><button type="button" class="btn-ghost" id="backup-reminder-later">Remind me in a week</button></div></section>
     <section class="card" id="today-upcoming-card" hidden><div class="upcoming-heading"><h2 class="card-header">Upcoming releases</h2><button type="button" class="btn-ghost" id="today-upcoming-view">View all</button></div><div id="today-upcoming-list"></div></section>
     <div class="card" id="today-milestone-card" hidden>
       <div class="card-header">Milestone targets</div>
@@ -7280,6 +7282,8 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="card">
       <div class="card-header">Backup</div>
       <p class="modal-subheader" style="margin:0 0 10px;">Export session history as CSV or download a saved recovery copy.</p>
+      <div class="field-group"><label for="backup-reminder-days">Backup reminder on Today</label><select id="backup-reminder-days"><option value="0">Off</option><option value="14">After 14 days</option><option value="30">After 30 days</option><option value="90">After 90 days</option></select></div>
+      <p class="backup-hint">Appears when there is no recent backup file or Dropbox sync, and lets you save a full backup. This choice stays on this device.</p>
       <button class="btn-ghost" id="btn-import" style="flex:1;padding:10px 14px;font-size:0.8rem;">Import</button>
       <button class="btn-ghost" id="btn-export-csv" style="width:100%;margin-top:8px;padding:10px 14px;font-size:0.8rem;">Export Sessions as CSV</button>
       <button class="btn-ghost" id="dbx-recovery-export" style="width:100%;margin-top:8px;display:none;">Export last recovery copy</button>
@@ -10733,6 +10737,41 @@ var EXTRA_ACCENT_PRESETS = {
   }
   document.getElementById('today-upcoming-view').onclick=()=>goTab('upcoming');
   document.getElementById('upcoming-reminder-days').onchange=event=>{const value=Number(event.target.value);if(![0,7,30].includes(value))return;try{const next={...settings,upcomingReminderDays:value};saveSettings(next);settings=next;scheduleAutoUpload();renderTodayUpcoming();}catch(error){event.target.value=String(settings.upcomingReminderDays||0);toast(error.message);}};
+  // Backup dates belong to this browser, so they stay outside the synced settings.
+  function backupReminderState(){
+    let saved=null;try{saved=JSON.parse(localStorage.getItem('playdex.backup-reminder'));}catch{}
+    const time=key=>Number.isFinite(saved?.[key])&&saved[key]>0?saved[key]:0;
+    return {days:[0,14,30,90].includes(saved?.days)?saved.days:30,savedAt:time('savedAt'),snoozedUntil:time('snoozedUntil')};
+  }
+  function saveBackupReminder(change){
+    try{localStorage.setItem('playdex.backup-reminder',JSON.stringify({...backupReminderState(),...change}));return true;}
+    catch{toast('Browser storage is full. The reminder could not be updated.');return false;}
+  }
+  function backupReminderText(now=Date.now()){
+    const state=backupReminderState(),limit=state.days*86400000;
+    if(!state.days||state.snoozedUntil>now)return '';
+    const synced=dbx.refreshToken&&dbx.lastSyncAt||0;
+    // An unchanged synced library is already safe, however old its last upload is.
+    if(synced&&!dbxDirty)return '';
+    const last=Math.max(state.savedAt,synced);
+    if(last)return now-last>=limit?'Your last backup was '+Math.floor((now-last)/86400000)+' days ago.':'';
+    const first=sessions.reduce((min,session)=>session.stop===null?min:Math.min(min,Date.parse(session.start)||Infinity),Infinity);
+    return now-first>=limit?'You have not saved a backup on this device yet.':'';
+  }
+  function renderBackupReminder(){
+    const text=activeSession?'':backupReminderText();
+    document.getElementById('backup-reminder-card').hidden=!text;
+    document.getElementById('backup-reminder-text').textContent=text&&text+' PlayDex keeps your library in this browser, so clearing its data would erase it.';
+    document.getElementById('backup-reminder-days').value=String(backupReminderState().days);
+  }
+  document.getElementById('backup-reminder-save').onclick=()=>{
+    const data={app:'PlayDex',version:1,exportedAt:new Date().toISOString(),games,sessions,settings};
+    triggerDownload('playdex-backup-'+todayStr()+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}));
+    if(saveBackupReminder({savedAt:Date.now(),snoozedUntil:0}))toast('Backup downloaded. Keep the file somewhere safe.',null,null,5000);
+    renderBackupReminder();
+  };
+  document.getElementById('backup-reminder-later').onclick=()=>{saveBackupReminder({snoozedUntil:Date.now()+7*86400000});renderBackupReminder();};
+  document.getElementById('backup-reminder-days').onchange=event=>{saveBackupReminder({days:Number(event.target.value),snoozedUntil:0});renderBackupReminder();};
   function renderResumePlaythrough(){
     const card=document.getElementById('resume-playthrough-card');
     const button=document.getElementById('resume-playthrough-start');
@@ -10768,6 +10807,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   function renderTodayTab() {
     renderResumePlaythrough();
+    renderBackupReminder();
     renderTodayUpcoming();
     renderTodayMilestones();
     renderWeeklyRotation();
@@ -16616,16 +16656,18 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('import-file').click();
   });
 
+  let importedBackupAt = 0;
   document.getElementById('import-file').addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const data = validateBackupData(JSON.parse(reader.result));
+        const source = JSON.parse(reader.result), data = validateBackupData(source);
         // Restore progression/planning data without replacing this device's appearance preferences.
         const portable=['generalNote','yearlyGoals','playOrder','upcomingReminderDays','upcomingGames','generalMilestones','milestoneTemplates','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'];
         importData = { games:data.games, sessions:data.sessions, settings:data.settings?Object.fromEntries(portable.filter(key=>data.settings[key]!==undefined).map(key=>[key,data.settings[key]])):undefined };
+        importedBackupAt = Date.parse(source.exportedAt) || 0;
         document.getElementById('import-modal').classList.add('open');
       } catch (error) {
         importData = null;
@@ -16664,6 +16706,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       backfillUnlockDates('gentle');
       activeSession = sessions.find(s => s.stop === null) || null;
       importData = null;
+      if (importedBackupAt) saveBackupReminder({ savedAt: Math.min(importedBackupAt, Date.now()) });
       toast('Backup imported');
       applyTheme();
       render();
@@ -20068,7 +20111,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     flame:'<path d="M13 2c2 7-5 6-3 12-4-1-4-5-4-5-9 17 18 18 13 3-1 4-5 2-3-2 1-4-3-8-3-8Z"/>'
   };
   function sectionIcon(label,used){
-    const rules=[[/milestone targets/i,'flag'],[/milestone/i,'target'],[/goal/i,'target'],[/rotation|week review/i,'week'],[/last 7/i,'calendar'],[/last 30/i,'month'],[/monthly/i,'month'],[/weekly.*trend/i,'trend'],[/calendar/i,'calendar'],[/length/i,'timer'],[/current session/i,'timer'],[/sessions/i,'history'],[/total playtime/i,'clock'],[/consistency|consistent/i,'grid'],[/platform/i,'game'],[/compare|comparison/i,'compare'],[/recap/i,'book'],[/records|podium/i,'trophy'],[/favorite/i,'heart'],[/quest/i,'flag'],[/badge|achievement/i,'medal'],[/profile/i,'user'],[/playstyle/i,'compass'],[/heatmap|time.of.day/i,'sun'],[/streak|dedication/i,'flame'],[/theme|colour|appearance|interface/i,'palette'],[/dropbox|sync/i,'sync'],[/backup|export/i,'archive'],[/maintenance/i,'tools'],[/shortcut/i,'keyboard'],[/filter|game list/i,'list'],[/split/i,'pie'],[/game|discover/i,'game'],[/movers/i,'trend']];
+    const rules=[[/milestone targets/i,'flag'],[/milestone/i,'target'],[/goal/i,'target'],[/rotation|week review/i,'week'],[/last 7/i,'calendar'],[/last 30/i,'month'],[/monthly/i,'month'],[/weekly.*trend/i,'trend'],[/calendar/i,'calendar'],[/length/i,'timer'],[/current session/i,'timer'],[/sessions/i,'history'],[/total playtime/i,'clock'],[/consistency|consistent/i,'grid'],[/platform/i,'game'],[/compare|comparison/i,'compare'],[/recap/i,'book'],[/records|podium/i,'trophy'],[/favorite/i,'heart'],[/quest/i,'flag'],[/badge|achievement/i,'medal'],[/profile/i,'user'],[/playstyle/i,'compass'],[/heatmap|time.of.day/i,'sun'],[/streak|dedication/i,'flame'],[/theme|colour|appearance|interface/i,'palette'],[/dropbox|sync/i,'sync'],[/back ?up|export/i,'archive'],[/maintenance/i,'tools'],[/shortcut/i,'keyboard'],[/filter|game list/i,'list'],[/split/i,'pie'],[/game|discover/i,'game'],[/movers/i,'trend']];
     const preferred=rules.find(([pattern])=>pattern.test(label))?.[1]||'bars';
     const key=!used.has(preferred)?preferred:Object.keys(sectionIconShapes).find(key=>!used.has(key));
     used.add(key);
