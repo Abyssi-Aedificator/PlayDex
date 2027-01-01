@@ -4476,6 +4476,7 @@ opacity: 0.18;
   .game-labels:empty { display:none; }
   .game-labels .game-item-tags { display:contents; }
   .game-labels .game-platform-badge { margin-top:0; }
+  .game-score { flex-shrink:0; padding:1px 7px; border-radius:999px; background:var(--accent-dim); color:var(--text); font-size:.7rem; font-weight:700; }
   .game-missing { max-width:100%; }
   .game-missing[open] { flex-basis:100%; }
   .game-missing[open] > summary { margin-bottom:5px; }
@@ -5608,6 +5609,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .dashboard-snooze { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:.8rem; color:var(--text2); }
 .dashboard-snooze[hidden],.dashboard-snooze [hidden] { display:none; }
 .dashboard-snooze > span { margin-inline-end:4px; }
+#dashboard-review > span { white-space:pre-line; overflow-wrap:anywhere; max-width:100%; }
 .dashboard-title-row :is(h3,h4) { margin:0; overflow-wrap:anywhere; }
 .backloggd-link { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600; text-decoration:none; }
 .backloggd-link[hidden] { display:none; }
@@ -7161,7 +7163,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="games-filter-slot"></div>
       <button class="btn-ghost btn-accent" id="pick-game-btn" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
       <div class="games-filter-chips" id="games-filter-chips" aria-label="Applied game filters"></div>
-      <div class="games-sort"><label for="games-sort">Sort by</label><select id="games-sort"><option value="name">Name</option><option value="last">Last played</option><option value="most">Most played</option><option value="shortest">Shortest to finish</option><option value="added">Recently added</option></select></div>
+      <div class="games-sort"><label for="games-sort">Sort by</label><select id="games-sort"><option value="name">Name</option><option value="last">Last played</option><option value="most">Most played</option><option value="shortest">Shortest to finish</option><option value="added">Recently added</option><option value="score">Highest score</option></select></div>
       <div id="games-list"></div>
     </div>
     <aside class="card games-filter-panel filters-collapsed" aria-label="Game filters">
@@ -7954,6 +7956,7 @@ var EXTRA_ACCENT_PRESETS = {
       <button id="dashboard-snooze-clear" type="button" class="btn-ghost btn-sm" hidden>Clear snooze</button>
     </div>
     <div id="dashboard-dropped" class="dashboard-snooze" hidden><span></span><button type="button" class="btn-ghost btn-sm">Edit reason</button></div>
+    <div id="dashboard-review" class="dashboard-snooze"><span></span><button type="button" class="btn-ghost btn-sm"></button></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -8273,6 +8276,19 @@ var EXTRA_ACCENT_PRESETS = {
     game.price = price;
     game.currency = currency;
   }
+  function validReview(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value) && Number.isInteger(value.score) && value.score >= 1 && value.score <= 10 && milestoneValidDate(value.on) &&
+      (value.text === undefined || (typeof value.text === 'string' && !!value.text.trim() && value.text.length <= 1000));
+  }
+  // The date stays with the first score, so later edits do not move a favourite to another year.
+  function applyReview(game, scoreText, text) {
+    const raw = scoreText.trim(), words = text.trim();
+    if (!raw && words) throw Error('Choose a score for your review.');
+    if (raw && !/^([1-9]|10)$/.test(raw)) throw Error('The score must be a whole number from 1 to 10.');
+    if (words.length > 1000) throw Error('Use up to 1,000 characters for the review.');
+    if (!raw) { delete game.review; return; }
+    game.review = { score:Number(raw), on:game.review?.on || todayStr(), ...(words ? { text:words } : {}) };
+  }
   function usualCurrency() {
     const counts = new Map();
     for (const game of games) if (game.currency) counts.set(game.currency, (counts.get(game.currency) || 0) + 1);
@@ -8300,6 +8316,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (subgenre) o.subgenre = subgenre;
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (o.archived && validDropped(g.dropped)) o.dropped = structuredClone(g.dropped);
+      if (validReview(g.review)) o.review = structuredClone(g.review);
       if (validGamePrice(g)) { o.price = g.price; o.currency = g.currency; }
       if (typeof g.addedAt === 'string' && Number.isFinite(Date.parse(g.addedAt))) o.addedAt = g.addedAt;
       if (g.coop === true) o.coop = true;
@@ -8465,6 +8482,7 @@ var EXTRA_ACCENT_PRESETS = {
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
     milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
     rotation: ['Weekly rotation', { yes:'In rotation', no:'Not in rotation' }],
+    score: ['Your score', { '9':'9 or 10', '7':'7 or 8', '5':'5 or 6', '1':'1 to 4', none:'No score' }],
     played: ['Play history', { yes:'Played', no:'Never played' }],
     pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
     cover: ['Cover', { yes:'Has cover', no:'No cover' }]
@@ -9140,6 +9158,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
       if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
       if(game.versions!==undefined&&!validVersions(game.versions))throw Error('Invalid game versions');
+      if(game.review!==undefined&&!validReview(game.review))throw Error('Invalid game review');
       if(game.dropped!==undefined&&(game.archived!==true||!validDropped(game.dropped)))throw Error('Invalid dropped status');
       if(game.gachaDaily!==undefined&&!validGachaDaily(game.gachaDaily))throw Error("Invalid Gacha daily tracking");
       if(game.gachaAccounts!==undefined&&!validGachaAccounts(game.gachaAccounts))throw Error('Invalid Gacha accounts');
@@ -9913,6 +9932,7 @@ var EXTRA_ACCENT_PRESETS = {
         field.focus();
         if (at >= 0) field.setSelectionRange(at, at + line.length);
       } }));
+    for (const game of games) if (game.review?.text && matches(game.review.text)) noteHits.push({ title: game.review.text.replace(/\s+/g, ' ').slice(0, 160), detail: game.name + ' \u00b7 Review', open: openGame(game.id) });
     const sessionHits = sessions.filter(session => {
       const date = new Date(session.start);
       return matches(gameNames.get(session.gameId) || session.gameName, fmtDate(session.start), fmtDateShort(session.start), date.toLocaleDateString(undefined, { weekday: 'long', month: 'long' }), session.note || '');
@@ -11765,7 +11785,8 @@ var EXTRA_ACCENT_PRESETS = {
     const before=rows(String(Number(year)-1));
     const finished=games.filter(game=>(game.playthroughs||[]).some(item=>item.finishedAt&&dateKey(item.finishedAt)?.slice(0,4)===year))
       .map(game=>game.name).sort((a,b)=>compareAlphabeticalTitles(a,b));
-    return {months:months.slice(0,year===String(now.getFullYear())?now.getMonth()+1:12),best:top>0?months.indexOf(top):-1,longest,bestRun,genre,finished,
+    const favourites=games.filter(game=>game.review?.on.slice(0,4)===year).sort((a,b)=>b.review.score-a.review.score||compareAlphabeticalTitles(a.name,b.name)).slice(0,5);
+    return {favourites,months:months.slice(0,year===String(now.getFullYear())?now.getMonth()+1:12),best:top>0?months.indexOf(top):-1,longest,bestRun,genre,finished,
       count:list.length,days:days.length,total:months.reduce((sum,ms)=>sum+ms,0),
       before:{count:before.length,days:new Set(before.map(s=>dateKey(s.start))).size,total:before.reduce((sum,s)=>sum+(s.durationMs||0),0)}};
   }
@@ -11784,6 +11805,7 @@ var EXTRA_ACCENT_PRESETS = {
       row('Longest run of days played',dayCount(y.bestRun.days)+(y.bestRun.days>1?', until '+fmtDateShort(y.bestRun.end+'T00:00:00'):''))+
       (y.genre?row('Top genre',y.genre.label+', '+fmtDurationShort(y.genre.ms)):'')+
       '<h4 class="stats-section-title">Playtime by month</h4><div class="recap-months">'+months+'</div>'+
+      (y.favourites.length?'<h4 class="stats-section-title">Your favourites</h4>'+y.favourites.map(game=>row(game.name,game.review.score+'/10')).join(''):'')+
       (y.finished.length?'<h4 class="stats-section-title">Finished games ('+y.finished.length+')</h4><ul class="recap-finished">'+y.finished.map(name=>'<li>'+escHtml(name)+'</li>').join('')+'</ul>':'')+compare;
   }
   function recapGameName(id) {
@@ -11794,7 +11816,7 @@ var EXTRA_ACCENT_PRESETS = {
     const m=recapMetrics(mode,period),{finished}=recapCounts(period),top=m.top.filter(([,ms])=>ms>0).slice(0,5);
     const preset=ACCENT_PRESETS[settings.accent]||ACCENT_PRESETS.sunset,c1=preset.c1,c2=preset.c2||preset.c1;
     const width=1080,pad=80,inner=width-pad*2,listTop=840,canvas=document.createElement('canvas');
-    const y=mode==='year'?recapYearDetails(period):null,highlights=y?[y.best<0?'':'Best month: '+recapMonthName(y.best)+', '+fmtDurationShort(y.months[y.best]),y.bestRun.days>1?'Longest run: '+y.bestRun.days+' days in a row':''].filter(Boolean):[];
+    const y=mode==='year'?recapYearDetails(period):null,highlights=y?[y.best<0?'':'Best month: '+recapMonthName(y.best)+', '+fmtDurationShort(y.months[y.best]),y.bestRun.days>1?'Longest run: '+y.bestRun.days+' days in a row':'',y.favourites[0]?'Favourite: '+y.favourites[0].name+', '+y.favourites[0].review.score+'/10':''].filter(Boolean):[];
     canvas.width=width;canvas.height=listTop+(top.length?60+top.length*104:0)+110+highlights.length*52;
     const ctx=canvas.getContext('2d',{willReadFrequently:true}),family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
     const write=(text,x,y,size,weight,color,align='left',max=inner)=>{
@@ -16171,6 +16193,9 @@ var EXTRA_ACCENT_PRESETS = {
   function pinnedMark(game) {
     return game.pinned ? '<span class="game-pinned" role="img" aria-label="Pinned" title="Pinned to top">' + iconSvg('pin') + '</span>' : '';
   }
+  function scoreMark(game) {
+    return game.review ? '<span class="game-score" title="Your score" aria-label="Your score: ' + game.review.score + ' out of 10" role="img">' + game.review.score + '/10</span>' : '';
+  }
   function closeGameMenu(restore = false) {
     if (!gameMenuButton) return;
     const button = gameMenuButton;
@@ -16234,7 +16259,7 @@ var EXTRA_ACCENT_PRESETS = {
   window.addEventListener('resize', () => closeGameMenu());
 
   // Status groups and pinned games keep their place; the chosen order applies within them.
-  const GAME_SORTS = ['name', 'last', 'most', 'shortest', 'added'];
+  const GAME_SORTS = ['name', 'last', 'most', 'shortest', 'added', 'score'];
   function gamesSort() { return GAME_SORTS.includes(settings.gamesSort) ? settings.gamesSort : 'name'; }
   function gameHoursToFinish(game) {
     const run = rotationPreferredRun(game), estimates = run ? playthroughHltbRemaining(run, d2RunMs(game.id, run.id)) : [];
@@ -16249,6 +16274,7 @@ var EXTRA_ACCENT_PRESETS = {
       values.set(session.gameId, order === 'most' ? value + (session.durationMs || 0) : Math.max(value, Date.parse(session.start)));
     }
     if (order === 'shortest') for (const game of games) { const hours = gameHoursToFinish(game); if (hours !== null) values.set(game.id, hours); }
+    if (order === 'score') for (const game of games) if (game.review) values.set(game.id, game.review.score);
     if (order === 'added') for (const game of games) if (game.addedAt) values.set(game.id, Date.parse(game.addedAt));
     return {
       compare(a, b) {
@@ -16320,6 +16346,7 @@ var EXTRA_ACCENT_PRESETS = {
         hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
         rotation: rotationIds.has(g.id) ? 'yes' : 'no',
+        score: !g.review ? 'none' : g.review.score >= 9 ? '9' : g.review.score >= 7 ? '7' : g.review.score >= 5 ? '5' : '1',
         played: playedIds.has(g.id) ? 'yes' : 'no'
       };
       if (gamesMissingInfoOnly && g.archived) return false;
@@ -16433,7 +16460,7 @@ var EXTRA_ACCENT_PRESETS = {
         const heading=i===0||gameLibraryStatus(active[i-1])!==status ? '<div class="archive-section-label">'+GAME_STATUS_LABELS[status]+'</div>' : '';
         return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + '</div>' +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + scoreMark(g) + '</div>' +
             '<div class="game-labels">' + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) + sorting.note(g) +
           '</div></div>' +
@@ -16455,7 +16482,7 @@ var EXTRA_ACCENT_PRESETS = {
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">' + GAME_STATUS_LABELS[status] + '</span>' + pinnedMark(g) + '</div>' +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">' + GAME_STATUS_LABELS[status] + '</span>' + pinnedMark(g) + scoreMark(g) + '</div>' +
             '<div class="game-labels">' + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             (g.dropped?.reason ? '<p class="session-note">' + escHtml(g.dropped.reason) + '</p>' : '') + gameMeta(count, e) + sorting.note(g) +
           '</div></div>' +
@@ -16569,6 +16596,7 @@ var EXTRA_ACCENT_PRESETS = {
     dashboardStatus.value=gameLibraryStatus(game);
     renderDashboardBody(game);
   }
+  document.querySelector('#dashboard-review button').onclick=()=>{const id=document.getElementById('dashboard-modal').dataset.gameId;editGameReview(id,()=>refreshDroppedStatus(id));};
   document.querySelector('#dashboard-dropped button').onclick=()=>{const id=document.getElementById('dashboard-modal').dataset.gameId;dropGame(id,()=>refreshDroppedStatus(id));};
   dashboardStatus.addEventListener('change',()=>{
     const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
@@ -16677,6 +16705,9 @@ var EXTRA_ACCENT_PRESETS = {
     const dropped = document.getElementById('dashboard-dropped');
     dropped.hidden = !game.dropped;
     if (game.dropped) dropped.firstElementChild.textContent = 'Dropped ' + fmtDateShort(game.dropped.on + 'T12:00:00') + (game.dropped.reason ? ': ' + game.dropped.reason : '');
+    const review = document.getElementById('dashboard-review');
+    review.firstElementChild.textContent = game.review ? 'Your score: ' + game.review.score + '/10' + (game.review.text ? '\n' + game.review.text : '') : 'No score yet';
+    review.lastElementChild.textContent = game.review ? 'Edit review' : 'Rate this game';
     const gs = contentSessions(game.id);
     const completed = gs.filter(s => s.stop !== null);
     const body = document.getElementById('dashboard-body');
@@ -17324,13 +17355,29 @@ var EXTRA_ACCENT_PRESETS = {
     toast('Archived: ' + game.name, 'Undo', () => restoreGame(id), 6000);
   }
 
+  function scoreOptionsHtml(selected, empty) {
+    return '<option value="">' + empty + '</option>' + Array.from({ length: 10 }, (_, i) => 10 - i).map(score => '<option value="' + score + '"' + (score === selected ? ' selected' : '') + '>' + score + ' out of 10</option>').join('');
+  }
+  function editGameReview(id, onClose) {
+    const game = games.find(g => g.id === id);
+    if (!game) return;
+    d2Edit(game.review ? 'Edit review' : 'Rate ' + game.name, '<label class="d2-field">Your score<select id="review-score">' + scoreOptionsHtml(game.review?.score, 'No score') + '</select></label>' +
+      '<label class="d2-field">Review (optional)<textarea id="review-text" rows="5" maxlength="1000" placeholder="What did you think of it?">' + escHtml(game.review?.text || '') + '</textarea></label>', () => {
+        const next = structuredClone(games), saved = next.find(entry => entry.id === id);
+        if (!saved) throw Error('This game no longer exists.');
+        applyReview(saved, document.getElementById('review-score').value, document.getElementById('review-text').value);
+        d2SaveLibrary(next);
+        toast(saved.review ? 'Review saved' : 'Score removed');
+      }, 'Save', null, { onClose });
+  }
   function dropGame(id, onClose) {
     const game = games.find(g => g.id === id);
     if (!game) return;
     if (activeSession?.gameId === id) { toast('Stop the current session first'); onClose?.(); return; }
     const before = gameLibraryStatus(game);
     d2Edit(before === 'dropped' ? 'Edit reason' : 'Mark as dropped?', (before === 'dropped' ? '' : '<p>' + escHtml(game.name) + ' moves to Dropped and stays out of plans and backlog totals. Its sessions and playthroughs are kept.</p>') +
-      '<label class="d2-field">Reason (optional)<input id="drop-reason" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Lost interest" value="' + milestoneAttr(game.dropped?.reason || '') + '"></label>', () => {
+      '<label class="d2-field">Reason (optional)<input id="drop-reason" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Lost interest" value="' + milestoneAttr(game.dropped?.reason || '') + '"></label>' +
+      (before === 'dropped' ? '' : '<label class="d2-field">Your score (optional)<select id="drop-score">' + scoreOptionsHtml(game.review?.score, 'No score') + '</select></label>'), () => {
         const reason = document.getElementById('drop-reason').value.trim();
         if (before === 'dropped') {
           const next = structuredClone(games), saved = next.find(entry => entry.id === id);
@@ -17339,7 +17386,13 @@ var EXTRA_ACCENT_PRESETS = {
           d2SaveLibrary(next);
           return;
         }
+        const score = document.getElementById('drop-score').value;
         updateGameStatuses([games.find(entry => entry.id === id)], 'dropped', reason);
+        if (score && Number(score) !== game.review?.score) {
+          const next = structuredClone(games), saved = next.find(entry => entry.id === id);
+          applyReview(saved, score, saved.review?.text || '');
+          d2SaveLibrary(next);
+        }
         toast('Dropped: ' + game.name, 'Undo', () => {
           const current = games.find(entry => entry.id === id);
           try { if (current) updateGameStatuses([current], before); }
@@ -17809,12 +17862,12 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL','Price','Currency'];
+  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL','Price','Currency','Score','Review'];
   function gameCsvValues(game){
     return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizeGameGenre(game.subgenre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
       gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',game.mobile?'Yes':'No',gameHltbStatus(game),
-      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||'',game.price??'',game.currency||''];
+      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||'',game.price??'',game.currency||'',game.review?.score??'',game.review?.text||''];
   }
   function gameDetailsImportPlan(data,library){
     if(!Array.isArray(data))throw Error('Expected a list of games.');
@@ -17907,6 +17960,10 @@ var EXTRA_ACCENT_PRESETS = {
       }
       if(has('price')||has('currency')){
         try{applyGamePrice(next,has('price')?value('price'):String(next.price??''),has('currency')?value('currency'):next.currency||'');}
+        catch(error){fail(error.message);}
+      }
+      if(has('score')||has('review')){
+        try{applyReview(next,has('score')?value('score'):String(next.review?.score??''),has('review')?value('review'):next.review?.text||'');}
         catch(error){fail(error.message);}
       }
       const before=original?gameCsvValues(original):[],after=gameCsvValues(next);
@@ -21320,7 +21377,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       const parent=games.find(game=>game.id===playthroughUI.gameId),run=d2Run();if(!run)return;
       if(activeSession?.gameId===parent.id&&activeSession.playthroughId===run.id){toast('Stop this playthrough\'s active session first.');return;}
       const stats=d2RunStats(parent,run);
-      return d2Edit(run.finishedAt?'Reopen playthrough':'Finish playthrough','<h4>'+escHtml(run.name)+'</h4><div class="d2-metrics"><div><strong>'+fmtDurationShort(stats.total)+'</strong><small>Active playtime</small></div><div><strong>'+stats.rows.length+'</strong><small>Sessions</small></div><div><strong>'+stats.completed+' / '+stats.items.length+'</strong><small>Milestones completed</small></div></div><p>Started '+fmtDateShort(run.createdAt)+'. '+(run.finishedAt?'Reopening retains all recorded progress.':'Finishing preserves every session and objective. You can reopen this run later.')+'</p>'+d2RunContent(parent,run).map(content=>'<div class="d2-history-row"><span>'+escHtml(content.name)+'</span><strong>'+fmtDurationShort(d2RunMs(parent.id,run.id))+'</strong></div>').join(''),()=>d2ChangeRun(item=>item.finishedAt=item.finishedAt?null:new Date().toISOString()),run.finishedAt?'Reopen':'Finish playthrough');
+      return d2Edit(run.finishedAt?'Reopen playthrough':'Finish playthrough','<h4>'+escHtml(run.name)+'</h4><div class="d2-metrics"><div><strong>'+fmtDurationShort(stats.total)+'</strong><small>Active playtime</small></div><div><strong>'+stats.rows.length+'</strong><small>Sessions</small></div><div><strong>'+stats.completed+' / '+stats.items.length+'</strong><small>Milestones completed</small></div></div><p>Started '+fmtDateShort(run.createdAt)+'. '+(run.finishedAt?'Reopening retains all recorded progress.':'Finishing preserves every session and objective. You can reopen this run later.')+'</p>'+d2RunContent(parent,run).map(content=>'<div class="d2-history-row"><span>'+escHtml(content.name)+'</span><strong>'+fmtDurationShort(d2RunMs(parent.id,run.id))+'</strong></div>').join(''),()=>{const finishing=!run.finishedAt;d2ChangeRun(item=>item.finishedAt=item.finishedAt?null:new Date().toISOString());if(finishing&&!games.find(game=>game.id===parent.id)?.review)setTimeout(()=>toast('Playthrough finished','Rate this game',()=>editGameReview(parent.id,()=>refreshDroppedStatus(parent.id)),7000));},run.finishedAt?'Reopen':'Finish playthrough');
     }
     if(action==='run-delete'){
       const run=d2Run();if(!run)return;
