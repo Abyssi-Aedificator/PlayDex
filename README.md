@@ -18,6 +18,8 @@ Install PlayDex from the browser’s install action when available, or with **In
 
 Browser storage is specific to the browser profile and site address. Today shows a reminder with a **Save backup** button when this browser has had no backup file or Dropbox sync for 30 days. Change the interval or turn it off under **Settings → Data → Backup**. Save a backup before moving to another browser or clearing site data. **Settings → Data → Backups & exports** also shows how much storage PlayDex uses. **Protect this library** asks the browser not to clear it when the device runs low on space; the browser can decline.
 
+**Export dates to calendar**, in the same place, saves upcoming version dates, event endings, Upcoming releases and milestone targets as an `.ics` file with a reminder at 9:00 the day before. The file does not update by itself, so export it again when dates change.
+
 ## Tabs
 
 Gacha, Versions, Upcoming, Play order, Notes, Stats and Top appear in the tab bar once they have something to show. Use **Settings → Appearance → Hidden tabs** to open an empty Gacha, Versions, Upcoming, Play order or Notes tab and add its first entry. Gacha needs a Playing game marked **Gacha**. Stats and Top appear after the first completed session.

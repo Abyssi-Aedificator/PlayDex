@@ -7417,6 +7417,8 @@ var EXTRA_ACCENT_PRESETS = {
       <p class="backup-hint" style="margin-top:12px;">Export game details to an Excel-compatible CSV and import edited CSV files. Keep the Game ID column to update existing records.</p>
       <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export games as CSV</button>
       <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import games from CSV</button>
+      <p class="backup-hint" style="margin-top:12px;">Save upcoming version dates, event endings, releases and milestone targets for your calendar app. Each has a reminder at 9:00 the day before. Export again when dates change.</p>
+      <button class="btn-ghost" id="export-calendar" type="button" style="width:100%;margin-top:8px;">Export dates to calendar</button>
       <input type="file" id="game-genres-file" accept=".json,.csv,application/json,text/csv" hidden>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
       <div class="backup-hint">Data is stored locally in your browser. Connect Dropbox to keep a full cloud backup.</div>
@@ -15020,15 +15022,42 @@ var EXTRA_ACCENT_PRESETS = {
     if (!days) return [];
     const near = date => !!date && date >= today && upcomingDays(date, today) <= days;
     return games.filter(tracksVersions).flatMap(game => versionReport(game, today).rows.flatMap(row => {
-      const add = (date, text) => ({ game, versionId:row.version.id, date, text }), name = versionName(row.version), found = [];
-      if (row.state === 'upcoming') return near(row.version.start) ? [add(row.version.start, name + ' ' + versionWhen('starts', row.version.start))] : [];
-      if (row.version.start === today && !row.version.status) found.push(add(today, name + ' starts today'));
+      const add = (date, text, label, itemId = '') => ({ game, versionId:row.version.id, date, text, label, itemId }), name = versionName(row.version), found = [];
+      if (row.state === 'upcoming') return near(row.version.start) ? [add(row.version.start, name + ' ' + versionWhen('starts', row.version.start), name + ' starts')] : [];
+      if (row.version.start === today && !row.version.status) found.push(add(today, name + ' starts today', name + ' starts'));
       if (row.state !== 'open') return found;
       const ending = row.when === 'current' && near(row.end);
-      if (ending) found.push(add(row.end, name + ' ' + versionWhen('ends', row.end) + (row.left.length ? ', ' + versionCount(row.left.length, 'item') + ' left' : '')));
-      for (const entry of row.left) if (near(entry.until) && !(ending && entry.until === row.end)) found.push(add(entry.until, entry.item.name + ' (' + row.version.number + ') ' + versionWhen('ends', entry.until)));
+      if (ending) found.push(add(row.end, name + ' ' + versionWhen('ends', row.end) + (row.left.length ? ', ' + versionCount(row.left.length, 'item') + ' left' : ''), name + ' ends'));
+      for (const entry of row.left) if (near(entry.until) && !(ending && entry.until === row.end)) found.push(add(entry.until, entry.item.name + ' (' + row.version.number + ') ' + versionWhen('ends', entry.until), entry.item.name + ' (' + row.version.number + ') ends', entry.item.id));
       return found;
     })).sort((a, b) => a.date.localeCompare(b.date) || compareAlphabeticalTitles(a.game.name, b.game.name));
+  }
+  // All-day events keep the same ID between exports, so importing again updates them in apps that support it.
+  function calendarEvents() {
+    const today = todayStr(), events = versionReminders(Infinity).map(row => ({ id:['version', row.game.id, row.versionId, row.itemId, row.label.endsWith('starts') ? 'start' : 'end'].join('-'), date:row.date, title:row.game.name + ': ' + row.label }));
+    for (const item of settings.upcomingGames || []) if (item.releaseDate >= today) events.push({ id:'release-' + item.id, date:item.releaseDate, title:item.name + ' releases' });
+    for (const row of todayMilestoneRows()) if (row.item.targetDate >= today) events.push({ id:['milestone', row.parentId || 'general', row.runId || '', row.item.id].join('-'), date:row.item.targetDate,
+      title:(row.general ? '' : (games.find(game => game.id === row.parentId)?.name || 'Game') + ': ') + row.item.name + ' target' });
+    return events.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  function calendarFile(events, stamp = new Date()) {
+    const text = value => value.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n'), day = date => date.replaceAll('-', '');
+    // Calendar lines hold at most 75 bytes; longer ones continue after a space.
+    const fold = line => {
+      const encoder = new TextEncoder(), parts = [];
+      let part = '', size = 0;
+      for (const character of line) {
+        const bytes = encoder.encode(character).length;
+        if (size + bytes > 74) { parts.push(part); part = ''; size = 0; }
+        part += character; size += bytes;
+      }
+      return [...parts, part].join('\r\n ');
+    };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PlayDex//Dates//EN', 'CALSCALE:GREGORIAN', ...events.flatMap(event => [
+      'BEGIN:VEVENT', 'UID:' + text(event.id) + '@playdex', 'DTSTAMP:' + stamp.toISOString().replace(/[-:]|\.\d+/g, ''),
+      'DTSTART;VALUE=DATE:' + day(event.date), 'DTEND;VALUE=DATE:' + day(addDays(event.date, 1)), 'SUMMARY:' + text(event.title), 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + text(event.title), 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT'
+    ]), 'END:VCALENDAR', ''].map(fold).join('\r\n');
   }
   function renderTodayVersions() {
     syncVersionSettings();
@@ -15221,6 +15250,12 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
   document.getElementById('version-track').addEventListener('click', trackVersionGame);
+  document.getElementById('export-calendar').addEventListener('click', () => {
+    const events = calendarEvents();
+    if (!events.length) { toast('No upcoming dates to export.'); return; }
+    triggerDownload('playdex-dates-' + todayStr() + '.ics', new Blob([calendarFile(events)], { type:'text/calendar;charset=utf-8' }));
+    toast(versionCount(events.length, 'date') + ' exported. Open the file to add ' + (events.length === 1 ? 'it' : 'them') + ' to your calendar.', null, null, 5000);
+  });
   document.getElementById('today-versions-view').addEventListener('click', () => goTab('versions'));
   document.getElementById('today-versions-list').addEventListener('click', event => {
     const button = event.target.closest('[data-today-version]');
