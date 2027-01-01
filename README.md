@@ -110,7 +110,9 @@ Use **Renew** to schedule another purchase for the same pass type. Renewals begi
 
 The **Versions** tab tracks version updates for live games. Choose **+ Track a game**, or turn on **Versions** in a game's details. Any game works; F2P and Gacha games are listed first. Archived games are hidden and keep their versions.
 
-Add each version with its number, title, release date, quest name, and optional HLTB hours and notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next one starts.
+Add each version with its number, title, release date, quest name, and optional HLTB hours and notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next primary version starts.
+
+Set **Type** to **Primary** for the main version you play through, or **Event** for optional content. Existing versions are Primary until you change them with **Edit**. Events run alongside primary versions and can have their own last day; without one, an event runs until the next primary version starts. Events never count as versions to finish and are left out of the hours left, progress bar, catch-up goal and **Set where I am**. They still appear in reminders, the calendar export and the session review.
 
 Use **Done** beside a version when you finish it, or open the version and choose **Skip** to pass on it. Both can be undone from the message that appears, or later with **Reopen**. Unfinished past versions still count as work left. Content lists from earlier releases are no longer shown: versions finished by ticking everything off stay finished, and the hours entered for unfinished content become the version's HLTB hours. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish, the HLTB hours they add up to, and a progress bar that leaves out skipped versions. With two or more games, the top of the tab shows the combined total. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions. Both are in the game's **More** menu (•••).
 
@@ -122,7 +124,7 @@ Today lists versions about to start or end, except while a timer is running. Aft
 
 To add many versions at once, use **Export versions as CSV** and **Import versions from CSV** in **Settings → Data → Backups & exports**. The file has one row per version, with separate **Game name**, **Version number**, **Title**, **Release date**, **Quest name** and **HLTB hours** columns. New versions need all of them except HLTB hours. Write dates as `YYYY-MM-DD`. Games must already be in your library, and importing starts tracking them. A **Game ID** column appears only when two games share a name.
 
-You can add **Notes**, **Status** (Open, Done or Skipped) and **Status date** columns yourself. These three columns are not exported.
+You can add **Type** (Primary or Event), **Notes**, **Status** (Open, Done or Skipped) and **Status date** columns yourself. These four columns are not exported.
 
 Rows match existing versions by game and version number. Blank cells never remove anything. A preview lists every change first, and if any row has a problem nothing is imported.
 

@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Set each game version as Primary or Event: events are optional, can have their own last day, and do not count towards versions to finish, hours left or the catch-up goal.
+
 Version 11.5.0
 -------------------
 - Today opens with a Continue card for your last played game, with its cover, total playtime, playthrough and latest note.
