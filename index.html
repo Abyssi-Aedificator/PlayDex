@@ -4476,6 +4476,8 @@ opacity: 0.18;
   .game-labels:empty { display:none; }
   .game-labels .game-item-tags { display:contents; }
   .game-labels .game-platform-badge { margin-top:0; }
+  .game-subscription-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  @media(max-width:480px) { .game-subscription-fields { grid-template-columns:minmax(0,1fr); gap:0; } }
   .game-score { flex-shrink:0; padding:1px 7px; border-radius:999px; background:var(--accent-dim); color:var(--text); font-size:.7rem; font-weight:700; }
   .game-missing { max-width:100%; }
   .game-missing[open] { flex-basis:100%; }
@@ -5044,6 +5046,8 @@ opacity: 0.18;
     transform: translateY(-24px) scale(0.78);
     background-color: var(--md-surface-container-high);
   }
+  /* Date fields are raised for their calendar, so their labels must sit higher still. */
+  :root[data-ui="material"] .field-group:has(> .cal-field) > label { z-index: 11; }
   :root[data-ui="material"] .field-group:focus-within > label,
   :root[data-ui="material"] .m3-field:focus-within > label {
     color: var(--md-primary);
@@ -5565,7 +5569,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   :root[data-ui="material"] .rotation-percent { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-radius:8px; font-size:12px; font-weight:600; }
 
   #backup-reminder-card .backup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-  #today-milestone-card[hidden],#today-upcoming-card[hidden],#today-versions-card[hidden],#backup-reminder-card[hidden] { display:none!important; }
+  #today-milestone-card[hidden],#today-upcoming-card[hidden],#today-versions-card[hidden],#today-leaving-card[hidden],#backup-reminder-card[hidden] { display:none!important; }
   #weekly-rotation-card[hidden] { display:none!important; }
 
   .game-milestones { margin:24px 0; padding:16px; border:1px solid var(--border); border-radius:16px; background:var(--surface2); }
@@ -6650,6 +6654,7 @@ var EXTRA_ACCENT_PRESETS = {
     <section class="card" id="backup-reminder-card" hidden><h2 class="card-header">Back up your library</h2><p class="backup-hint" id="backup-reminder-text"></p><div class="backup-actions"><button type="button" class="btn btn-start" id="backup-reminder-save">Save backup</button><button type="button" class="btn-ghost" id="backup-reminder-later">Remind me in a week</button></div></section>
     <section class="card" id="today-upcoming-card" hidden><div class="upcoming-heading"><h2 class="card-header">Upcoming releases</h2><button type="button" class="btn-ghost" id="today-upcoming-view">View all</button></div><div id="today-upcoming-list"></div></section>
     <section class="card" id="today-versions-card" hidden><div class="upcoming-heading"><h2 class="card-header">Version updates</h2><button type="button" class="btn-ghost" id="today-versions-view">View all</button></div><div id="today-versions-list"></div></section>
+    <section class="card" id="today-leaving-card" hidden><div class="upcoming-heading"><h2 class="card-header">Leaving soon</h2></div><div id="today-leaving-list"></div></section>
     <div class="card" id="today-milestone-card" hidden>
       <div class="card-header">Milestone targets</div>
       <p class="backup-hint">Unfinished objectives, earliest target first.</p>
@@ -7999,6 +8004,10 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="field-group"><label for="rename-price">Price (optional)</label><input type="text" inputmode="decimal" id="rename-price" maxlength="12" autocomplete="off"></div>
       <div class="field-group"><label for="rename-currency">Currency</label><input type="text" id="rename-currency" maxlength="3" autocapitalize="characters" autocomplete="off"></div>
     </div>
+    <div class="game-subscription-fields">
+      <div class="field-group"><label for="rename-subscription">Subscription (optional)</label><input type="text" id="rename-subscription" list="rename-subscription-options" placeholder="e.g. Xbox Game Pass" maxlength="40" autocomplete="off"><datalist id="rename-subscription-options"></datalist></div>
+      <div class="field-group"><label id="rename-leaves-label">Last day available</label><div id="rename-leaves-slot"></div></div>
+    </div>
     <div class="field-group">
       <label for="rename-backloggd-url">Backloggd URL override (optional)</label>
       <input type="text" inputmode="url" id="rename-backloggd-url" placeholder="https://backloggd.com/games/…" maxlength="2048" autocomplete="off">
@@ -8289,6 +8298,29 @@ var EXTRA_ACCENT_PRESETS = {
     if (!raw) { delete game.review; return; }
     game.review = { score:Number(raw), on:game.review?.on || todayStr(), ...(words ? { text:words } : {}) };
   }
+  function validSubscription(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value) && typeof value.service === 'string' && !!value.service.trim() && value.service.length <= 40 && (value.leaves === undefined || milestoneValidDate(value.leaves));
+  }
+  function applySubscription(game, serviceText, leaves) {
+    const service = serviceText.trim(), date = leaves.trim();
+    if (!service && date) throw Error('Enter the subscription for the leaving date.');
+    if (service.length > 40) throw Error('Use up to 40 characters for the subscription.');
+    if (date && !milestoneValidDate(date)) throw Error('Enter the leaving date as yyyy-mm-dd.');
+    if (!service) { delete game.subscription; return; }
+    game.subscription = { service, ...(date ? { leaves:date } : {}) };
+  }
+  function subscriptionSuggestionsHtml() {
+    return [...new Set([...games.map(game => game.subscription?.service).filter(Boolean), 'Xbox Game Pass', 'PlayStation Plus', 'Nintendo Switch Online', 'EA Play', 'Ubisoft+', 'Apple Arcade', 'Netflix'])].map(name => '<option value="' + milestoneAttr(name) + '"></option>').join('');
+  }
+  // "Leaves Game Pass in 5 days", or "Left Game Pass on 3 Jan 2027" once the last day has passed.
+  function leavingText(game, today = todayStr()) {
+    const { service, leaves } = game.subscription, days = upcomingDays(leaves, today);
+    return days < 0 ? 'Left ' + service + ' on ' + fmtDateShort(leaves + 'T12:00:00') : 'Leaves ' + service + (days === 0 ? ' today' : days === 1 ? ' tomorrow' : ' in ' + days + ' days');
+  }
+  function leavingGames(days, today = todayStr()) {
+    return games.filter(game => !game.archived && game.subscription?.leaves >= today && upcomingDays(game.subscription.leaves, today) <= days)
+      .sort((a, b) => a.subscription.leaves.localeCompare(b.subscription.leaves) || compareAlphabeticalTitles(a.name, b.name));
+  }
   function usualCurrency() {
     const counts = new Map();
     for (const game of games) if (game.currency) counts.set(game.currency, (counts.get(game.currency) || 0) + 1);
@@ -8316,6 +8348,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (subgenre) o.subgenre = subgenre;
       if (g.backlog === true || g.trial === true) o.backlog = true;
       if (o.archived && validDropped(g.dropped)) o.dropped = structuredClone(g.dropped);
+      if (validSubscription(g.subscription)) o.subscription = structuredClone(g.subscription);
       if (validReview(g.review)) o.review = structuredClone(g.review);
       if (validGamePrice(g)) { o.price = g.price; o.currency = g.currency; }
       if (typeof g.addedAt === 'string' && Number.isFinite(Date.parse(g.addedAt))) o.addedAt = g.addedAt;
@@ -8482,6 +8515,7 @@ var EXTRA_ACCENT_PRESETS = {
     playthroughs: ['Playthroughs', { yes:'Has playthroughs', no:'No playthroughs', open:'Has open playthroughs', finished:'Has finished playthroughs' }],
     milestones: ['Personal milestones', { none:'No milestones', open:'Has unfinished milestones', done:'All milestones completed' }],
     rotation: ['Weekly rotation', { yes:'In rotation', no:'Not in rotation' }],
+    subscription: ['Subscription', { yes:'From a subscription', no:'Not from a subscription' }],
     score: ['Your score', { '9':'9 or 10', '7':'7 or 8', '5':'5 or 6', '1':'1 to 4', none:'No score' }],
     played: ['Play history', { yes:'Played', no:'Never played' }],
     pinned: ['Pin status', { yes:'Pinned games', no:'Unpinned games' }],
@@ -9158,6 +9192,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
       if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
       if(game.versions!==undefined&&!validVersions(game.versions))throw Error('Invalid game versions');
+      if(game.subscription!==undefined&&!validSubscription(game.subscription))throw Error('Invalid game subscription');
       if(game.review!==undefined&&!validReview(game.review))throw Error('Invalid game review');
       if(game.dropped!==undefined&&(game.archived!==true||!validDropped(game.dropped)))throw Error('Invalid dropped status');
       if(game.gachaDaily!==undefined&&!validGachaDaily(game.gachaDaily))throw Error("Invalid Gacha daily tracking");
@@ -9905,7 +9940,7 @@ var EXTRA_ACCENT_PRESETS = {
     };
     for (const game of games) {
       gameNames.set(game.id, game.name);
-      if (matches(game.name, game.genre, game.subgenre, game.platform, ...(game.tags || []))) {
+      if (matches(game.name, game.genre, game.subgenre, game.platform, game.subscription?.service || '', ...(game.tags || []))) {
         gameHits.push({ title: game.name, detail: [GAME_STATUS_LABELS[gameLibraryStatus(game)], game.platform, game.genre].filter(Boolean).join(' \u00b7 '), open: openGame(game.id), first: matches(game.name) });
       }
       addMilestones(game.milestones, game.name, openGame(game.id));
@@ -10285,6 +10320,8 @@ var EXTRA_ACCENT_PRESETS = {
       const days = upcomingDays(milestone.item.targetDate, today);
       add(70 - Math.max(0, days) * 3, milestone.item.name + (days < 0 ? ' is overdue' : days ? ' is due in ' + versionCount(days, 'day') : ' is due today'));
     }
+    const leaving = game.subscription?.leaves, daysLeft = leaving ? upcomingDays(leaving, today) : -1;
+    if (daysLeft >= 0 && daysLeft <= 30) add(90 - daysLeft * 2, leavingText(game, today));
     const target = rotationTargetMinutes(game.id), planned = context.rotation.includes(game.id) && target > 0;
     const left = planned ? target * 60000 - context.progress[game.id].ms : 0;
     if (left > 0) {
@@ -11263,6 +11300,16 @@ var EXTRA_ACCENT_PRESETS = {
     card.hidden=!!activeSession||!items.length;
     document.getElementById('today-upcoming-list').innerHTML=items.map(item=>'<div class="upcoming-row"><div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div></div>').join('');
   }
+  function renderTodayLeaving() {
+    const rows = activeSession ? [] : leavingGames(14);
+    document.getElementById('today-leaving-card').hidden = !rows.length;
+    document.getElementById('today-leaving-list').innerHTML = rows.map(game => '<div class="upcoming-row"><div class="upcoming-info"><h3>' + escHtml(game.name) + '</h3><p class="upcoming-countdown">' + escHtml(leavingText(game)) + '</p></div>' +
+      '<button type="button" class="btn-ghost btn-sm" data-leaving-game="' + milestoneAttr(game.id) + '" aria-label="Open ' + milestoneAttr(game.name) + '">Open</button></div>').join('');
+  }
+  document.getElementById('today-leaving-list').addEventListener('click', event => {
+    const id = event.target.closest('[data-leaving-game]')?.dataset.leavingGame;
+    if (id) openDashboard(id);
+  });
   document.getElementById('today-upcoming-view').onclick=()=>goTab('upcoming');
   document.getElementById('upcoming-reminder-days').onchange=event=>{const value=Number(event.target.value);if(![0,7,30].includes(value))return;try{const next={...settings,upcomingReminderDays:value};saveSettings(next);settings=next;scheduleAutoUpload();renderTodayUpcoming();}catch(error){event.target.value=String(settings.upcomingReminderDays||0);toast(error.message);}};
   // Backup dates belong to this browser, so they stay outside the synced settings.
@@ -11357,6 +11404,7 @@ var EXTRA_ACCENT_PRESETS = {
     renderResumePlaythrough();
     renderBackupReminder();
     renderTodayUpcoming();
+    renderTodayLeaving();
     renderTodayVersions();
     renderTodayMilestones();
     renderWeeklyRotation();
@@ -15190,6 +15238,7 @@ var EXTRA_ACCENT_PRESETS = {
     for (const item of settings.upcomingGames || []) if (item.releaseDate >= today) events.push({ id:'release-' + item.id, date:item.releaseDate, title:item.name + ' releases' });
     for (const row of todayMilestoneRows()) if (row.item.targetDate >= today) events.push({ id:['milestone', row.parentId || 'general', row.runId || '', row.item.id].join('-'), date:row.item.targetDate,
       title:(row.general ? '' : (games.find(game => game.id === row.parentId)?.name || 'Game') + ': ') + row.item.name + ' target' });
+    for (const game of leavingGames(Infinity)) events.push({ id:'leaving-' + game.id, date:game.subscription.leaves, title:game.name + ': last day on ' + game.subscription.service });
     return events.sort((a, b) => a.date.localeCompare(b.date));
   }
   function calendarFile(events, stamp = new Date()) {
@@ -16193,6 +16242,9 @@ var EXTRA_ACCENT_PRESETS = {
   function pinnedMark(game) {
     return game.pinned ? '<span class="game-pinned" role="img" aria-label="Pinned" title="Pinned to top">' + iconSvg('pin') + '</span>' : '';
   }
+  function subscriptionBadge(game) {
+    return game.subscription ? '<span class="game-platform-badge">' + escHtml(game.subscription.leaves ? leavingText(game) : game.subscription.service) + '</span>' : '';
+  }
   function scoreMark(game) {
     return game.review ? '<span class="game-score" title="Your score" aria-label="Your score: ' + game.review.score + ' out of 10" role="img">' + game.review.score + '/10</span>' : '';
   }
@@ -16346,6 +16398,7 @@ var EXTRA_ACCENT_PRESETS = {
         hltb: gameHltbStatus(g),
         milestones: !milestones.length ? 'none' : milestones.every(item => item.completedAt) ? 'done' : 'open',
         rotation: rotationIds.has(g.id) ? 'yes' : 'no',
+        subscription: g.subscription ? 'yes' : 'no',
         score: !g.review ? 'none' : g.review.score >= 9 ? '9' : g.review.score >= 7 ? '7' : g.review.score >= 5 ? '5' : '1',
         played: playedIds.has(g.id) ? 'yes' : 'no'
       };
@@ -16461,7 +16514,7 @@ var EXTRA_ACCENT_PRESETS = {
         return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + scoreMark(g) + '</div>' +
-            '<div class="game-labels">' + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
+            '<div class="game-labels">' + subscriptionBadge(g) + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
@@ -16483,7 +16536,7 @@ var EXTRA_ACCENT_PRESETS = {
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">' + GAME_STATUS_LABELS[status] + '</span>' + pinnedMark(g) + scoreMark(g) + '</div>' +
-            '<div class="game-labels">' + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
+            '<div class="game-labels">' + subscriptionBadge(g) + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             (g.dropped?.reason ? '<p class="session-note">' + escHtml(g.dropped.reason) + '</p>' : '') + gameMeta(count, e) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
@@ -16771,6 +16824,7 @@ var EXTRA_ACCENT_PRESETS = {
       '<div class="dash-row"><span class="dash-label">Paused time</span><span class="dash-value">' + (pausedCount > 0 ? '&#9208; ' + pausedCount + '\u00d7 \u00b7 ' + fmtDuration(pausedMs) : '-') + '</span></div>' +
       '<div class="dash-row"><span class="dash-label">Best day</span><span class="dash-value">' + (best ? best[0] + ' (' + fmtDurationShort(best[1]) + ')' : '-') + '</span></div>' +
       (tracksVersions(game) ? '<div class="dash-row version-dash-row"><span class="dash-label">Versions</span><span class="dash-value">' + escHtml(versionSummary(versionReport(game))) + '</span><button type="button" class="btn-ghost btn-sm" data-open-versions>Open</button></div>' : '') +
+      (game.subscription ? '<div class="dash-row"><span class="dash-label">Subscription</span><span class="dash-value">' + escHtml(game.subscription.service + (game.subscription.leaves ? ', last day ' + fmtDateShort(game.subscription.leaves + 'T12:00:00') : '')) + '</span></div>' : '') +
       (validGamePrice(game) ? '<div class="dash-row"><span class="dash-label">Price</span><span class="dash-value">' + escHtml(fmtMoney(game.price, game.currency)) + '</span></div>' +
         '<div class="dash-row"><span class="dash-label">Cost per hour</span><span class="dash-value">' + (totalMs < 3600000 ? 'After 1 hour of play' : escHtml(fmtMoney(game.price / (totalMs / 3600000), game.currency))) + '</span></div>' : '');
 
@@ -17167,6 +17221,9 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('stop-time-picker').focus();
   };
 
+  document.getElementById('rename-leaves-slot').outerHTML = milestoneCalendarMarkup('rename-leaves', 'rename-leaves-label');
+  const renameLeavesField = createCalField('rename-leaves');
+
   // --- Filter date ---
   const filterDateField = createCalField('filter-date', v => {
     filterDate = v;
@@ -17254,6 +17311,9 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-backloggd-url').value = game.backloggdUrl || '';
     document.getElementById('rename-price').value = game.price ?? '';
     document.getElementById('rename-currency').value = game.currency || usualCurrency();
+    document.getElementById('rename-subscription').value = game.subscription?.service || '';
+    document.getElementById('rename-subscription-options').innerHTML = subscriptionSuggestionsHtml();
+    renameLeavesField.value = game.subscription?.leaves || '';
     document.getElementById('rename-subgenre-options').innerHTML = gameGenreSuggestionsHtml('subgenre');
     gamePlatformField.value = game.platform || '';
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
@@ -17286,7 +17346,10 @@ var EXTRA_ACCENT_PRESETS = {
       if (override && !backloggdUrl) { toast('Enter an HTTPS Backloggd game URL.'); return; }
       if (backloggdUrl) next.backloggdUrl = backloggdUrl;
       else delete next.backloggdUrl;
-      try { applyGamePrice(next, document.getElementById('rename-price').value, document.getElementById('rename-currency').value); }
+      try {
+        applyGamePrice(next, document.getElementById('rename-price').value, document.getElementById('rename-currency').value);
+        applySubscription(next, document.getElementById('rename-subscription').value, renameLeavesField.value);
+      }
       catch (error) { toast(error.message); return; }
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
       const dashboard=document.getElementById('dashboard-modal');
@@ -17862,12 +17925,12 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL','Price','Currency','Score','Review'];
+  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL','Price','Currency','Score','Review','Subscription','Last day available'];
   function gameCsvValues(game){
     return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizeGameGenre(game.subgenre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
       gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',game.mobile?'Yes':'No',gameHltbStatus(game),
-      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||'',game.price??'',game.currency||'',game.review?.score??'',game.review?.text||''];
+      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||'',game.price??'',game.currency||'',game.review?.score??'',game.review?.text||'',game.subscription?.service||'',game.subscription?.leaves||''];
   }
   function gameDetailsImportPlan(data,library){
     if(!Array.isArray(data))throw Error('Expected a list of games.');
@@ -17964,6 +18027,10 @@ var EXTRA_ACCENT_PRESETS = {
       }
       if(has('score')||has('review')){
         try{applyReview(next,has('score')?value('score'):String(next.review?.score??''),has('review')?value('review'):next.review?.text||'');}
+        catch(error){fail(error.message);}
+      }
+      if(has('subscription')||has('last day available')){
+        try{applySubscription(next,has('subscription')?value('subscription'):next.subscription?.service||'',has('last day available')?value('last day available'):next.subscription?.leaves||'');}
         catch(error){fail(error.message);}
       }
       const before=original?gameCsvValues(original):[],after=gameCsvValues(next);
@@ -18349,6 +18416,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
         lastQuestDay = todayStr();
         renderTodayMilestones();
         renderTodayUpcoming();
+    renderTodayLeaving();
         renderTodayVersions();
         if(currentTab==='versions')renderVersions();
         if(ensureRotationWeek()){renderTodayTab();renderGamesTab();}
