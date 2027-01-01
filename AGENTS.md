@@ -101,6 +101,9 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - **Time picker (Add/Edit Session):** the four HH/MM inputs are custom RTF controls, not `<input type="time">`. The trigger ids (`add-session-time`, ...) live on the `.cal-field` wrapper divs, set via `createTimeField()`. `setCalDateTime`/`getCalDateTime(dateField, timeField, iso)` take field *objects*, not string ids. Value is stored 24h `HH:MM` but shown as AM/PM.
 - **Animations:** all smooth motion is `cubic-bezier(0.4,0,0.2,1)`; stagger delays are capped (`Math.min(i*40,320)`). A `@media (prefers-reduced-motion: reduce)` block forces durations to 0.01ms. `renderSessionsTab(animate=true)` — pass `animate=false` for in-place updates (sync/delete toggles) so the whole list doesn't re-animate.
 
+- **Type and corner scale:** every `font-size` and `font` shorthand uses `--fs-xs` to `--fs-3xl` (12, 14, 16, 20, 24, 32, 44px), and every `border-radius` uses `--r-xs` to `--r-xl` (4, 8, 12, 16, 24px) or `--r-full`. Never add literal sizes. `--fs-2xs` (11px) is only for tab labels, badge tiers and dense charts; the full-screen timer and its labels scale with the screen instead. `--radius`, `--radius-sm`, `--radius-lg`, `--settings-radius` and the `--md-*` shapes point to the corner scale per skin. Weights are 400, 500, 600, 700 and 800.
+- **Headings:** card headings are 16px sentence case in every skin. Check changes at 360px wide, where numbers in stat boxes step down to `--fs-lg`.
+
 ## Interface skins (Classic / Material 3 / Apple)
 
 - `settings.uiStyle` is `'classic'` (default), `'material'`, or `'apple'`. It is applied as a
@@ -150,11 +153,9 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
   `--md-accel` live in the token block; `.tab-panel.active` uses
   `panel-in var(--md-dur-medium2) var(--md-decel)`. Use the tokens rather than
   new literal durations.
-- **Type:** Material applies the M3 scale explicitly — `.stat-value`,
-  `.modal h3` and `header h1` are title-large (22px/500); `.card-header`,
-  `.stat-label` and the tab labels are label-medium (12px/500); Today tile
-  values are 26px/600. `.active-session .elapsed` stays at weight 500, a deliberate
-  deviation from the spec's 400, for legibility on a live-updating timer — keep it.
+- **Type:** Material uses the shared scale with its own weights. `.active-session .elapsed`
+  stays at weight 500, a deliberate deviation from the spec's 400, for legibility on
+  a live-updating timer — keep it.
 - **Snackbar:** capped at `min(344px, calc(100vw - 32px))` and allowed to wrap,
   then lifted to 146px (mobile) / 168px (desktop) by
   `body:has(.m3-fab.show)` so it always sits 16dp above the FAB. The desktop

@@ -10,6 +10,9 @@ Unreleased
 - Today shows playtime, daily goal, goal streak and weekly goal as four small tiles, next to Continue on larger screens.
 - Session filters open from a Filters button on every screen size, leaving Today, 7 days and All in view.
 - A planned rest day no longer resets the goal streak shown on Today to zero.
+- Text and corners follow one consistent set of sizes across every tab and all three interfaces, with less very small text.
+- Card headings are larger and no longer in capitals in Classic, and key numbers stand out more.
+- The live timer has its own row, so it stays large in long sessions.
 
 Version 11.4.1
 -------------------
