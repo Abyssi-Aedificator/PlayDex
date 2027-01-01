@@ -2155,7 +2155,10 @@ opacity: 0.18;
   #general-note { flex:1; min-height:180px; resize:vertical; }
   @media(max-width:599px) { header .install-btn { display:none; } }
   #settings-install[hidden] { display:none; }
-  @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
+  @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; }
+    #upcoming-list .upcoming-info { flex-basis:60%; }
+    #upcoming-list .upcoming-actions { width:100%; margin-left:0; justify-content:flex-start; align-items:center; }
+    #upcoming-list .upcoming-actions [data-upcoming-more] { margin-left:auto; } }
   .games-sort { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin:10px 0; font-size:.8rem; color:var(--text2); }
   .games-sort label { white-space:nowrap; } .games-sort select { width:auto; min-width:170px; margin:0; }
   .games-search-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
@@ -2279,7 +2282,7 @@ opacity: 0.18;
   #game-menu button { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border:0; border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
   #game-menu button:hover, #game-menu button:focus-visible { background:var(--surface2); }
   #game-menu button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-  #game-menu button[data-action="delete"] { color:color-mix(in srgb,var(--red) 70%,var(--text)); }
+  #game-menu button:is([data-action="delete"],[data-action="remove-upcoming"]) { color:color-mix(in srgb,var(--red) 70%,var(--text)); }
   #game-menu svg { width:18px; height:18px; flex-shrink:0; }
 
 
@@ -14693,7 +14696,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(!months.has(month))months.set(month,[]);
       months.get(month).push(item);
     }
-    const rowHtml=item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(item.releaseDate)+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+upcomingLibraryAction(item,'data-upcoming-library')+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-ghost btn-danger" data-upcoming-delete="'+milestoneAttr(item.id)+'" aria-label="Delete '+milestoneAttr(item.name)+'">Delete</button></div></article>';
+    const rowHtml=item=>'<article class="upcoming-row">'+(item.image?gameCoverHtml(item):'')+'<div class="upcoming-info"><h3>'+escHtml(item.name)+'</h3><p>Release: <time datetime="'+milestoneAttr(item.releaseDate)+'">'+escHtml(fmtDateShort(item.releaseDate+'T12:00:00'))+'</time></p><p class="upcoming-countdown">'+escHtml(upcomingCountdown(item.releaseDate))+'</p></div><div class="upcoming-actions">'+upcomingLibraryAction(item,'data-upcoming-library')+'<button type="button" class="btn-ghost" data-upcoming-edit="'+milestoneAttr(item.id)+'" aria-label="Edit '+milestoneAttr(item.name)+'">Edit</button><button type="button" class="btn-icon" data-upcoming-more data-id="'+milestoneAttr(item.id)+'" title="More" aria-label="More actions for '+milestoneAttr(item.name)+'" aria-haspopup="menu" aria-expanded="false">'+iconSvg('more')+'</button></div></article>';
     host.innerHTML=items.length?Array.from(months,([month,releases])=>{
       const label=new Date(month+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
       return '<section class="upcoming-month"><h3 class="upcoming-month-heading">'+escHtml(label)+'<span>'+releases.length+' '+(releases.length===1?'release':'releases')+'</span></h3>'+releases.map(rowHtml).join('')+'</section>';
@@ -14739,10 +14742,10 @@ var EXTRA_ACCENT_PRESETS = {
   document.getElementById('upcoming-clear-filters').onclick=()=>{upcomingFilters.search=upcomingFilters.release='';document.getElementById('upcoming-search').value='';renderUpcomingGames();};
   document.getElementById('upcoming-add').onclick=()=>editUpcomingGame();
   document.getElementById('upcoming-list').onclick=event=>{
-    const edit=event.target.closest('[data-upcoming-edit]'),remove=event.target.closest('[data-upcoming-delete]');
+    const edit=event.target.closest('[data-upcoming-edit]'),more=event.target.closest('[data-upcoming-more]');
     const library=event.target.closest('[data-upcoming-library]');if(library){addUpcomingToGames(library.dataset.upcomingLibrary);return;}
     if(edit){editUpcomingGame(edit.dataset.upcomingEdit);return;}
-    if(remove)deleteUpcomingGame(remove.dataset.upcomingDelete);
+    if(more){if(gameMenuButton===more)closeGameMenu();else showGameMenu(more,gameMenuItem('remove-upcoming','delete','Delete'));}
   };
   function deleteUpcomingGame(id,onClose){
     const item=(settings.upcomingGames||[]).find(row=>row.id===id);if(!item)return;
@@ -16064,15 +16067,20 @@ var EXTRA_ACCENT_PRESETS = {
     button.setAttribute('aria-expanded', 'false');
     if (restore) button.focus({ preventScroll: true });
   }
+  function gameMenuItem(action, icon, label) {
+    return '<button type="button" role="menuitem" tabindex="-1" data-action="' + action + '">' + iconSvg(icon) + '<span>' + label + '</span></button>';
+  }
   function openGameMenu(button) {
-    closeGameMenu();
     const game = games.find(g => g.id === button.dataset.id);
     if (!game) return;
-    const item = (action, icon, label) => '<button type="button" role="menuitem" tabindex="-1" data-action="' + action + '">' + iconSvg(icon) + '<span>' + label + '</span></button>';
-    gameMenu.innerHTML = item('pin', 'pin', game.pinned ? 'Unpin' : 'Pin to top') +
-      (game.archived ? item('restore', 'restore', game.dropped ? 'Restore' : 'Restore from archive') : item('archive', 'archive', 'Archive')) +
-      (game.dropped ? '' : item('drop', 'deleteX', 'Mark as dropped')) +
-      item('delete', 'delete', 'Delete');
+    showGameMenu(button, gameMenuItem('pin', 'pin', game.pinned ? 'Unpin' : 'Pin to top') +
+      (game.archived ? gameMenuItem('restore', 'restore', game.dropped ? 'Restore' : 'Restore from archive') : gameMenuItem('archive', 'archive', 'Archive')) +
+      (game.dropped ? '' : gameMenuItem('drop', 'deleteX', 'Mark as dropped')) +
+      gameMenuItem('delete', 'delete', 'Delete'));
+  }
+  function showGameMenu(button, html) {
+    closeGameMenu();
+    gameMenu.innerHTML = html;
     gameMenuButton = button;
     button.setAttribute('aria-expanded', 'true');
     gameMenu.hidden = false;
@@ -16091,6 +16099,7 @@ var EXTRA_ACCENT_PRESETS = {
     if (action === 'archive') archiveGame(id);
     else if (action === 'restore') restoreGame(id);
     else if (action === 'drop') dropGame(id);
+    else if (action === 'remove-upcoming') deleteUpcomingGame(id);
     else if (action === 'delete') openDeleteModal(id);
     else {
       togglePinGame(id);
