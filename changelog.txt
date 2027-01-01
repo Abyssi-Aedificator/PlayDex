@@ -1,6 +1,14 @@
 PlayDex - Changelog
 ====================
 
+Version 11.4.0
+-------------------
+- Mark a version Done with one tap in the Versions tab, and undo Done or Skip from the message that appears.
+- Each game in Versions shows a progress bar of finished versions, and the top of the tab adds up what is left across your games.
+- Versions stay collapsed until you open them, and dates within a week stand out.
+- Set where I am, Dailies and passes, and Stop tracking moved into a More menu on each game in Versions.
+- Versions uses the width of phone screens better, and buttons are easier to see in Liquid Glass.
+
 Version 11.3.1
 -------------------
 - Versions no longer hold a content list. Each version has its own optional HLTB hours instead, which set the catch-up pace; hours you entered for content carry over.
