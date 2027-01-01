@@ -404,6 +404,16 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   #btn-review-unsynced[hidden] { display:none; }
   .session-filter-heading #btn-add-session { padding:9px 13px; font-size:.8rem; white-space:nowrap; }
   .session-filters { container-type:inline-size; margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+  .session-ranges { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+  #session-ranges { flex:1; flex-wrap:nowrap; margin:0; min-width:0; }
+  #session-ranges .top-period { min-height:38px; padding-left:8px; padding-right:8px; min-width:0; }
+  #session-filter-toggle { display:none; flex-shrink:0; white-space:nowrap; }
+  @media (max-width:767px) {
+    #session-filter-toggle { display:block; }
+    .session-filters:not(.filters-open) { padding-bottom:12px; }
+    .session-filters:not(.filters-open) .session-ranges { margin-bottom:0; }
+    .session-filters:not(.filters-open) #session-filter-body { display:none; }
+  }
   .session-filter-fields { display:grid; grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr)); gap:12px; align-items:end; }
   .session-filter-field { min-width:0; }
   .session-filter-field > label { display:block; color:var(--text2); font-size:.72rem; font-weight:600; margin-bottom:7px; }
@@ -6679,7 +6689,16 @@ var EXTRA_ACCENT_PRESETS = {
           <button class="btn-ghost btn-accent" id="btn-add-session" type="button">&#43; Add session</button>
         </div>
       </div>
-      <div class="session-filters">
+      <div class="session-filters" id="session-filters">
+        <div class="session-ranges">
+          <div class="top-periods" id="session-ranges" role="group" aria-label="Session dates">
+            <button class="top-period" type="button" data-range="today">Today</button>
+            <button class="top-period" type="button" data-range="week">7 days</button>
+            <button class="top-period" type="button" data-range="all">All</button>
+          </div>
+          <button class="btn-ghost" id="session-filter-toggle" type="button" aria-controls="session-filter-body" aria-expanded="false">Filters</button>
+        </div>
+        <div id="session-filter-body">
         <div class="session-filter-fields">
           <div class="session-filter-field session-filter-game"><label for="session-game-filter">Game</label><select id="session-game-filter"><option value="">All games</option></select></div>
           <div class="session-filter-field"><label id="filter-from-label">From</label>
@@ -6730,6 +6749,7 @@ var EXTRA_ACCENT_PRESETS = {
         <div class="session-filter-footer">
           <div class="sync-seg" id="sync-filter" role="group" aria-label="Session sync status"><button type="button" data-sync="all" class="active">All</button><button type="button" data-sync="synced">Synced</button><button type="button" data-sync="unsynced">Unsynced</button></div>
           <div class="session-filter-tools"><button class="btn-ghost" id="session-filters-clear" type="button">Clear filters</button><button class="btn-ghost" id="session-export-filtered" type="button" title="Export matching sessions as CSV">Export CSV</button></div>
+        </div>
         </div>
       </div>
       <div class="list-summary" id="sessions-summary" style="display:none;"></div>
@@ -11365,6 +11385,13 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
 
+  // The quick range matching the two date fields, or '' for other dates.
+  function sessionRange() {
+    const today = todayStr();
+    if (!filterDate && !filterDateEnd) return 'all';
+    if (filterDateEnd !== today) return '';
+    return filterDate === today ? 'today' : filterDate === addDays(today, -6) ? 'week' : '';
+  }
   function filteredSessions() {
     let filtered = sessions.filter(s => s.stop !== null);
 
@@ -11395,6 +11422,15 @@ var EXTRA_ACCENT_PRESETS = {
       gameTotals.set(key, (gameTotals.get(key) || 0) + (session.durationMs || 0));
     });
     const showDate = false;
+    const range = sessionRange(), toggle = document.getElementById('session-filter-toggle');
+    document.querySelectorAll('#session-ranges button').forEach(button => {
+      button.classList.toggle('active', button.dataset.range === range);
+      button.setAttribute('aria-pressed', String(button.dataset.range === range));
+    });
+    const extra = (range ? 0 : 1) + (sessionGameFilter ? 1 : 0) + (syncFilter !== 'all' ? 1 : 0);
+    toggle.textContent = 'Filters' + (extra ? ' \u00b7 ' + extra : '');
+    toggle.setAttribute('aria-label', extra ? 'Filters, ' + extra + ' active' : 'Filters');
+
     const summaryEl = document.getElementById('sessions-summary');
     {
       const totalMs = filtered.reduce((acc, s) => acc + (s.durationMs || 0), 0);
@@ -17044,6 +17080,17 @@ var EXTRA_ACCENT_PRESETS = {
     settings.topIncludeArchived = event.target.checked; saveSettings(settings); renderTop();
   });
   document.getElementById('session-game-filter').addEventListener('change', e => { sessionGameFilter = e.target.value; renderSessionsTab(false); });
+  document.getElementById('session-ranges').addEventListener('click', event => {
+    const range = event.target.closest('[data-range]')?.dataset.range;
+    if (!range) return;
+    filterDate = range === 'all' ? '' : range === 'week' ? addDays(todayStr(), -6) : todayStr();
+    filterDateEnd = range === 'all' ? '' : todayStr();
+    filterDateField.value = filterDate; filterDateEndField.value = filterDateEnd;
+    renderSessionsTab(false);
+  });
+  document.getElementById('session-filter-toggle').addEventListener('click', event => {
+    event.currentTarget.setAttribute('aria-expanded', String(document.getElementById('session-filters').classList.toggle('filters-open')));
+  });
   document.getElementById('session-filters-clear').addEventListener('click', () => {
     sessionGameFilter = ''; filterDate = todayStr(); filterDateEnd = filterDate;
     filterDateField.value = filterDate; filterDateEndField.value = filterDateEnd;
