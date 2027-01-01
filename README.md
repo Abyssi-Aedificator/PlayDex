@@ -106,6 +106,8 @@ Tracked-playtime milestones use recorded active time, either total time or time 
 
 **Profile** shows a cumulative playtime graph grouped by month and 20 milestones for playtime, completed sessions, badges, and streaks.
 
+Use **Profile → Yearly goals** to set how many games to finish, how many hours to play, or both for a year. A game counts once when one of its playthroughs is finished that year. The card shows whether you are ahead of or behind an even pace. Goals are included in backups and Dropbox sync.
+
 In **Profile → Completion Timeline**, finished playthroughs appear as markers on a date graph and as a newest-first list. Entries use the game title. The list also shows game artwork and the finish date. Select a marker or title to open the associated playthrough. Finished playthroughs from archived games are included.
 
 ## Settings, backups, and Dropbox

@@ -279,6 +279,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - Unsynced sessions are announced at launch by a toast with a Review action, after the boot splash, open dialogs and other toasts clear. Never open the review window automatically.
 - Below 1024px the Sections bar hides while scrolling down (`data-tucked`) and returns on scrolling up, near the top, on keyboard focus, or on a tab change. It never hides while its menu is open.
 - In Games, search stays above the library and the add form opens from `#game-add-toggle`. Keep the two text boxes from being visible together by default.
+- Optional shared `settings.yearlyGoals` maps a four-digit year to `{games?,hours?}` whole-number targets; `validateYearlyGoals` guards replacements. Games count distinct titles with a playthrough finished that year, never archiving. Progress and pace are derived on render and never stored.
 
 ## Release notes
 

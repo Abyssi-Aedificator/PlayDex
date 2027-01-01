@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Set yearly goals for games finished and hours played in Profile, and see whether you are ahead or behind.
+
 Version 10.6.0
 -------------------
 - Give the Gacha and Notes tabs their own icons in Material 3.

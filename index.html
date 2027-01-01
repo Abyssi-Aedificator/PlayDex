@@ -2942,6 +2942,16 @@ opacity: 0.18;
   .completion-graph-marker:hover, .completion-graph-marker:focus-visible { background:var(--accent-dim); }
   .completion-graph-dates { display:flex; justify-content:space-between; gap:12px; padding:6px 12px 0; font-size:.75rem; color:var(--text2); }
   .completion-graph-dates.is-single { justify-content:center; }
+  .yearly-goals-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .yearly-goals-actions select { width:auto; min-width:92px; margin:0; }
+  .yearly-goals-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; }
+  .yearly-goal { padding:14px; background:var(--surface2); border:1px solid var(--border); border-radius:14px; }
+  .yearly-goal-label { margin-bottom:4px; color:var(--text2); font-size:.78rem; }
+  .yearly-goal-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  .yearly-goal-head strong { font-size:1.05rem; }
+  .yearly-goal-state { color:var(--text2); font-size:.78rem; font-weight:600; text-align:right; }
+  .yearly-goal-state.good { color:color-mix(in srgb,var(--green) 65%,var(--text)); }
+  .yearly-goal-hint { margin-top:8px; color:var(--text2); font-size:.78rem; line-height:1.5; }
   .completion-graph-readout { min-height:1.5em; margin-bottom:4px; }
   #general-milestones .completion-timeline > li { flex-wrap:wrap; }
   #general-milestones .completion-timeline-info { flex-basis:220px; }
@@ -4310,17 +4320,18 @@ opacity: 0.18;
       grid-column: 1 / -1;
     }
     .profile-card { grid-row: 1; }
-    .records-card { grid-column: 1 / -1; grid-row: 2; }
+    .yearly-goals-card { grid-column: 1 / -1; grid-row: 2; }
+    .records-card { grid-column: 1 / -1; grid-row: 3; }
     .records-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
-    .next-badge-card { grid-column: 1; grid-row: 3; }
-    .favorite-card { grid-column: 2; grid-row: 3; }
-    .completion-timeline-card { grid-column:1 / -1; grid-row:4; }
-    .playstyle-card { grid-row: 5; }
-    .weekday-habits-card { grid-row: 6; }
-    .heatmap-card { grid-row: 7; }
-    .streak-calendar-card { grid-row: 8; }
-    .cum-card { grid-row: 9; }
-    .milestones-card { grid-row: 10; }
+    .next-badge-card { grid-column: 1; grid-row: 4; }
+    .favorite-card { grid-column: 2; grid-row: 4; }
+    .completion-timeline-card { grid-column:1 / -1; grid-row:5; }
+    .playstyle-card { grid-row: 6; }
+    .weekday-habits-card { grid-row: 7; }
+    .heatmap-card { grid-row: 8; }
+    .streak-calendar-card { grid-row: 9; }
+    .cum-card { grid-row: 10; }
+    .milestones-card { grid-row: 11; }
     .streak-cell { border-radius: 3px; }
   }
 
@@ -6722,6 +6733,10 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="weekly-champion-wrap"><div class="weekly-champion" id="weekly-champion" style="display:none"></div></div>
       <div class="profile-next-hint" id="ach-next-hint"></div>
     </div>
+    <div class="card yearly-goals-card">
+      <div class="upcoming-heading"><div class="card-header">Yearly goals</div><div class="yearly-goals-actions"><select id="yearly-goals-year" aria-label="Goal year"></select><button class="btn-ghost" type="button" id="yearly-goals-edit">Set goals</button></div></div>
+      <div id="yearly-goals-body"></div>
+    </div>
     <div class="card records-card">
       <div class="card-header">Personal Records</div>
       <div class="records-empty" id="records-empty">No records yet — log some sessions and they’ll show up here.</div>
@@ -8844,6 +8859,7 @@ var EXTRA_ACCENT_PRESETS = {
     validateMilestoneData(data);
     validateUpcomingGames(data.settings?.upcomingGames);
     validatePlayOrder(data.settings?.playOrder);
+    validateYearlyGoals(data.settings?.yearlyGoals);
     if(data.settings?.upcomingReminderDays!==undefined&&![0,7,30].includes(data.settings.upcomingReminderDays))throw Error('Invalid Upcoming reminder setting');
     validateRotationHistory(data.settings);
     validateProgressionData(data);
@@ -12617,7 +12633,94 @@ var EXTRA_ACCENT_PRESETS = {
     }
   });
 
+  // Yearly goals: settings.yearlyGoals maps a year to optional whole-number targets for games and hours.
+  const YEARLY_GOAL_LIMITS = { games: 999, hours: 8784 };
+  let yearlyGoalYear = null;
+  function validateYearlyGoals(goals) {
+    if (goals === undefined) return;
+    const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const valid = record(goals) && Object.entries(goals).every(([year, goal]) => /^\d{4}$/.test(year) && record(goal) &&
+      Object.entries(YEARLY_GOAL_LIMITS).every(([key, max]) => goal[key] === undefined || (Number.isInteger(goal[key]) && goal[key] >= 1 && goal[key] <= max)));
+    if (!valid) throw new Error('Invalid yearly goals');
+  }
+  function yearlyGoalProgress(year) {
+    const inYear = iso => Number.isFinite(Date.parse(iso)) && dateKey(iso).slice(0, 4) === year;
+    return {
+      games: games.filter(game => (game.playthroughs || []).some(run => run.finishedAt && inYear(run.finishedAt))).length,
+      hours: sessions.reduce((sum, session) => session.stop !== null && inYear(session.start) ? sum + (session.durationMs || 0) : sum, 0) / 3600000
+    };
+  }
+  function yearlyGoalHtml(kind, year, done, target) {
+    const isGames = kind === 'games', now = Date.now();
+    const start = new Date(+year, 0, 1).getTime(), end = new Date(+year + 1, 0, 1).getTime();
+    const whole = Math.floor(done), left = target - done;
+    const amount = value => isGames ? value + (value === 1 ? ' game' : ' games') : value + 'h';
+    const plan = target * Math.max(0, Math.min(1, (now - start) / (end - start)));
+    let state, good = false, hint = '';
+    if (left <= 0) { state = 'Goal reached'; good = true; }
+    else if (now >= end) state = 'Ended ' + amount(Math.ceil(left)) + ' short';
+    else {
+      const ahead = Math.floor(done - plan), behind = Math.floor(plan - done), daysLeft = (end - now) / 86400000;
+      if (now < start) state = 'Starts 1 January';
+      else if (behind >= 1) state = amount(behind) + ' behind';
+      else { state = ahead >= 1 ? amount(ahead) + ' ahead' : 'On pace'; good = true; }
+      const spanDays = now < start ? (end - start) / 86400000 : daysLeft;
+      if (isGames) {
+        const every = Math.floor(spanDays / left);
+        hint = left + ' to go' + (every >= 1 ? ', about one every ' + (every === 1 ? 'day' : every + ' days') : '') + '.';
+      } else if (spanDays >= 7) hint = Math.ceil(left) + 'h to go, about ' + fmtDurationShort(left * 3600000 / (spanDays / 7)) + ' a week.';
+      else hint = Math.ceil(left) + 'h to go.';
+    }
+    const label = isGames ? 'Games finished' : 'Hours played', pct = Math.min(100, done / target * 100);
+    return '<div class="yearly-goal"><div class="yearly-goal-label">' + label + '</div><div class="yearly-goal-head"><strong>' + fmtNum(whole) + ' of ' + fmtNum(target) + '</strong><span class="yearly-goal-state' + (good ? ' good' : '') + '">' + state + '</span></div>' +
+      '<div class="progress-track" role="progressbar" aria-label="' + label + ' in ' + year + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.floor(pct) + '"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+      (hint ? '<div class="yearly-goal-hint">' + hint + '</div>' : '') + '</div>';
+  }
+  function renderYearlyGoals() {
+    const goals = settings.yearlyGoals || {}, now = new Date(), current = now.getFullYear();
+    // In December an unused current year gives way to planning the next one.
+    if (!yearlyGoalYear) yearlyGoalYear = String(!goals[current] && now.getMonth() === 11 ? current + 1 : current);
+    const years = [...new Set([...Object.keys(goals), String(current), String(current + 1)])].sort().reverse();
+    if (!years.includes(yearlyGoalYear)) yearlyGoalYear = String(current);
+    const select = document.getElementById('yearly-goals-year');
+    const options = years.map(year => '<option value="' + year + '">' + year + '</option>').join('');
+    if (select.dataset.options !== options) { select.innerHTML = options; select.dataset.options = options; }
+    select.value = yearlyGoalYear;
+    const goal = goals[yearlyGoalYear], body = document.getElementById('yearly-goals-body');
+    document.getElementById('yearly-goals-edit').textContent = goal ? 'Edit' : 'Set goals';
+    if (!goal) {
+      body.innerHTML = '<p class="backup-hint">No goals for ' + yearlyGoalYear + ' yet. Choose how many games to finish, how many hours to play, or both.</p>';
+      return;
+    }
+    const progress = yearlyGoalProgress(yearlyGoalYear);
+    body.innerHTML = '<div class="yearly-goals-grid">' + Object.keys(YEARLY_GOAL_LIMITS).filter(key => goal[key])
+      .map(key => yearlyGoalHtml(key, yearlyGoalYear, progress[key], goal[key])).join('') + '</div>';
+  }
+  function editYearlyGoals() {
+    const year = yearlyGoalYear, goal = settings.yearlyGoals?.[year] || {};
+    const field = (label, key) => d2Input(label, 'yearly-goal-' + key, goal[key] ?? '', 'type="number" inputmode="numeric" min="1" max="' + YEARLY_GOAL_LIMITS[key] + '" step="1"');
+    d2Edit('Goals for ' + year, field('Games to finish', 'games') + field('Hours to play', 'hours') +
+      '<p class="backup-hint">A game counts once when you finish one of its playthroughs during ' + year + '. Leave a field empty to skip that goal.</p>', () => {
+      const next = {};
+      for (const key of Object.keys(YEARLY_GOAL_LIMITS)) {
+        const input = document.getElementById('yearly-goal-' + key);
+        if (input.value === '' && !input.validity.badInput) continue;
+        const value = Number(input.value);
+        if (input.validity.badInput || !Number.isInteger(value) || value < 1 || value > YEARLY_GOAL_LIMITS[key])
+          throw Error((key === 'games' ? 'Games' : 'Hours') + ' must be a whole number from 1 to ' + YEARLY_GOAL_LIMITS[key] + '.');
+        next[key] = value;
+      }
+      const nextSettings = d2Clone(settings), goals = { ...(nextSettings.yearlyGoals || {}) };
+      if (Object.keys(next).length) goals[year] = next; else delete goals[year];
+      nextSettings.yearlyGoals = goals;
+      d2SaveLibrary(games, sessions, nextSettings);
+    });
+  }
+  document.getElementById('yearly-goals-edit').addEventListener('click', editYearlyGoals);
+  document.getElementById('yearly-goals-year').addEventListener('change', event => { yearlyGoalYear = event.target.value; renderYearlyGoals(); });
+
   function renderProfileTab() {
+    renderYearlyGoals();
     renderCompletionTimeline();
     const nameEl = document.getElementById('profile-name');
     if (nameEl) nameEl.textContent = (settings.name || '').trim() || 'Player';
@@ -16371,7 +16474,7 @@ var EXTRA_ACCENT_PRESETS = {
       try {
         const data = validateBackupData(JSON.parse(reader.result));
         // Restore progression/planning data without replacing this device's appearance preferences.
-        const portable=['generalNote','playOrder','upcomingReminderDays','upcomingGames','generalMilestones','milestoneTemplates','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'];
+        const portable=['generalNote','yearlyGoals','playOrder','upcomingReminderDays','upcomingGames','generalMilestones','milestoneTemplates','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'];
         importData = { games:data.games, sessions:data.sessions, settings:data.settings?Object.fromEntries(portable.filter(key=>data.settings[key]!==undefined).map(key=>[key,data.settings[key]])):undefined };
         document.getElementById('import-modal').classList.add('open');
       } catch (error) {
@@ -16403,7 +16506,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       if(importData.settings?.upcomingGames!==undefined)localSettings.upcomingGames=structuredClone(importData.settings.upcomingGames);
       if(importData.settings?.generalMilestones!==undefined)localSettings.generalMilestones=structuredClone(importData.settings.generalMilestones);
       if(importData.settings?.milestoneTemplates!==undefined)localSettings.milestoneTemplates=structuredClone(importData.settings.milestoneTemplates);
-      for(const key of ['upcomingReminderDays','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'])if(importData.settings?.[key]!==undefined)localSettings[key]=structuredClone(importData.settings[key]);
+      for(const key of ['yearlyGoals','upcomingReminderDays','sessionMilestonePrompts','showTodayMilestones','dailyGoalMinutes','autoDailyGoal','autoGoalDays','plannerDayBudgets','plannerDayHours','rotationPresets','weeklyPlanHistory','weeklyRotation','weeklyRotationTargets','weeklyRotationDays','weeklyRotationPlaythroughs','weeklyRotationPriorities','weeklyRotationWeek','weeklyRotationWeekAnchor','weeklyRotationWeekStartsOn','weeklyRotationLastWeek'])if(importData.settings?.[key]!==undefined)localSettings[key]=structuredClone(importData.settings[key]);
       if(importData.settings?.autoGoalDays===undefined)localSettings.autoGoalDays=7;
       if(importData.settings?.weeklyRotationWeek!==undefined&&importData.settings.weeklyRotationWeekAnchor===undefined)delete localSettings.weeklyRotationWeekAnchor;
       try{persistLibraryReplacement(importData.games,importData.sessions,localSettings);}
