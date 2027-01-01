@@ -18,6 +18,9 @@ Unreleased
 - On phones and tablets, Sections is now a button in the header, leaving more room for the page.
 - The header stays in view while you scroll on phones and tablets in Classic and Material 3, as it already did in Liquid Glass.
 - Each game in Games has a Dashboard button and a More menu, which now includes Edit.
+- The Theme Colour now marks buttons, selections and progress, while totals, headings and page backgrounds stay neutral.
+- Buttons and coloured text are easier to read with every Theme Colour in Classic, especially in the light theme.
+- Heatmaps, streaks and charts follow your Theme Colour instead of staying partly violet.
 
 Version 11.4.1
 -------------------

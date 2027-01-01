@@ -102,6 +102,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - **Animations:** all smooth motion is `cubic-bezier(0.4,0,0.2,1)`; stagger delays are capped (`Math.min(i*40,320)`). A `@media (prefers-reduced-motion: reduce)` block forces durations to 0.01ms. `renderSessionsTab(animate=true)` — pass `animate=false` for in-place updates (sync/delete toggles) so the whole list doesn't re-animate.
 
 - **Type and corner scale:** every `font-size` and `font` shorthand uses `--fs-xs` to `--fs-3xl` (12, 14, 16, 20, 24, 32, 44px), and every `border-radius` uses `--r-xs` to `--r-xl` (4, 8, 12, 16, 24px) or `--r-full`. Never add literal sizes. `--fs-2xs` (11px) is only for tab labels, badge tiers and dense charts; the full-screen timer and its labels scale with the screen instead. `--radius`, `--radius-sm`, `--radius-lg`, `--settings-radius` and the `--md-*` shapes point to the corner scale per skin. Weights are 400, 500, 600, 700 and 800.
+- **Accent colour:** keep it for primary actions, selected states, links, progress and chart marks. Totals, headings, metadata and card decoration use `--text` or `--text2`, without glows. Coloured text and icons use `--accent-ink`, never `--accent`; text on an accent fill uses `--on-accent`, never `#fff`. `accentTextRoles()` derives both for Classic before first paint and at runtime, and must keep 4.5:1 for every preset in both themes.
 - **Headings:** card headings are 16px sentence case in every skin. Check changes at 360px wide, where numbers in stat boxes step down to `--fs-lg`.
 
 ## Interface skins (Classic / Material 3 / Apple)
@@ -124,8 +125,8 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
   maths. `applyAccent()` retargets the classic two-colour gradient at
   primary → tertiary while Material is on, so the Theme and Theme Colour pickers
   keep working and the decorative accents (medals, level badge, weekday bars)
-  keep a two-tone look. `header h1` and `.boot-logo` are flattened to a solid
-  primary in Material — M3 has no gradient wordmark.
+  keep a two-tone look. `header h1` uses `--text` in every skin, and `.boot-logo`
+  is a solid primary in Material.
 - The app's own colour tokens are re-pointed at the roles in JS
   (`applyMaterialTokens`, `M3_TOKEN_MAP`), not in CSS. That way, before the main
   script runs, the theme's normal palette still applies and the boot splash
