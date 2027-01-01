@@ -7,6 +7,7 @@ Unreleased
 - Export version dates, event endings, upcoming releases and milestone targets to your calendar app, with a reminder the day before.
 - Add a note to a session, such as where you left off, and see the latest one when you start that game again. Search finds notes too.
 - What should I play? now suggests three games at once and explains why, using ending events, due milestones, weekly targets, remaining story time and the time you have.
+- Mark games as Dropped with an optional reason, so Play order no longer shows a game you quit as Completed.
 
 Version 11.0.0
 -------------------

@@ -1951,10 +1951,10 @@ opacity: 0.18;
   .play-order-step { color:var(--text2); font-size:.75rem; margin:0 0 2px; }
   .play-order-node { position:relative; border:1px solid var(--border); border-radius:14px; padding:14px; background:var(--surface); min-width:0; }
   .play-order-node[data-state="playing"], .play-order-node[data-live="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-  .play-order-node[data-state="completed"] { border-style:dashed; }
-  .play-order-node[data-state="completed"]:not([data-live="true"], :hover, :focus-within, .is-drop-target) { opacity:.50; }
+  .play-order-node:is([data-state="completed"],[data-state="dropped"]) { border-style:dashed; }
+  .play-order-node:is([data-state="completed"],[data-state="dropped"]):not([data-live="true"], :hover, :focus-within, .is-drop-target) { opacity:.50; }
   .play-order-node[data-order-match="true"] { outline:1px solid var(--accent); outline-offset:2px; }
-  .play-order-node[data-order-match="true"][data-state="completed"] { opacity:1; }
+  .play-order-node[data-order-match="true"]:is([data-state="completed"],[data-state="dropped"]) { opacity:1; }
   .play-order-node[data-order-match="true"][aria-current="true"] { outline-width:3px; }
   .play-order-match-label { display:inline-block; margin-inline-start:8px; padding:2px 7px; border:1px solid var(--border); border-radius:999px; color:var(--text); background:var(--surface2); font-size:.72rem; font-weight:600; }
   .play-order-match-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -7123,7 +7123,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="games-filter-body">
       <button class="btn-ghost" id="games-clear-filters" type="button">Clear filters</button>
       <button class="btn-ghost" id="games-missing-info" type="button" aria-pressed="false" aria-controls="games-list">Missing information</button>
-      <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+      <div class="field-group"><label for="games-archive-filter">Status</label><select id="games-archive-filter"><option value="all">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="dropped">Dropped</option></select></div>
       <div class="field-group"><label for="games-platform-filter">Platform</label><select id="games-platform-filter"></select></div>
       <div id="games-attribute-filters"></div>
       <div class="games-filter-label">Tags</div>
@@ -7884,7 +7884,7 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn-ghost" type="button" id="dashboard-gacha" aria-pressed="false">Gacha</button>
         <button class="btn-ghost" type="button" id="dashboard-versions" aria-pressed="false" title="Track version updates">Versions</button>
         <button class="btn-ghost" type="button" id="dashboard-mobile" aria-pressed="false" title="Available on mobile">Mobile</button>
-        <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option></select></div>
+        <div class="dashboard-status"><select id="dashboard-status" aria-label="Game status"><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="dropped">Dropped</option></select></div>
         <span id="dashboard-backloggd"></span>
       </div>
     </div>
@@ -7893,6 +7893,7 @@ var EXTRA_ACCENT_PRESETS = {
       <button id="dashboard-snooze-edit" type="button" class="btn-ghost btn-sm" aria-haspopup="dialog">Snooze</button>
       <button id="dashboard-snooze-clear" type="button" class="btn-ghost btn-sm" hidden>Clear snooze</button>
     </div>
+    <div id="dashboard-dropped" class="dashboard-snooze" hidden><span></span><button type="button" class="btn-ghost btn-sm">Edit reason</button></div>
     <div id="dashboard-body"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="dashboard-close">Close</button>
@@ -8201,6 +8202,18 @@ var EXTRA_ACCENT_PRESETS = {
     return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
   }
   function fmtMoney(amount, currency) { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount); }
+  function validDropped(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value) && milestoneValidDate(value.on) &&
+      (value.reason === undefined || (typeof value.reason === 'string' && !!value.reason.trim() && value.reason.length <= 200));
+  }
+  function setGameStatus(game, status, reason = '') {
+    game.archived = status === 'archived' || status === 'dropped';
+    if (status === 'dropped') game.dropped = { on:game.dropped?.on || todayStr(), ...(reason.trim() ? { reason:reason.trim() } : game.dropped?.reason ? { reason:game.dropped.reason } : {}) };
+    else delete game.dropped;
+    if (status === 'backlog') game.backlog = true;
+    delete game.trial;
+    if (status === 'playing') delete game.backlog;
+  }
   function normalizeGames(arr) {
     return (Array.isArray(arr) ? arr : []).map(g => {
       const o = { id: g.id, name: g.name, archived: !!g.archived, image: null, pinned: !!g.pinned, tags: normalizeTags(g.tags), platform: normalizePlatform(g.platform), milestones: normalizeGameMilestones(g.milestones) };
@@ -8209,6 +8222,7 @@ var EXTRA_ACCENT_PRESETS = {
       const subgenre = normalizeGameGenre(g.subgenre);
       if (subgenre) o.subgenre = subgenre;
       if (g.backlog === true || g.trial === true) o.backlog = true;
+      if (o.archived && validDropped(g.dropped)) o.dropped = structuredClone(g.dropped);
       if (validGamePrice(g)) { o.price = g.price; o.currency = g.currency; }
       if (typeof g.addedAt === 'string' && Number.isFinite(Date.parse(g.addedAt))) o.addedAt = g.addedAt;
       if (g.coop === true) o.coop = true;
@@ -9048,6 +9062,7 @@ var EXTRA_ACCENT_PRESETS = {
       if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
       if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
       if(game.versions!==undefined&&!validVersions(game.versions))throw Error('Invalid game versions');
+      if(game.dropped!==undefined&&(game.archived!==true||!validDropped(game.dropped)))throw Error('Invalid dropped status');
       if(game.gachaDaily!==undefined&&!validGachaDaily(game.gachaDaily))throw Error("Invalid Gacha daily tracking");
       if(game.gachaAccounts!==undefined&&!validGachaAccounts(game.gachaAccounts))throw Error('Invalid Gacha accounts');
       if(game.gachaCodes!==undefined&&!validGachaCodes(game.gachaCodes))throw Error('Invalid Gacha codes');
@@ -11363,7 +11378,7 @@ var EXTRA_ACCENT_PRESETS = {
     const container = document.getElementById('sessions-list');
     const gameSelect = document.getElementById('session-game-filter');
     if (sessionGameFilter && !games.some(g => g.id === sessionGameFilter)) sessionGameFilter = '';
-    gameSelect.innerHTML = '<option value="">All games</option>' + games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived ? ' (archived)' : '')+'</option>').join('');
+    gameSelect.innerHTML = '<option value="">All games</option>' + games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived?' ('+gameLibraryStatus(g)+')':'')+'</option>').join('');
     gameSelect.value = sessionGameFilter;
     const filtered = filteredSessions();
     const gameTotals = new Map();
@@ -11566,7 +11581,7 @@ var EXTRA_ACCENT_PRESETS = {
   function renderGameComparison() {
     const a=document.getElementById('compare-game-a'),b=document.getElementById('compare-game-b'),result=document.getElementById('comparison-result');
     const sorted=games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name));
-    const options=sorted.map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived?' (archived)':'')+'</option>').join('');
+    const options=sorted.map(g=>'<option value="'+escHtml(g.id)+'">'+escHtml(g.name)+(g.archived?' ('+gameLibraryStatus(g)+')':'')+'</option>').join('');
     const previousA=a.value || settings.compareGameA,previousB=b.value || settings.compareGameB;
     a.innerHTML=options;b.innerHTML=options;
     a.value=sorted.some(g=>g.id===previousA)?previousA:(sorted[0]?.id||'');
@@ -11864,7 +11879,7 @@ var EXTRA_ACCENT_PRESETS = {
   function renderPlaythroughComparison() {
     const select=document.getElementById('stats-playthrough-game'),host=document.getElementById('stats-playthrough-comparison');
     const options=games.filter(game=>game.playthroughs?.length).slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)),selected=select.value;
-    const html=options.length?options.map(game=>'<option value="'+milestoneAttr(game.id)+'">'+escHtml(game.name+(game.archived?' / Archived':''))+'</option>').join(''):'<option value="">No playthroughs yet</option>';
+    const html=options.length?options.map(game=>'<option value="'+milestoneAttr(game.id)+'">'+escHtml(game.name+(game.archived?' / '+GAME_STATUS_LABELS[gameLibraryStatus(game)]:''))+'</option>').join(''):'<option value="">No playthroughs yet</option>';
     if(select.innerHTML!==html)select.innerHTML=html;
     select.disabled=!options.length;select.value=options.some(game=>game.id===selected)?selected:options[0]?.id||'';
     const parent=options.find(game=>game.id===select.value);
@@ -13809,7 +13824,7 @@ var EXTRA_ACCENT_PRESETS = {
     return playOrderLayers(plan.nodes);
   }
   const playOrderFilterGroups = [
-    ['status', 'Status', [['playing','Playing'], ['backlog','Backlog'], ['archived','Archived'], ['upcoming','Upcoming'], ['unavailable','Unavailable']]],
+    ['status', 'Status', [['playing','Playing'], ['backlog','Backlog'], ['archived','Archived'], ['dropped','Dropped'], ['upcoming','Upcoming'], ['unavailable','Unavailable']]],
     ['position', 'Timeline position', [['start','Start'], ['middle','Middle'], ['end','End'], ['standalone','Standalone'], ['branch','Branch'], ['merge','Merge']]],
     ['ready', 'Ready to play', [['ready','Ready to play']]],
     ['milestone', 'Milestones', [['unfinished','Unfinished milestone'], ['dated','Unfinished dated milestone'], ['overdue','Overdue milestone']]],
@@ -13909,7 +13924,7 @@ var EXTRA_ACCENT_PRESETS = {
           const position=parents ? (children?'middle':'end') : (children?'start':'standalone');
           return selected.includes(position) || (children>1 && selected.includes('branch')) || (parents>1 && selected.includes('merge'));
         }
-        case 'ready': return category==='backlog' && requiredPlayOrderParents(node).every(id=>categories.get(id)==='archived');
+        case 'ready': return category==='backlog' && requiredPlayOrderParents(node).every(id=>['archived','dropped'].includes(categories.get(id)));
         case 'milestone': {
           if(!hasLibraryGame)return false;
           const pending=item=>!item.completedAt && (selected.includes('unfinished') ||
@@ -14019,7 +14034,7 @@ var EXTRA_ACCENT_PRESETS = {
   function playOrderStatus(node,game=playOrderGame(node)){
     if(node.source==="upcoming"||!game)return "planned";
     const category=gameLibraryStatus(game);
-    return category==="archived"?"completed":category==="playing"?"playing":"planned";
+    return category==="dropped"?"dropped":category==="archived"?"completed":category==="playing"?"playing":"planned";
   }
   function playOrderName(node){return playOrderGame(node)?.name||node.name;}
   function compareAlphabeticalTitles(first,second,locale,options){
@@ -14032,13 +14047,13 @@ var EXTRA_ACCENT_PRESETS = {
   function playOrderCard(node,game,names,isMatch){
     const upcoming=node.source==='upcoming',live=!upcoming&&activeSession?.gameId===node.gameId;
     const status=playOrderStatus(node,game);
-    const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed'}[status]);
+    const state=live?(activeSession.pausedAt?'Live session · paused':'Live session'):({planned:'Planned',playing:'Playing now',completed:'Completed',dropped:'Dropped'}[status]);
     const after=node.after.map(id=>names.get(id)+(node.optionalAfter?.includes(id)?' (optional)':''));
     const cover=game?.image?'<img class="play-order-cover" src="'+milestoneAttr(game.image)+'" alt="">':'<span class="play-order-cover" aria-hidden="true">🎮</span>';
     const match=isMatch?' data-order-match="true"'+(currentPlayOrderMatch===node.id?' aria-current="true"':''):'';
     const badge=isMatch?'<span class="play-order-match-label">Match</span>':'';
     const id=milestoneAttr(node.id),name=names.get(node.id);
-    const detail=upcoming?(game?'Upcoming · Release: '+game.releaseDate:'Upcoming entry removed'):!game?'Game removed from library':game.archived?'Archived game':'';
+    const detail=upcoming?(game?'Upcoming · Release: '+game.releaseDate:'Upcoming entry removed'):!game?'Game removed from library':game.dropped?game.dropped.reason||'':game.archived?'Archived game':'';
     return '<article class="play-order-node" data-order-node="'+id+'" data-state="'+status+'" data-live="'+live+'"'+match+'>'+
       '<div class="play-order-node-head">'+cover+'<h3>'+(!upcoming&&game?
         '<button type="button" class="play-order-title-link" data-order-open-game="'+milestoneAttr(game.id)+'">'+escHtml(name)+'</button>':escHtml(name))+'</h3><span class="btn-ghost play-order-drag" title="Drag to connect" aria-hidden="true">⠿</span></div>'+
@@ -14394,7 +14409,7 @@ var EXTRA_ACCENT_PRESETS = {
     ];
     const available=choices.filter(node=>!added.has(playOrderKey(node))).sort(comparePlayOrderNames);
     if(!available.length){toast(choices.length?'All available games are already in your map.':'Add a game to Games or Upcoming first.');return;}
-    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
+    d2Edit('Add games to play order','<div class="play-order-picker-filters"><label class="d2-field">Search games<input id="play-order-search" type="text" placeholder="Search Games and Upcoming" autocomplete="off"></label><div class="d2-field"><label for="play-order-category">Game category</label><select id="play-order-category"><option value="">All games</option><option value="playing">Playing</option><option value="backlog">Backlog</option><option value="archived">Archived</option><option value="dropped">Dropped</option><option value="upcoming">Upcoming</option></select></div></div><p id="play-order-selected-count" class="backup-hint" role="status">0 selected</p><div class="play-order-choices" id="play-order-add-choices">'+available.map(game=>'<label class="play-order-choice" data-category="'+game.category+'"><input type="checkbox" value="'+milestoneAttr(playOrderKey(game))+'"><span>'+escHtml(game.name)+(game.source==='upcoming'?' · Upcoming · '+escHtml(game.releaseDate):game.category==='playing'?'':' · '+GAME_STATUS_LABELS[game.category])+'</span></label>').join('')+'</div><p id="play-order-no-matches" class="backup-hint" hidden>No matching games.</p><label class="d2-field">Play after<select id="play-order-add-after"><option value="">No earlier game</option>'+playOrderNodes().slice().sort(comparePlayOrderNames).map(node=>'<option value="'+milestoneAttr(node.id)+'">'+escHtml(playOrderName(node))+'</option>').join('')+'</select></label><p class="backup-hint">Selected games share this starting point. Edit each game later to connect a longer sequence.</p>',()=>{
       if(original!==JSON.stringify(playOrderNodes()))throw Error('Your map changed. Reopen Add games to use its latest order.');
       const selected=[...document.querySelectorAll('#play-order-add-choices input:checked')].map(input=>input.value);if(!selected.length)throw Error('Select at least one game.');
       const after=document.getElementById('play-order-add-after').value;
@@ -14498,7 +14513,7 @@ var EXTRA_ACCENT_PRESETS = {
     const game=playOrderGame(node);
     if(!game)return 'Deleted';
     if(node.source==='upcoming')return '';
-    return gameLibraryStatus(game)==='archived'?'Archived':'';
+    return game.archived?GAME_STATUS_LABELS[gameLibraryStatus(game)]:'';
   }
   function promptPlayOrderCleanup(){
     const candidates=playOrderNodes().filter(playOrderCleanupReason).sort(comparePlayOrderNames);
@@ -14506,7 +14521,7 @@ var EXTRA_ACCENT_PRESETS = {
     const rows=candidates.map(node=>'<li><span class="play-order-cleanup-name">'+escHtml(playOrderName(node))+'</span><span class="play-order-cleanup-status">'+playOrderCleanupReason(node)+'</span></li>').join('');
     const original=JSON.stringify(playOrderNodes());
     d2Edit('Remove games from Play order?',
-      '<p class="play-order-cleanup-copy">Remove these games and their links from the map. Archived games stay in your library.</p><ul class="play-order-cleanup-list">'+rows+'</ul>',
+      '<p class="play-order-cleanup-copy">Remove these games and their links from the map. Archived and dropped games stay in your library.</p><ul class="play-order-cleanup-list">'+rows+'</ul>',
       ()=>{
         const latest=playOrderNodes();
         if(JSON.stringify(latest)!==original||candidates.some(node=>!playOrderCleanupReason(node))){
@@ -14566,7 +14581,7 @@ var EXTRA_ACCENT_PRESETS = {
   function seriesForecastHasMissingHltb(nodes){
     return nodes.some(node=>{
       const game=playOrderGame(node);
-      return playOrderStatus(node,game)!=='completed'&&
+      return !['completed','dropped'].includes(playOrderStatus(node,game))&&
         ['Main Story','Main + Extra'].some(track=>!seriesForecastEstimate(node,game,track));
     });
   }
@@ -14587,8 +14602,9 @@ var EXTRA_ACCENT_PRESETS = {
       const rows=[];
       for(const node of series){
         const game=playOrderGame(node),name=playOrderName(node);
-        if(playOrderStatus(node,game)==='completed'){
-          rows.push({name,value:'Completed'});continue;
+        const status=playOrderStatus(node,game);
+        if(status==='completed'||status==='dropped'){
+          rows.push({name,value:status==='dropped'?'Dropped':'Completed'});continue;
         }
         const estimate=seriesForecastEstimate(node,game,track);
         if(!estimate){unknown++;rows.push({name,value:'Estimate needed'});continue;}
@@ -16001,9 +16017,10 @@ var EXTRA_ACCENT_PRESETS = {
   function gameCoverHtml(game) {
     return '<span class="library-game-cover">'+(game.image?'<img src="'+milestoneAttr(game.image)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span aria-hidden="true">&#127918;</span></span>';
   }
-  const GAME_STATUS_LABELS = {playing:'Playing',backlog:'Backlog',archived:'Archived'};
+  const GAME_STATUS_LABELS = {playing:'Playing',backlog:'Backlog',archived:'Archived',dropped:'Dropped'};
+  // A dropped game is an archived one with a marker, so everything that skips archived games skips it too.
   function gameLibraryStatus(game) {
-    return game.archived ? 'archived' : game.backlog === true ? 'backlog' : 'playing';
+    return game.archived ? game.dropped ? 'dropped' : 'archived' : game.backlog === true ? 'backlog' : 'playing';
   }
   function startNoteHtml(game){
     const note=lastNoteText(game.id,rotationPreferredRun(game)?.id);
@@ -16053,7 +16070,8 @@ var EXTRA_ACCENT_PRESETS = {
     if (!game) return;
     const item = (action, icon, label) => '<button type="button" role="menuitem" tabindex="-1" data-action="' + action + '">' + iconSvg(icon) + '<span>' + label + '</span></button>';
     gameMenu.innerHTML = item('pin', 'pin', game.pinned ? 'Unpin' : 'Pin to top') +
-      (game.archived ? item('restore', 'restore', 'Restore from archive') : item('archive', 'archive', 'Archive')) +
+      (game.archived ? item('restore', 'restore', game.dropped ? 'Restore' : 'Restore from archive') : item('archive', 'archive', 'Archive')) +
+      (game.dropped ? '' : item('drop', 'deleteX', 'Mark as dropped')) +
       item('delete', 'delete', 'Delete');
     gameMenuButton = button;
     button.setAttribute('aria-expanded', 'true');
@@ -16072,6 +16090,7 @@ var EXTRA_ACCENT_PRESETS = {
     closeGameMenu(true);
     if (action === 'archive') archiveGame(id);
     else if (action === 'restore') restoreGame(id);
+    else if (action === 'drop') dropGame(id);
     else if (action === 'delete') openDeleteModal(id);
     else {
       togglePinGame(id);
@@ -16239,7 +16258,7 @@ var EXTRA_ACCENT_PRESETS = {
     const filtered = games.filter(game => matchingIds.has(game.id));
     document.getElementById('games-filter-count').textContent=matchingEntries.length+' of '+contentEntries().length+' games';
     const active = filtered.filter(g => !g.archived).sort((a,b)=>Object.keys(GAME_STATUS_LABELS).indexOf(gameLibraryStatus(a))-Object.keys(GAME_STATUS_LABELS).indexOf(gameLibraryStatus(b))||pinnedFirst(a,b));
-    const archived = filtered.filter(g => g.archived).sort(pinnedFirst);
+    const closed = ['archived', 'dropped'].map(status => [status, filtered.filter(g => gameLibraryStatus(g) === status).sort(pinnedFirst)]);
 
     const gs = Object.create(null);
     sessions.forEach(s => {
@@ -16307,18 +16326,19 @@ var EXTRA_ACCENT_PRESETS = {
       }).join('');
     }
 
-    if (archived.length > 0) {
-      const archiveOpen=container.querySelector('.games-archive')?.open;
-      html += '<details class="games-archive"'+(archiveOpen?' open':'')+'><summary class="archive-section-label">Archived ('+archived.length+')</summary>';
-      html += archived.map((g, i) => {
+    for (const [status, list] of closed) {
+      if (!list.length) continue;
+      const groupOpen=container.querySelector('.games-archive[data-status="'+status+'"]')?.open;
+      html += '<details class="games-archive" data-status="'+status+'"'+(groupOpen?' open':'')+'><summary class="archive-section-label">'+GAME_STATUS_LABELS[status]+' ('+list.length+')</summary>';
+      html += list.map((g, i) => {
         const count = sessions.filter(s => s.gameId === g.id).length;
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">Archived</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">' + GAME_STATUS_LABELS[status] + '</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             budgetResultsHtml(g) + tagsHtml(g) +
-            gameMeta(count, e) + sorting.note(g) +
+            (g.dropped?.reason ? '<p class="session-note">' + escHtml(g.dropped.reason) + '</p>' : '') + gameMeta(count, e) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
             '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
@@ -16420,9 +16440,17 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
   const dashboardStatus=document.getElementById('dashboard-status');
+  function refreshDroppedStatus(id){
+    const game=contentEntry(id);
+    if(!game||document.getElementById('dashboard-modal').dataset.gameId!==id)return;
+    dashboardStatus.value=gameLibraryStatus(game);
+    renderDashboardBody(game);
+  }
+  document.querySelector('#dashboard-dropped button').onclick=()=>{const id=document.getElementById('dashboard-modal').dataset.gameId;dropGame(id,()=>refreshDroppedStatus(id));};
   dashboardStatus.addEventListener('change',()=>{
     const game=contentEntry(document.getElementById('dashboard-modal').dataset.gameId);
     if(!game||gameLibraryStatus(game)===dashboardStatus.value)return;
+    if(dashboardStatus.value==='dropped'){dropGame(game.id,()=>refreshDroppedStatus(game.id));return;}
     try{
       updateGameStatuses([game],dashboardStatus.value);
       renderDashboardBody(contentEntry(game.id));
@@ -16523,6 +16551,9 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   function renderDashboardBody(game) {
+    const dropped = document.getElementById('dashboard-dropped');
+    dropped.hidden = !game.dropped;
+    if (game.dropped) dropped.firstElementChild.textContent = 'Dropped ' + fmtDateShort(game.dropped.on + 'T12:00:00') + (game.dropped.reason ? ': ' + game.dropped.reason : '');
     const gs = contentSessions(game.id);
     const completed = gs.filter(s => s.stop !== null);
     const body = document.getElementById('dashboard-body');
@@ -17148,6 +17179,30 @@ var EXTRA_ACCENT_PRESETS = {
     toast('Archived: ' + game.name, 'Undo', () => restoreGame(id), 6000);
   }
 
+  function dropGame(id, onClose) {
+    const game = games.find(g => g.id === id);
+    if (!game) return;
+    if (activeSession?.gameId === id) { toast('Stop the current session first'); onClose?.(); return; }
+    const before = gameLibraryStatus(game);
+    d2Edit(before === 'dropped' ? 'Edit reason' : 'Mark as dropped?', (before === 'dropped' ? '' : '<p>' + escHtml(game.name) + ' moves to Dropped and stays out of plans and backlog totals. Its sessions and playthroughs are kept.</p>') +
+      '<label class="d2-field">Reason (optional)<input id="drop-reason" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Lost interest" value="' + milestoneAttr(game.dropped?.reason || '') + '"></label>', () => {
+        const reason = document.getElementById('drop-reason').value.trim();
+        if (before === 'dropped') {
+          const next = structuredClone(games), saved = next.find(entry => entry.id === id);
+          if (!saved?.dropped) throw Error('This game is no longer marked as dropped.');
+          if (reason) saved.dropped.reason = reason; else delete saved.dropped.reason;
+          d2SaveLibrary(next);
+          return;
+        }
+        updateGameStatuses([games.find(entry => entry.id === id)], 'dropped', reason);
+        toast('Dropped: ' + game.name, 'Undo', () => {
+          const current = games.find(entry => entry.id === id);
+          try { if (current) updateGameStatuses([current], before); }
+          catch (error) { toast(error.message); }
+        }, 6000);
+      }, before === 'dropped' ? 'Save' : 'Mark as dropped', null, { onClose });
+  }
+
   function restoreGame(id) {
     const game = games.find(g => g.id === id);
     if (!game || !game.archived) return;
@@ -17668,11 +17723,8 @@ var EXTRA_ACCENT_PRESETS = {
       if(has('status')){
         const importedStatus=value('status').toLowerCase();
         const status=importedStatus==='trial'?'backlog':importedStatus;
-        if(!['playing','backlog','archived'].includes(status))fail('Status must be Playing, Backlog or Archived.');
-        next.archived=status==='archived';
-        if(status==='backlog')next.backlog=true;
-        delete next.trial;
-        if(status==='playing')delete next.backlog;
+        if(!Object.hasOwn(GAME_STATUS_LABELS,status))fail('Status must be Playing, Backlog, Archived or Dropped.');
+        setGameStatus(next,status);
       }
       for(const column of ['pinned','coop','f2p','mobile','gacha'])if(has(column)){
         const flag=value(column).toLowerCase();
@@ -18479,7 +18531,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     cleanup.onclick = openCoverCleanup;
     maintenance.append(cleanup);
     const statusHint=genreHint.cloneNode();
-    statusHint.textContent='Move several games to Playing, Backlog, or Archived at once.';
+    statusHint.textContent='Move several games to Playing, Backlog, Archived, or Dropped at once.';
     const statusButton=genreButton.cloneNode();
     statusButton.id='batch-game-status';
     statusButton.textContent='Batch update game status';
@@ -18494,7 +18546,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     return nodes.filter(node => {
       if (node.source === 'upcoming' || after.get(node.gameId) !== 'backlog') return false;
       const parents = requiredPlayOrderParents(node).map(id => nodes.find(parent => parent.id === id));
-      const ready = statuses => parents.every(parent => parent && parent.source !== 'upcoming' && statuses.get(parent.gameId) === 'archived');
+      const ready = statuses => parents.every(parent => parent && parent.source !== 'upcoming' && ['archived', 'dropped'].includes(statuses.get(parent.gameId)));
       return !ready(before) && ready(after);
     });
   }
@@ -18564,18 +18616,15 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       }, 'Replace selected covers');
   }
 
-  function updateGameStatuses(changed,status){
+  function updateGameStatuses(changed,status,reason=''){
     if(status!=='playing'&&changed.some(game=>game.id===activeSession?.gameId))throw Error('Stop the current session first.');
     if(status==='playing'&&!restoredContentFitsBudget(changed.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
     const changedIds=new Set(changed.map(game=>game.id)),next=structuredClone(games);
     for(const game of next){
       if(!changedIds.has(game.id))continue;
-      game.archived=status==='archived';
-      if(status==='backlog')game.backlog=true;
-      delete game.trial;
-      if(status==='playing')delete game.backlog;
+      setGameStatus(game,status,reason);
     }
-    const ready = status === 'archived' ? newlyReadyGames(playOrderNodes(),
+    const ready = status === 'archived' || status === 'dropped' ? newlyReadyGames(playOrderNodes(),
       new Map(games.map(game => [game.id, gameLibraryStatus(game)])),
       new Map(next.map(game => [game.id, gameLibraryStatus(game)]))) : [];
     d2SaveLibrary(next);
@@ -18700,7 +18749,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       rows.forEach((row,index)=>{
         const game=library[index];
         row.hidden=!game.name.toLowerCase().includes(query)||
-          (active.checked&&gameLibraryStatus(game)==='archived')||
+          (active.checked&&game.archived)||
           (missing.checked&&!!originalGenres.get(game.id).genre)||
           (missingSubgenre.checked&&!!originalGenres.get(game.id).subgenre);
       });
@@ -18715,7 +18764,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     search.oninput=missing.onchange=missingSubgenre.onchange=list.onchange=updateSelection;
     active.onchange=()=>{
       if(active.checked)rows.forEach((row,index)=>{
-        if(gameLibraryStatus(library[index])==='archived')row.firstElementChild.checked=false;
+        if(library[index].archived)row.firstElementChild.checked=false;
       });
       updateSelection();
     };
@@ -18779,7 +18828,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       else {
         const select=document.createElement('select');select.setAttribute('aria-label','Assign '+name+' session to game');
         const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose a game to repair reference';select.append(placeholder);
-        for(const game of games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name))){const option=document.createElement('option');option.value=game.id;option.textContent=game.name+(game.archived?' (archived)':'');select.append(option);}
+        for(const game of games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name))){const option=document.createElement('option');option.value=game.id;option.textContent=game.name+(game.archived?' ('+gameLibraryStatus(game)+')':'');select.append(option);}
         const assign=document.createElement('button');assign.type='button';assign.className='btn-ghost';assign.textContent='Reassign to game';assign.disabled=true;select.onchange=()=>assign.disabled=!select.value;
         assign.onclick=()=>{
           const current=sessions.find(entry=>entry.id===session.id),game=games.find(entry=>entry.id===select.value);
