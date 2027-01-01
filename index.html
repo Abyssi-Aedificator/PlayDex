@@ -1821,17 +1821,6 @@ opacity: 0.18;
     text-overflow: ellipsis;
   }
 
-  .no-cover-tag {
-    flex-shrink: 0;
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--text3);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 1px 7px;
-    white-space: nowrap;
-  }
-
   .game-item-count {
     font-size: 0.75rem;
     color: var(--text2);
@@ -4459,6 +4448,20 @@ opacity: 0.18;
   .library-game-copy { flex:1; min-width:0; }
   .library-game-cover { width:52px; height:52px; flex:0 0 52px; position:relative; display:grid; place-items:center; background:var(--accent-dim); border:1px solid var(--border); border-radius:12px; overflow:hidden; color:var(--accent); font-size:1.4rem; }
   .library-game-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; }
+  .game-labels { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:5px; }
+  .game-labels:empty { display:none; }
+  .game-labels .game-item-tags { display:contents; }
+  .game-labels .game-platform-badge { margin-top:0; }
+  .game-missing { max-width:100%; }
+  .game-missing[open] { flex-basis:100%; }
+  .game-missing[open] > summary { margin-bottom:5px; }
+  .game-missing > summary { cursor:pointer; list-style:none; position:relative; }
+  :root .game-missing > summary.game-platform-badge { min-height:0; }
+  .game-missing > summary::-webkit-details-marker { display:none; }
+  .game-missing > summary::before { content:''; position:absolute; inset:-9px -6px; }
+  .game-missing > summary::after { content:'\25BE'; margin-left:5px; }
+  .game-missing[open] > summary::after { content:'\25B4'; }
+  .game-missing > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .game-platform-badge { display:inline-block; margin-top:5px; border:1px solid var(--border); padding:2px 7px; border-radius:6px; color:var(--text2); font-size:.68rem; font-weight:600; }
   .session-day-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin:18px 0 2px; background:var(--surface2); border-radius:10px; color:var(--text2); font-size:.78rem; }
   .session-day-heading strong { color:var(--text); font-weight:600; }
@@ -5744,7 +5747,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .game-item.archived .game-item-name { text-decoration:none; color:var(--text2); }
 :root[data-ui="apple"] .classic-archived-label { display:inline-flex; font-size:11px; padding:2px 6px; border-radius:6px; background:var(--surface2); color:var(--text2); flex-shrink:0; }
 :root[data-ui="apple"] .game-item.archived .game-item-name-row { flex-wrap:wrap; gap:6px; }
-:root[data-ui="apple"] :is(.game-platform-badge,.no-cover-tag,.game-tag,.trend-badge) { background:var(--surface2); color:var(--text2); border:0; border-radius:6px; font-weight:500; }
+:root[data-ui="apple"] :is(.game-platform-badge,.game-tag,.trend-badge) { background:var(--surface2); color:var(--text2); border:0; border-radius:6px; font-weight:500; }
 :root[data-ui="apple"] .library-game-cover { border-radius:14px; }
 :root[data-ui="apple"] .game-item-actions { gap:6px; }
 :root[data-ui="apple"] .archive-section-label { border:0; color:var(--text2); font-size:12px; font-weight:600; letter-spacing:.04em; padding-top:18px; }
@@ -8378,6 +8381,7 @@ var EXTRA_ACCENT_PRESETS = {
   let gamesTagFilter = [];
   let gamesPlatformFilter = '';
   let gamesArchiveFilter = 'all';
+  const gamesMissingOpen = new Set();
   let gamesMissingInfoOnly = false;
   const gameAttributeFilters = {
     genre: ['Genre', {}],
@@ -16321,9 +16325,8 @@ var EXTRA_ACCENT_PRESETS = {
         const heading=i===0||gameLibraryStatus(active[i-1])!==status ? '<div class="archive-section-label">'+GAME_STATUS_LABELS[status]+'</div>' : '';
         return heading + '<div class="game-item' + (staleIds.has(g.id) ? ' stale' : '') + ' fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
-            missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
-            budgetResultsHtml(g) + tagsHtml(g) +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + '</div>' +
+            '<div class="game-labels">' + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
@@ -16344,9 +16347,8 @@ var EXTRA_ACCENT_PRESETS = {
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
           '<div class="game-item-info library-game-info">' + gameCoverHtml(g) + '<div class="library-game-copy">' +
-            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">' + GAME_STATUS_LABELS[status] + '</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
-            missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
-            budgetResultsHtml(g) + tagsHtml(g) +
+            '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">' + GAME_STATUS_LABELS[status] + '</span>' + pinnedMark(g) + '</div>' +
+            '<div class="game-labels">' + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             (g.dropped?.reason ? '<p class="session-note">' + escHtml(g.dropped.reason) + '</p>' : '') + gameMeta(count, e) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
@@ -16360,6 +16362,10 @@ var EXTRA_ACCENT_PRESETS = {
     }
 
     container.innerHTML = html;
+    container.querySelectorAll('.game-missing').forEach(details => details.addEventListener('toggle', () => {
+      if (gamesMissingInfoOnly) return;
+      if (details.open) gamesMissingOpen.add(details.dataset.missing); else gamesMissingOpen.delete(details.dataset.missing);
+    }));
     container.querySelectorAll('.btn-icon').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.id;
@@ -19476,20 +19482,16 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       '<button class="btn-ghost" type="button" data-edit-beat-time>' + (hasEstimates || game.beatUnavailable ? 'Edit estimates' : '+ Add estimates') + '</button></div>' +
       (game.beatUnavailable ? '<p class="backup-hint">HLTB not available.</p>' : [['Main Story',game.mainStoryHours],['Main + Extra',game.mainExtraHours]].map(([label,hours])=>'<div class="beat-progress-row"><div class="beat-progress-label"><strong>'+label+'</strong><span>'+(hours?escHtml(String(hours))+'h':'Not set')+'</span></div></div>').join('')) + '</section>';
   }
-  function missingPlatformBadge(game) {
-    return gameHasPlatform(game)?'':' <span class="game-platform-badge">No platform</span>';
-  }
-  function missingGenreBadge(game) {
-    return normalizeGameGenre(game.genre) ? '' : ' <span class="game-platform-badge">No genre</span>';
-  }
-  function missingPlaythroughBadge(game) {
-    return game.playthroughs?.length?'':' <span class="game-platform-badge">No playthrough</span>';
-  }
-  function missingBeatTimeBadge(game) {
-    if (gameHltbStatus(game)==='partial') return ' <span class="game-platform-badge">Partial estimates</span>';
-    if (game.beatUnavailable) return ' <span class="game-platform-badge">HLTB not available</span>';
-    return !game.mainStoryHours && !game.mainExtraHours
-      ? ' <span class="game-platform-badge">HLTB not set</span>' : '';
+  // One label stays as it is; several share a summary so a row keeps its height.
+  function missingDetailsHtml(game) {
+    const missing = [
+      [!game.image, 'No cover'], [!gameHasPlatform(game), 'No platform'], [!normalizeGameGenre(game.genre), 'No genre'],
+      [gameHltbStatus(game) === 'partial', 'Partial estimates'], [!game.beatUnavailable && !game.mainStoryHours && !game.mainExtraHours, 'HLTB not set'],
+      [!game.playthroughs?.length, 'No playthrough']
+    ].filter(([applies]) => applies).map(([, label]) => label);
+    const badge = label => '<span class="game-platform-badge">' + label + '</span>';
+    return (game.beatUnavailable ? badge('HLTB not available') + ' ' : '') + (missing.length < 2 ? missing.map(badge).join('') :
+      '<details class="game-missing" data-missing="' + milestoneAttr(game.id) + '"' + (gamesMissingInfoOnly || gamesMissingOpen.has(game.id) ? ' open' : '') + '><summary class="game-platform-badge">' + missing.length + ' details missing</summary>' + missing.map(badge).join(' ') + '</details>');
   }
   const beatTimeModal = document.getElementById('beat-time-modal');
   const beatTimeFields = [

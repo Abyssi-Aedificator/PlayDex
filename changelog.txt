@@ -9,6 +9,7 @@ Unreleased
 - What should I play? now suggests three games at once and explains why, using ending events, due milestones, weekly targets, remaining story time and the time you have.
 - Mark games as Dropped with an optional reason, so Play order no longer shows a game you quit as Completed.
 - On phones, Upcoming games use the full width for their name and date, and Delete moved into a More menu.
+- Game rows are shorter: several missing details share one label that opens the full list.
 
 Version 11.0.0
 -------------------
