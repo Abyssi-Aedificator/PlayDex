@@ -3408,7 +3408,7 @@ opacity: 0.18;
   }
 
   @container (max-width: 560px) {
-    .heat-hour { display: none; }
+    .heat-hour { text-align: left; }
   }
 
   .streak-scroll {
@@ -10346,6 +10346,38 @@ var EXTRA_ACCENT_PRESETS = {
     showFinishReview(stoppedId);
   }
 
+  // Active playtime per weekday and hour. Each hour gets the time played in it, without pauses, and a corrected duration is spread over its session.
+  function playtimeByHour() {
+    const heat = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    for (const session of sessions) {
+      const start = Date.parse(session.start), stop = Date.parse(session.stop);
+      if (session.stop === null || !(session.durationMs > 0)) continue;
+      const pauses = sessionPauseIntervals(session), parts = [];
+      for (let from = start; from < stop;) {
+        const hour = new Date(from), next = new Date(from);
+        // Adding to the timestamp keeps moving forward when clocks change.
+        next.setMinutes(60, 0, 0);
+        const to = Math.min(stop, next.getTime() > from ? next.getTime() : from + 3600000);
+        const ms = to - from - pauses.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(to, b) - Math.max(from, a)), 0);
+        if (ms > 0) parts.push([hour.getDay(), hour.getHours(), ms]);
+        from = to;
+      }
+      const active = parts.reduce((sum, part) => sum + part[2], 0);
+      if (!active) { const at = new Date(start); heat[at.getDay()][at.getHours()] += session.durationMs; }
+      for (const [day, hour, ms] of parts) heat[day][hour] += ms * session.durationMs / active;
+    }
+    return heat;
+  }
+  function playHabitText(heat) {
+    const days = heat.map(hours => hours.reduce((sum, ms) => sum + ms, 0)), total = days.reduce((sum, ms) => sum + ms, 0);
+    if (!total) return '';
+    const hours = Array.from({ length: 24 }, (_, hour) => heat.reduce((sum, day) => sum + day[hour], 0));
+    const windows = hours.map((_, hour) => hours[hour] + hours[(hour + 1) % 24] + hours[(hour + 2) % 24]), from = windows.indexOf(Math.max(...windows));
+    const clock = hour => String(hour % 24).padStart(2, '0') + ':00';
+    return 'You play most on ' + ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][days.indexOf(Math.max(...days))] +
+      '. Your busiest three hours are ' + clock(from) + ' to ' + clock(from + 3) + ', with ' + Math.round(windows[from] / total * 100) + '% of your playtime.';
+  }
+
   // --- Pause helpers ---
   function sessionPauseIntervals(session,nowMs=Date.now()) {
     const start=Date.parse(session.start),end=session.stop==null?nowMs:Date.parse(session.stop);
@@ -13657,16 +13689,10 @@ var EXTRA_ACCENT_PRESETS = {
     }
 
     const WBOX = document.getElementById('weekday-habits-box');
+    const heat = playtimeByHour();
     if (WBOX) {
-      const daw = [0, 0, 0, 0, 0, 0, 0];
-      let anyTime = 0;
-      sessions.forEach(s => {
-        if (s.stop === null || !s.durationMs) return;
-        const dow = new Date(s.start).getDay();
-        daw[dow] += s.durationMs;
-        anyTime += s.durationMs;
-      });
-      if (anyTime) {
+      const daw = heat.map(hours => hours.reduce((sum, ms) => sum + ms, 0));
+      if (daw.some(ms => ms > 0)) {
         const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const order = weekStartsOnMonday() ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
         const max = Math.max.apply(null, daw);
@@ -13690,15 +13716,8 @@ var EXTRA_ACCENT_PRESETS = {
 
     const HBOX = document.getElementById('heatmap-box');
     if (HBOX) {
-      const heat = Array.from({ length: 7 }, () => new Array(24).fill(0));
-      let anyStart = 0;
-      sessions.forEach(s => {
-        if (s.stop === null) return;
-        const d = new Date(s.start);
-        heat[d.getDay()][d.getHours()]++;
-        anyStart++;
-      });
-      if (anyStart) {
+      const habit = playHabitText(heat);
+      if (habit) {
         const max = Math.max.apply(null, heat.map(r => Math.max.apply(null, r)));
         const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const order = weekStartsOnMonday() ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
@@ -13715,10 +13734,10 @@ var EXTRA_ACCENT_PRESETS = {
           for (let h = 0; h < 24; h++) {
             const v = heat[dow][h];
             const lvl = v === 0 ? 0 : v >= max * 0.75 ? 4 : v >= max * 0.5 ? 3 : v >= max * 0.25 ? 2 : 1;
-            html += '<div class="heat-cell s' + lvl + '" title="' + names[dow] + ' ' + hTick(h) + ' \u00b7 ' + v + ' session' + (v === 1 ? '' : 's') + '"></div>';
+            html += '<div class="heat-cell s' + lvl + '" title="' + names[dow] + ' ' + hTick(h) + ' \u00b7 ' + fmtDurationShort(v) + '"></div>';
           }
         });
-        html += '</div>';
+        html += '</div><p class="backup-hint">' + escHtml(habit) + '</p>';
         HBOX.className = 'time-heatmap';
         HBOX.innerHTML = html;
       } else {

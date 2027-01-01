@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Time-of-Day Heatmap and Weekday Habits now count the hours you actually played, and say in words when you play most.
+
 Version 11.1.0
 -------------------
 - Settings shows how much storage your library uses and can ask the browser not to clear it when the device runs low on space.
