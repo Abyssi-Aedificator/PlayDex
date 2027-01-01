@@ -56,6 +56,8 @@ Use the **Search** button in the header, or **Ctrl+K**, to search games, playthr
 
 While a session runs, **Full-screen timer** on Today shows a large clock with Pause and Stop, and keeps the screen on where the browser allows it.
 
+**What should I play?** on Today and in Games suggests three Playing games and the reasons for each. **Best fit** weighs content ending within a week, milestones due within two weeks, time left on weekly targets, playthroughs close to finishing, and how well your recent sessions fit the time you choose. **Least played** and **Random** use a simpler order. **Show others** moves to the next three. Snoozed games are left out.
+
 If a session runs about three times longer than your usual ones (between 4 and 10 hours), PlayDex asks whether you are still playing when you open it. Choose **I stopped earlier** to enter the real stop time. Turn this off under **Settings → Session tracking → Live session**.
 
 Add an optional **Price** and three-letter **Currency** code in **Edit Game** or the Add game form. The game’s details show its cost per hour after one hour of play, and **Stats → Spending** shows totals, the money in your backlog, and your best value games. Currencies are listed separately, without conversion, and Gacha passes are not included.

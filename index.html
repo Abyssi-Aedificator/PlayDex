@@ -968,7 +968,6 @@ opacity: 0.18;
 
   .pick-time-label { text-align:center; color:var(--text2); font-size:.75rem; margin:16px 0 8px; }
   .pick-time { flex-wrap:wrap; }
-  .pick-time-help { font-size:.68rem; line-height:1.5; color:var(--text2); text-align:center; margin:8px 0; }
   .rotation-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
   .rotation-heading .card-header { margin:0; }
   .rotation-heading button { padding:7px 10px; font-size:.75rem; }
@@ -1013,16 +1012,15 @@ opacity: 0.18;
   .pick-opt:hover { border-color: var(--accent); color: var(--accent); }
   .pick-opt.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
-  .pick-result { text-align: center; padding: 14px 6px 4px; }
-  #pick-modal .modal.has-game-cover {
-    background-image:linear-gradient(rgba(15,18,28,.62),rgba(15,18,28,.88)),var(--pick-cover);
-    background-size:100% 100%,100% 100%; background-position:center; background-repeat:no-repeat;
-  }
-  :root[data-theme="light"] #pick-modal .modal.has-game-cover {
-    background-image:linear-gradient(rgba(255,255,255,.76),rgba(255,255,255,.94)),var(--pick-cover);
-  }
-  .pick-name { font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
-  .pick-meta { font-size: 0.78rem; color: var(--text2); margin-top: 6px; min-height: 1.1em; }
+  #pick-list { margin-top:14px; }
+  .pick-row { display:flex; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--border); }
+  .pick-row .library-game-cover { width:48px; height:48px; flex-shrink:0; }
+  .pick-row button { flex-shrink:0; }
+  .pick-info { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .pick-info h4 { margin:0 0 4px; font-size:.95rem; }
+  .pick-reasons { margin:0; padding:0; list-style:none; font-size:.8rem; line-height:1.5; color:var(--accent); }
+  .pick-reasons li + li { color:var(--text); }
+  .pick-meta { margin:4px 0 0; font-size:.75rem; color:var(--text2); }
 
   .live-stop-time { position:relative; margin-top:14px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb,var(--surface2) 50%,transparent); text-align:left; }
   .live-stop-controls { display:flex; align-items:center; }
@@ -8030,22 +8028,18 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal">
     <h3>What should I play?</h3>
     <div class="pick-mode" id="pick-mode">
-      <button class="pick-opt on" type="button" data-pickmode="random">Random</button>
+      <button class="pick-opt on" type="button" data-pickmode="best">Best fit</button>
       <button class="pick-opt" type="button" data-pickmode="least">Least played</button>
+      <button class="pick-opt" type="button" data-pickmode="random">Random</button>
     </div>
     <div class="pick-time-label">How much time do you have?</div>
     <div class="pick-mode pick-time" id="pick-time" role="group" aria-label="Available playtime">
-      <button class="pick-opt" type="button" data-minutes="0">Any time</button><button class="pick-opt" type="button" data-minutes="15">15 min</button><button class="pick-opt" type="button" data-minutes="30">30 min</button><button class="pick-opt" type="button" data-minutes="60">60 min</button>
+      <button class="pick-opt" type="button" data-minutes="0">Any time</button><button class="pick-opt" type="button" data-minutes="15">15 min</button><button class="pick-opt" type="button" data-minutes="30">30 min</button><button class="pick-opt" type="button" data-minutes="60">60 min</button><button class="pick-opt" type="button" data-minutes="120">2 hours</button>
     </div>
-    <p class="pick-time-help">Estimates use your recent completed sessions. Actual playtime may vary.</p>
-    <div class="pick-result">
-      <div class="pick-name" id="pick-name">&mdash;</div>
-      <div class="pick-meta" id="pick-meta"></div>
-    </div>
+    <div id="pick-list" aria-live="polite"></div>
     <div class="modal-actions" style="flex-wrap:wrap;">
       <button class="btn-ghost" id="pick-close">Close</button>
-      <button class="btn-ghost" id="pick-again">Pick another</button>
-      <button class="btn-primary" id="pick-start">Start session</button>
+      <button class="btn-ghost" id="pick-again">Show others</button>
     </div>
   </div>
 </div>
@@ -10134,8 +10128,9 @@ var EXTRA_ACCENT_PRESETS = {
 
 
   // --- What should I play? picker ---
-  let pickMode = 'random';
-  let pickLastId = null;
+  let pickMode = 'best';
+  let pickPage = 0;
+  let pickRanked = [];
 
   function pickCount(g) { return contentSessions(g.id).filter(s => s.stop !== null).length; }
 
@@ -10150,10 +10145,9 @@ var EXTRA_ACCENT_PRESETS = {
     return last;
   }
 
-  // Candidate pool: all active games, or only the least-played ones in 'least' mode
   function availablePickMinutes() {
     const minutes=Number(settings.pickAvailableMinutes);
-    return [15,30,60].includes(minutes)?minutes:0;
+    return [15,30,60,120].includes(minutes)?minutes:0;
   }
   function recentSessionFit(gameId, minutes) {
     const recent = contentSessions(gameId).filter(session => session.stop !== null && Number.isFinite(session.durationMs) && session.durationMs > 0)
@@ -10164,98 +10158,92 @@ var EXTRA_ACCENT_PRESETS = {
   function recommendationSnoozed(game, today = todayStr()) {
     return typeof game.recommendationSnoozeUntil === 'string' && game.recommendationSnoozeUntil > today;
   }
-  function pickPool() {
-    const list = contentEntries().filter(game => rotationEntryEligible(game) && !recommendationSnoozed(game));
-    if (pickMode === 'least' && list.length) {
-      let min = Infinity;
-      list.forEach(g => { const c = pickCount(g); if (c < min) min = c; });
-      return list.filter(g => pickCount(g) === min);
+  // Each reason adds to a game's rank; only the strongest three are shown.
+  function pickReasons(game, minutes, context) {
+    const reasons = [], today = todayStr(), add = (points, text) => reasons.push({ points, text });
+    if (tracksVersions(game)) {
+      const ending = versionPlan(game).queue.find(entry => entry.until && upcomingDays(entry.until, today) <= 7);
+      if (ending) add(100 - upcomingDays(ending.until, today) * 8, ending.item.name + ' ' + versionWhen('ends', ending.until));
     }
-    return list;
+    const milestone = context.milestones.find(row => row.parentId === game.id && !row.blocked.length && upcomingDays(row.item.targetDate, today) <= 14);
+    if (milestone) {
+      const days = upcomingDays(milestone.item.targetDate, today);
+      add(70 - Math.max(0, days) * 3, milestone.item.name + (days < 0 ? ' is overdue' : days ? ' is due in ' + versionCount(days, 'day') : ' is due today'));
+    }
+    const target = rotationTargetMinutes(game.id), planned = context.rotation.includes(game.id) && target > 0;
+    const left = planned ? target * 60000 - context.progress[game.id].ms : 0;
+    if (left > 0) {
+      const day = settings.weeklyRotationDays?.[game.id], isToday = day === context.weekday || (day && typeof day === 'object' && day[context.weekday] > 0);
+      add(isToday ? 65 : 45, fmtDurationMinutes(Math.ceil(left / 60000) * 60000) + ' left on this week’s target' + (isToday ? ', planned today' : ''));
+    }
+    const run = rotationPreferredRun(game), story = run && playthroughHltbRemaining(run, d2RunMs(game.id, run.id)).find(item => item.hoursRemaining > 0);
+    if (story && story.hoursRemaining <= 5) add(story.hoursRemaining * 60 <= minutes ? 55 : 35, 'About ' + fmtDurationMinutes(Math.ceil(story.hoursRemaining * 60) * 60000) + ' from finishing ' + story.label);
+    if (minutes) {
+      const fit = recentSessionFit(game.id, minutes);
+      if (fit.fits) add(fit.ratio * 25, fit.fits + ' of ' + fit.count + ' recent sessions fit ' + minutes + ' min');
+    }
+    if (game.pinned) add(10, 'Pinned');
+    const last = pickLastPlayed(game), idle = last ? Math.floor((Date.now() - last) / 86400000) : 0;
+    if (!last) add(8, 'Not started yet');
+    else if (idle >= 30) add(8, 'Not played for ' + idle + ' days');
+    else if (idle <= 2) add(6, 'Played recently');
+    reasons.sort((a, b) => b.points - a.points);
+    // A game that already met its weekly target gives way to the others.
+    return { reasons, score:reasons.reduce((sum, reason) => sum + reason.points, 0) - (planned && left <= 0 ? 40 : 0) };
   }
-
-  function choosePick() {
-    let pool = pickPool();
-    const minutes = availablePickMinutes();
-    if (minutes && pool.length) {
-      const ranked = pool.map(game => ({ game, ...recentSessionFit(game.id, minutes) }));
-      const best = Math.max(...ranked.map(result => result.ratio));
-      pool = ranked.filter(result => result.ratio === best).map(result => result.game);
-    }
-    // Re-roll avoids repeating the pick currently shown, when there is a choice
-    if (pool.length > 1 && pickLastId) {
-      const rest = pool.filter(g => g.id !== pickLastId);
-      if (rest.length) pool = rest;
-    }
-    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  function rankPicks() {
+    const minutes = availablePickMinutes(), rotation = rotationGameIds();
+    const context = { rotation, progress:rotationWeekProgress(rotation).games, milestones:todayMilestoneRows(), weekday:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()] };
+    const rows = contentEntries().filter(game => rotationEntryEligible(game) && !recommendationSnoozed(game))
+      .map(game => ({ game, ...pickReasons(game, minutes, context), count:pickCount(game), last:pickLastPlayed(game), fit:minutes ? recentSessionFit(game.id, minutes).ratio : 0, random:Math.random() }));
+    const order = { best:(a, b) => b.score - a.score || a.last - b.last, least:(a, b) => a.count - b.count || b.fit - a.fit || a.last - b.last, random:(a, b) => b.fit - a.fit || a.random - b.random }[pickMode];
+    return rows.sort((a, b) => order(a, b) || compareAlphabeticalTitles(a.game.name, b.game.name));
   }
-
   function renderPick() {
-    const available=availablePickMinutes();
-    document.querySelectorAll('#pick-time .pick-opt').forEach(button=>{
-      const selected=Number(button.dataset.minutes)===available;
-      button.classList.toggle('on',selected);button.setAttribute('aria-pressed',String(selected));
-    });
-    document.querySelectorAll('#pick-mode .pick-opt').forEach(b => b.classList.toggle('on', b.dataset.pickmode === pickMode));
-    const nameEl = document.getElementById('pick-name');
-    const metaEl = document.getElementById('pick-meta');
-    const startBtn = document.getElementById('pick-start');
-    const againBtn = document.getElementById('pick-again');
-    const g = choosePick();
-    const dialog = document.querySelector('#pick-modal .modal');
-    const image = g && g.image;
-    dialog.classList.toggle('has-game-cover', !!image);
-    if (image) dialog.style.setProperty('--pick-cover', 'url(' + JSON.stringify(image) + ')');
-    else dialog.style.removeProperty('--pick-cover');
-    if (!g) {
-      pickLastId = null;
-      const hasGames=games.some(game=>!game.archived);
-      nameEl.textContent = hasGames ? 'No matching games' : 'No games yet';
-      metaEl.textContent = hasGames ? 'No games are available for recommendations.' : 'Add one on the Games tab first.';
-      startBtn.style.display = 'none';
-      againBtn.style.display = 'none';
-      return;
-    }
-    pickLastId = g.id;
-    nameEl.textContent = g.name;
-    const n = pickCount(g);
-    const last = pickLastPlayed(g);
-    metaEl.textContent = n + ' session' + (n !== 1 ? 's' : '') + (last ? ' · last played ' + timeAgo(last) : ' · never played');
-    if (available) {
-      const fit = recentSessionFit(g.id, available);
-      metaEl.textContent += fit.count ? ' · ' + fit.fits + ' of ' + fit.count + ' recent sessions fit ' + available + ' min' : ' · No session history to estimate a fit';
-    }
-    startBtn.style.display = activeSession ? 'none' : '';
-    againBtn.style.display = '';
+    const available = availablePickMinutes();
+    const mark = (button, selected) => { button.classList.toggle('on', selected); button.setAttribute('aria-pressed', String(selected)); };
+    document.querySelectorAll('#pick-time .pick-opt').forEach(button => mark(button, Number(button.dataset.minutes) === available));
+    document.querySelectorAll('#pick-mode .pick-opt').forEach(button => mark(button, button.dataset.pickmode === pickMode));
+    const rows = pickRanked.slice(pickPage * 3, pickPage * 3 + 3), hasGames = games.some(game => !game.archived);
+    document.getElementById('pick-list').innerHTML = rows.map(({ game, reasons, count, last }) => {
+      const note = lastNoteText(game.id, rotationPreferredRun(game)?.id);
+      return '<article class="pick-row">' + gameCoverHtml(game) + '<div class="pick-info"><h4>' + escHtml(game.name) + '</h4>' +
+        (reasons.length ? '<ul class="pick-reasons">' + reasons.slice(0, 3).map(reason => '<li>' + escHtml(reason.text) + '</li>').join('') + '</ul>' : '') +
+        '<p class="pick-meta">' + escHtml(versionCount(count, 'session') + (last ? ', last played ' + timeAgo(last) : '')) + '</p>' +
+        (note ? '<p class="session-note">' + escHtml(note) + '</p>' : '') + '</div>' +
+        (activeSession ? '' : '<button type="button" class="btn-primary btn-sm" data-pick-start="' + milestoneAttr(game.id) + '" aria-label="Start ' + milestoneAttr(game.name) + '">Start</button>') + '</article>';
+    }).join('') || '<p class="backup-hint">' + (hasGames ? 'No games are available. Games need to be Playing and not snoozed.' : 'Add a game on the Games tab first.') + '</p>';
+    document.getElementById('pick-again').hidden = pickRanked.length <= 3;
   }
-
-  function openPick() {
-    document.getElementById('pick-modal').classList.add('open');
+  function refreshPickList() {
+    pickPage = 0;
+    pickRanked = rankPicks();
     renderPick();
   }
-
-  function pickStart() {
-    if (activeSession) { toast('Stop the current session first'); return; }
-    const g = contentEntry(pickLastId);
-    document.getElementById('pick-modal').classList.remove('open');
-    if (g) { startGame(g.id); goTab('today'); }
+  function openPick() {
+    document.getElementById('pick-modal').classList.add('open');
+    refreshPickList();
   }
 
-  ['pick-game-btn', 'pick-game-btn-today'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('click', openPick);
-  });
-  document.querySelectorAll('#pick-time .pick-opt').forEach(button=>button.addEventListener('click',()=>{
-    settings.pickAvailableMinutes=Number(button.dataset.minutes);saveSettings(settings);renderPick();
+  ['pick-game-btn', 'pick-game-btn-today'].forEach(id => document.getElementById(id).addEventListener('click', openPick));
+  document.querySelectorAll('#pick-time .pick-opt').forEach(button => button.addEventListener('click', () => {
+    try { const next = { ...settings, pickAvailableMinutes:Number(button.dataset.minutes) }; saveSettings(next); settings = next; }
+    catch (error) { toast(error.message); }
+    refreshPickList();
   }));
-  document.getElementById('pick-again').addEventListener('click', renderPick);
+  document.querySelectorAll('#pick-mode .pick-opt').forEach(button => button.addEventListener('click', () => { pickMode = button.dataset.pickmode; refreshPickList(); }));
+  document.getElementById('pick-again').addEventListener('click', () => {
+    pickPage = (pickPage + 1) * 3 < pickRanked.length ? pickPage + 1 : 0;
+    renderPick();
+    document.querySelector('#pick-modal .modal').scrollTop = 0;
+  });
   document.getElementById('pick-close').addEventListener('click', () => document.getElementById('pick-modal').classList.remove('open'));
-  document.getElementById('pick-start').addEventListener('click', pickStart);
-  document.querySelectorAll('#pick-mode .pick-opt').forEach(btn => {
-    btn.addEventListener('click', () => {
-      pickMode = btn.dataset.pickmode || 'random';
-      renderPick();
-    });
+  document.getElementById('pick-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-pick-start]');
+    if (!button) return;
+    document.getElementById('pick-modal').classList.remove('open');
+    try { startGame(button.dataset.pickStart); goTab('today'); }
+    catch (error) { toast(error.message); }
   });
 
   // --- Stop session ---
