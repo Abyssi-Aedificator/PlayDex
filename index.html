@@ -2414,7 +2414,12 @@ opacity: 0.18;
     gap: 8px;
   }
 
-  .add-game-form[hidden] { display: none; }
+  #game-add-form { margin-bottom:16px; padding:14px; border:1px solid var(--border); border-radius:14px; }
+  #game-add-form[hidden], #add-game-open[hidden] { display:none; }
+  #game-add-form :is(input,select) { margin:0; }
+  .game-add-details { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:0 12px; }
+  .game-add-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+  #add-game-message { flex:1 1 160px; margin:0; color:var(--text2); font-size:.8rem; overflow-wrap:anywhere; }
   .add-game-form input { flex: 1; min-width: 0; }
 
   .add-game-form .btn { flex-shrink: 0; padding: 10px 18px; }
@@ -6967,10 +6972,16 @@ var EXTRA_ACCENT_PRESETS = {
 
     <div class="card games-library">
       <div class="upcoming-heading"><div class="card-header">Manage Games</div><button class="btn-primary" type="button" id="game-add-toggle" aria-expanded="false" aria-controls="game-add-form">+ Add game</button></div>
-      <div class="add-game-form" id="game-add-form" style="margin-bottom:14px;" hidden>
-        <input type="text" id="add-game-input" placeholder="Name of the new game" aria-label="Name of the new game" maxlength="50">
-        <button class="btn btn-start" id="add-game-btn">Add</button>
-      </div>
+      <form id="game-add-form" hidden novalidate>
+        <div class="field-group"><label for="add-game-input">Name of the new game</label><input type="text" id="add-game-input" maxlength="50" autocomplete="off"></div>
+        <div class="game-add-details">
+          <div class="field-group"><label for="add-game-platform">Platform</label><select id="add-game-platform"></select></div>
+          <div class="field-group"><label for="add-game-status">Status</label><select id="add-game-status"><option value="playing">Playing</option><option value="backlog">Backlog</option></select></div>
+          <div class="field-group"><label for="add-game-genre">Genre (optional)</label><input type="text" id="add-game-genre" list="add-game-genre-options" maxlength="80" autocomplete="off"><datalist id="add-game-genre-options"></datalist></div>
+          <div class="field-group"><label for="add-game-cover">Cover URL (optional)</label><input type="text" inputmode="url" id="add-game-cover" maxlength="2048" autocomplete="off"></div>
+        </div>
+        <div class="game-add-actions"><p id="add-game-message" role="status"></p><button type="button" class="btn-ghost" id="add-game-open" hidden>Open game</button><button class="btn btn-start" id="add-game-btn" type="submit">Add</button></div>
+      </form>
       <div class="games-search-row">
         <input type="text" id="game-search-input" aria-label="Search games" placeholder="Search games..." maxlength="50" autocomplete="off">
         <button class="btn-ghost" id="games-filter-toggle" type="button" aria-controls="games-filter-body" aria-expanded="false">Filters</button>
@@ -15543,46 +15554,55 @@ var EXTRA_ACCENT_PRESETS = {
     toast(pinned ? 'Pinned to top' : 'Unpinned');
   }
 
-  function addGame(name) {
-    name = name.trim();
-    if (!name) return;
-    if (games.some(g => g.name.toLowerCase() === name.toLowerCase())) {
-      toast('Game already exists');
-      return;
-    }
-    const next=structuredClone(games);
-    next.push({ id: uid(), name: name, archived: false, image: null, pinned: false, tags: [], addedAt: new Date().toISOString() });
-    try { d2SaveLibrary(next); }
-    catch(error) { toast(error.message); return false; }
-    toast('Added: ' + name);
-    return true;
-  }
-
   // Add game on Games tab
+  const addGamePlatformField = setupPlatformField('add-game-platform');
+  let addGameExistingId = null;
+  function showAddGameMessage(text = '', existingId = null) {
+    addGameExistingId = existingId;
+    document.getElementById('add-game-message').textContent = text;
+    document.getElementById('add-game-open').hidden = !existingId;
+  }
+  // The form stays open with its platform and status, so several games can be added in a row.
+  function submitNewGame() {
+    const field = id => document.getElementById('add-game-' + id);
+    const name = field('input').value.trim(), cover = field('cover').value.trim();
+    if (!name) { showAddGameMessage('Enter a name.'); field('input').focus(); return; }
+    const existing = games.find(game => game.name.toLowerCase() === name.toLowerCase());
+    if (existing) { showAddGameMessage(existing.name + ' is already in ' + GAME_STATUS_LABELS[gameLibraryStatus(existing)] + '.', existing.id); return; }
+    if (cover && !/^https?:\/\/\S+$/i.test(cover)) { showAddGameMessage('Enter a cover URL that starts with https://.'); field('cover').focus(); return; }
+    const game = { id: uid(), name: name, archived: false, image: cover || null, pinned: false, tags: [], platform: addGamePlatformField.value, addedAt: new Date().toISOString() };
+    if (field('status').value === 'backlog') game.backlog = true;
+    const genre = normalizeGameGenre(field('genre').value);
+    if (genre) game.genre = genre;
+    try { d2SaveLibrary([...structuredClone(games), game]); }
+    catch (error) { showAddGameMessage(error.message); return; }
+    for (const id of ['input', 'genre', 'cover']) field(id).value = '';
+    document.getElementById('add-game-genre-options').innerHTML = gameGenreSuggestionsHtml();
+    showAddGameMessage();
+    field('input').focus();
+    toast('Added: ' + name);
+  }
   function setGameAddForm(open) {
     const toggle = document.getElementById('game-add-toggle');
     document.getElementById('game-add-form').hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? 'Close' : '+ Add game';
-    if (open) document.getElementById('add-game-input').focus();
+    showAddGameMessage();
+    if (!open) return;
+    document.getElementById('add-game-genre-options').innerHTML = gameGenreSuggestionsHtml();
+    document.getElementById('add-game-input').focus();
   }
   document.getElementById('game-add-toggle').addEventListener('click', event => {
     setGameAddForm(event.currentTarget.getAttribute('aria-expanded') !== 'true');
   });
-  document.getElementById('add-game-btn').addEventListener('click', () => {
-    const inp = document.getElementById('add-game-input');
-    if(addGame(inp.value))inp.value = '';
+  document.getElementById('game-add-form').addEventListener('submit', event => { event.preventDefault(); submitNewGame(); });
+  document.getElementById('game-add-form').addEventListener('input', () => showAddGameMessage());
+  document.getElementById('game-add-form').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    setGameAddForm(false);
+    document.getElementById('game-add-toggle').focus();
   });
-
-  document.getElementById('add-game-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      const inp = document.getElementById('add-game-input');
-      if(addGame(inp.value))inp.value = '';
-    } else if (e.key === 'Escape') {
-      setGameAddForm(false);
-      document.getElementById('game-add-toggle').focus();
-    }
-  });
+  document.getElementById('add-game-open').addEventListener('click', () => { if (addGameExistingId) openDashboard(addGameExistingId); });
 
   document.getElementById('game-search-input').addEventListener('input', e => {
     gamesSearch = e.target.value;

@@ -7,6 +7,7 @@ Unreleased
 - Quests now cover one of each kind, match how much you usually play, and include one based on your own games.
 - Sort Games by name, last played, most played, shortest to finish or recently added.
 - On phones, Filters now sits beside the search box in Games, and Install app moved from the header to Settings.
+- Choose a platform, status, genre and cover while adding a game, or open the game when it is already in your library.
 
 Version 10.6.0
 -------------------

@@ -10,7 +10,7 @@ For debugging, append `?debug=1` to the app URL to skip the simulated startup lo
 
 ## Getting started
 
-Add a game in **Games**, set its status to **Playing**, then use **Start a Game** on **Today**. Pause and resume the timer as needed. When you stop, the session review shows the recorded time and any relevant playthrough progress or pending milestones.
+Choose **+ Add game** in **Games**, optionally set its platform, status, genre and cover, keep its status on **Playing**, then use **Start a Game** on **Today**. Pause and resume the timer as needed. When you stop, the session review shows the recorded time and any relevant playthrough progress or pending milestones.
 
 Tap the **Set stop time** row on the live session card to set a countdown to the next occurrence of a local clock time. Tap the row again to change the time or **Clear** to remove the reminder. The countdown continues during pauses. When the time arrives, PlayDex reminds you to stop the session manually.
 
