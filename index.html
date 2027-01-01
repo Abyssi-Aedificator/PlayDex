@@ -5552,6 +5552,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     :root[data-ui="material"] .session-duration { margin-right:auto; }
     :root[data-ui="material"] .game-item-actions { width:100%; }
     :root[data-ui="material"] header { padding:12px 16px; gap:10px; }
+    :root[data-ui="material"] .header-actions { gap:0; }
     :root[data-ui="material"] .mx-page-title { font-size:var(--fs-sm); }
     :root[data-ui="material"] header h1 { font-size:var(--fs-lg); }
   }
@@ -5562,7 +5563,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     :root[data-ui="material"] .tab-btn { font-size:var(--fs-xs); }
   }
   @media(max-width:350px) { :root[data-ui="material"] .tab-btn { font-size:var(--fs-2xs); } }
-  @media(max-width:400px) { #mx-picker.mx-date { width:100vw; padding:12px; } :root[data-ui="material"] .app-title { gap:2px; } }
+  @media(max-width:400px) { #mx-picker.mx-date { width:100vw; padding:12px; } :root[data-ui="material"] .app-title { gap:2px; } :root[data-ui="material"] #sync-btn { justify-content:center; } :root[data-ui="material"] #sync-btn > span { display:none; } }
   @media(prefers-reduced-motion:reduce) { :root[data-ui="material"] *, :root[data-ui="material"] *::before,:root[data-ui="material"] *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
 
 
@@ -6280,25 +6281,26 @@ input[data-d2-capacity]::-webkit-inner-spin-button,input[data-d2-capacity]::-web
 
 /* Navigation within the current page; bottom tabs continue switching pages. */
 #section-navigation[hidden] { display:none; }
-#section-navigation { position:sticky; top:var(--section-header-height,72px); z-index:85; padding:6px 16px; background:var(--surface); border-bottom:1px solid var(--border); }
-#section-toggle { display:flex; align-items:center; gap:8px; min-height:40px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface2); color:var(--text); font:inherit; cursor:pointer; }
-#section-links { display:none; position:absolute; left:16px; top:calc(100% + 4px); width:min(320px,calc(100vw - 32px)); max-height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,96px) - 90px); overflow-y:auto; padding:8px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); box-shadow:var(--shadow); }
+#section-navigation { display:none; position:fixed; right:12px; top:calc(var(--section-header-height,72px) + 4px); z-index:95; width:min(320px,calc(100vw - 24px)); }
+#section-navigation[data-open] { display:block; }
+#section-links { max-height:calc(100dvh - var(--section-header-height,72px) - var(--mx-nav-height,96px) - 24px); box-sizing:border-box; overflow-y:auto; padding:8px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); box-shadow:var(--shadow); }
 #section-navigation[data-open] #section-links { display:flex; flex-direction:column; gap:4px; }
 .section-jump { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border:0; border-radius:var(--r-md); background:transparent; color:var(--text2); text-align:left; font:inherit; cursor:pointer; }
-.section-jump svg,#section-toggle svg { width:22px; height:22px; flex-shrink:0; }
+.section-jump svg { width:22px; height:22px; flex-shrink:0; }
 .section-jump:hover { background:var(--surface2); }
 .section-jump[aria-current="location"] { color:var(--accent); background:var(--accent-dim); }
-.section-jump:focus-visible,#section-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.section-jump:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+header #section-toggle[hidden] { display:none; }
 #section-tooltip { position:fixed; z-index:95; max-width:240px; padding:8px 12px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--surface); color:var(--text); box-shadow:var(--shadow); font-size:var(--fs-xs); pointer-events:none; }
 body:has(.modal-overlay.open,dialog[open]) :is(#section-navigation,#section-tooltip) { visibility:hidden; }
-:root[data-ui="material"] #section-navigation { background:var(--md-surface-container); }
+:root[data-ui="material"] :is(#section-navigation,#section-links) { background:var(--md-surface-container); border-radius:var(--r-lg); }
 :root[data-ui="material"] .section-jump[aria-current="location"] { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
 :root[data-ui="apple"] #section-navigation { background:var(--surface); border-radius:var(--r-lg); }
 @media(min-width:1024px) {
   :root[data-section-navigation] body { padding-left:72px; }
   :root[data-section-navigation] header { margin-left:-72px; }
   #section-navigation { display:flex; flex-direction:column; position:fixed; left:8px; top:var(--section-rail-top,calc(var(--section-header-height,72px) + 12px)); bottom:calc(var(--mx-nav-height,96px) + 16px); width:56px; padding:2px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); }
-  #section-toggle { display:none; }
+  header #section-toggle { display:none; }
   #section-navigation #section-links { display:flex; position:static; flex-direction:column; align-items:center; gap:6px; width:100%; flex:1; min-height:0; max-height:none; height:auto; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; padding:2px 0; border:0; border-radius:var(--r-md); background:transparent; box-shadow:none; scrollbar-width:none; }
   #section-navigation #section-links::-webkit-scrollbar { display:none; }
   .section-jump { flex-shrink:0; justify-content:center; width:44px; padding:10px; }
@@ -6306,8 +6308,6 @@ body:has(.modal-overlay.open,dialog[open]) :is(#section-navigation,#section-tool
 }
 @media(max-width:1023px) {
   #section-tooltip { display:none; }
-  #section-navigation { transition:transform 0.2s cubic-bezier(0.4,0,0.2,1),opacity 0.2s cubic-bezier(0.4,0,0.2,1); }
-  #section-navigation[data-tucked] { transform:translateY(-100%); opacity:0; pointer-events:none; }
 }
 
 /* Shared checkbox states, including controls created by focused editors. */
@@ -21824,9 +21824,15 @@ document.getElementById('import-confirm').addEventListener('click', () => {
 
   // Section navigation uses existing headings, never individual library/session rows.
   const sectionNav=document.createElement('nav');sectionNav.id='section-navigation';sectionNav.hidden=true;sectionNav.setAttribute('aria-label','Page sections');
-  sectionNav.innerHTML='<button type="button" id="section-toggle" aria-expanded="false" aria-controls="section-links">'+iconSvg('view')+'<span>Sections</span></button><div id="section-links"></div>';
+  sectionNav.innerHTML='<div id="section-links"></div>';
   document.querySelector('header').after(sectionNav);
-  const sectionToggle=document.getElementById('section-toggle'),sectionLinks=document.getElementById('section-links');
+  // Below 1024px the header button opens the same links as a menu, so they need no bar of their own.
+  const sectionToggle=document.createElement('button');sectionToggle.type='button';sectionToggle.id='section-toggle';sectionToggle.className='header-icon-btn';sectionToggle.hidden=true;sectionToggle.title='Page sections';
+  sectionToggle.setAttribute('aria-label','Page sections');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-controls','section-links');
+  sectionToggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="18" height="18" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  document.getElementById('search-open').before(sectionToggle);
+  const sectionLinks=document.getElementById('section-links');
+  const inSections=node=>sectionNav.contains(node)||sectionToggle.contains(node);
   const sectionTooltip=document.createElement('div');sectionTooltip.id='section-tooltip';sectionTooltip.hidden=true;sectionTooltip.setAttribute('role','tooltip');document.body.append(sectionTooltip);
   const sectionIds=new Map();let sectionNextId=0,sectionEntries=[],sectionSignature='',sectionFrame=0,sectionScrollFrame=0,sectionPreferred=null;
   function sectionClose(restore=false){sectionNav.removeAttribute('data-open');sectionToggle.setAttribute('aria-expanded','false');sectionTooltip.hidden=true;if(restore)sectionToggle.focus();}
@@ -21891,13 +21897,13 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     entries.sort((a,b)=>Math.round(positions.get(a).top)-Math.round(positions.get(b).top)||positions.get(a).left-positions.get(b).left);
     // Keep visual order stable while the viewport scrolls.
     const signature=currentTab+'|'+settings.uiStyle+'|'+entries.map(entry=>entry.id+':'+entry.label).join('|');
-    const enough=entries.length>=2;sectionNav.hidden=!enough;document.documentElement.toggleAttribute('data-section-navigation',enough);
+    const enough=entries.length>=2;sectionNav.hidden=sectionToggle.hidden=!enough;document.documentElement.toggleAttribute('data-section-navigation',enough);
     const headerHeight=Math.ceil(document.querySelector('header').getBoundingClientRect().height)+'px';
     if(document.documentElement.style.getPropertyValue('--section-header-height')!==headerHeight)document.documentElement.style.setProperty('--section-header-height',headerHeight);
     sectionEntries=entries;
     if(signature!==sectionSignature){
       const focused=document.activeElement?.closest('#section-links button')?.dataset.section;
-      if(!sectionSignature.startsWith(currentTab+'|')){sectionUntuck();sectionClose();sectionPreferred=null;}
+      if(!sectionSignature.startsWith(currentTab+'|')){sectionClose();sectionPreferred=null;}
       sectionSignature=signature;const navScroll=sectionLinks.scrollTop,usedIcons=new Set();
       sectionLinks.innerHTML=entries.map(entry=>'<button type="button" class="section-jump" data-section="'+entry.id+'" aria-label="'+milestoneAttr(entry.label)+'">'+sectionIcon(entry.label,usedIcons)+'<span class="section-jump-label">'+escHtml(entry.label)+'</span></button>').join('');
       sectionLinks.scrollTop=navScroll;
@@ -21914,7 +21920,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   function updateSectionLocation(){
     sectionScrollFrame=0;const headerClearance=sectionHeaderClearance();if(sectionNav.hidden||!sectionEntries.length)return;
-    const offset=headerClearance+(innerWidth<1024?sectionNav.getBoundingClientRect().height:0)+20;
+    const offset=headerClearance+20;
     let selected=sectionEntries[0];
     for(const entry of sectionEntries)if(entry.node.getBoundingClientRect().top<=offset)selected=entry;
     const preferred=sectionEntries.find(entry=>entry.id===sectionPreferred),scroller=document.scrollingElement||document.documentElement,maxScroll=Math.max(0,scroller.scrollHeight-scroller.clientHeight),atBottom=window.scrollY>=maxScroll-16;
@@ -21927,13 +21933,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   sectionToggle.onclick=()=>{const open=!sectionNav.hasAttribute('data-open');sectionNav.toggleAttribute('data-open',open);sectionToggle.setAttribute('aria-expanded',String(open));if(open)sectionLinks.querySelector('[aria-current="location"]')?.focus();};
   sectionLinks.addEventListener('click',event=>{
     const button=event.target.closest('[data-section]'),entry=sectionEntries.find(item=>item.id===button?.dataset.section);if(!entry)return;
-    sectionPreferred=entry.id;sectionClose();const offset=sectionHeaderClearance()+(innerWidth<1024?sectionNav.getBoundingClientRect().height:0)+16;
+    sectionPreferred=entry.id;sectionClose();const offset=sectionHeaderClearance()+16;
     if(entry.node.matches('summary')){entry.node.parentElement.open=true;badgeGroupsOpen.set(entry.node.parentElement.dataset.badgeGroup,true);}
     else entry.node.setAttribute('tabindex','-1');
     entry.node.focus({preventScroll:true});
     window.scrollTo({top:Math.max(0,window.scrollY+entry.node.getBoundingClientRect().top-offset),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     requestAnimationFrame(updateSectionLocation);
   });
+  sectionToggle.addEventListener('keydown',event=>{if(event.key==='Escape'&&sectionNav.hasAttribute('data-open')){event.preventDefault();sectionClose(true);}});
   sectionNav.addEventListener('keydown',event=>{
     if(event.key==='Escape'){event.preventDefault();sectionClose(true);return;}
     if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
@@ -21950,24 +21957,14 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   sectionLinks.addEventListener('focusin',event=>sectionShowTooltip(event.target.closest('button')));
   sectionLinks.addEventListener('pointerleave',()=>sectionTooltip.hidden=true);
   sectionLinks.addEventListener('focusout',event=>{event.target.removeAttribute('aria-describedby');sectionTooltip.hidden=true;});
-  document.addEventListener('click',event=>{if(!sectionNav.contains(event.target))sectionClose();});
-  const clearSectionPreference=event=>{if(!sectionNav.contains(event.target))sectionPreferred=null;};
+  document.addEventListener('click',event=>{if(!inSections(event.target))sectionClose();});
+  const clearSectionPreference=event=>{if(!inSections(event.target))sectionPreferred=null;};
   document.addEventListener('wheel',clearSectionPreference,{passive:true});
   document.addEventListener('touchstart',clearSectionPreference,{passive:true});
   document.addEventListener('pointerdown',clearSectionPreference,{passive:true});
   document.addEventListener('keydown',event=>{if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(event.key))clearSectionPreference(event);});
-  // On phones and tablets the bar tucks away while scrolling down and returns on the way up.
-  let sectionTuckY=window.scrollY;
-  function sectionUntuck(){sectionNav.removeAttribute('data-tucked');sectionTuckY=window.scrollY;}
-  function updateSectionTuck(){
-    const maxScroll=Math.max(0,document.documentElement.scrollHeight-innerHeight),y=Math.max(0,Math.min(window.scrollY,maxScroll)),moved=y-sectionTuckY;
-    if(innerWidth>=1024||y<80||sectionNav.hasAttribute('data-open')||sectionNav.querySelector(':focus-visible')){sectionUntuck();return;}
-    if(Math.abs(moved)<8)return;
-    sectionNav.toggleAttribute('data-tucked',moved>0);sectionTuckY=y;
-  }
-  sectionNav.addEventListener('focusin',sectionUntuck);
-  window.addEventListener('scroll',()=>{updateSectionTuck();sectionTooltip.hidden=true;if(!sectionScrollFrame)sectionScrollFrame=requestAnimationFrame(updateSectionLocation);},{passive:true});
-  window.addEventListener('resize',()=>{sectionUntuck();sectionClose();scheduleSectionNavigation();});
+  window.addEventListener('scroll',()=>{sectionTooltip.hidden=true;if(!sectionScrollFrame)sectionScrollFrame=requestAnimationFrame(updateSectionLocation);},{passive:true});
+  window.addEventListener('resize',()=>{sectionClose();scheduleSectionNavigation();});
   new ResizeObserver(scheduleSectionNavigation).observe(document.querySelector('header'));
   new MutationObserver(scheduleSectionNavigation).observe(document.querySelector('.app-content'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden']});
   new MutationObserver(scheduleSectionNavigation).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui','data-theme']});

@@ -15,6 +15,7 @@ Unreleased
 - The live timer has its own row, so it stays large in long sessions.
 - PlayDex opens as soon as your library is ready instead of holding the launch screen for a few seconds.
 - The version number moved from the header to Settings → Data → About PlayDex.
+- On phones and tablets, Sections is now a button in the header, leaving more room for the page.
 
 Version 11.4.1
 -------------------
