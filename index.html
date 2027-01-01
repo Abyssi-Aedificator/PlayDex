@@ -483,6 +483,17 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .version-game-link { min-height:0; padding:0; border:0; background:transparent; color:var(--text); font:inherit; font-weight:700; text-align:left; overflow-wrap:anywhere; cursor:pointer; }
   .version-game-link:hover { text-decoration:underline; }
   .version-summary { color:var(--text2); font-size:.82rem; }
+  .version-plan { margin-bottom:12px; padding:12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); }
+  .version-plan p { margin:0 0 6px; }
+  .version-goal { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:.875rem; overflow-wrap:anywhere; }
+  .version-goal span { color:var(--accent); font-weight:700; }
+  .version-warning { color:var(--text); font-size:.82rem; font-weight:600; border-left:3px solid var(--red); padding-left:8px; }
+  .version-plan .version-finished { border:0; padding:0; }
+  .version-plan .version-finished > summary { overflow-wrap:anywhere; }
+  .version-plan ol { margin:0 0 8px; padding-left:24px; font-size:.875rem; line-height:1.4; }
+  .version-plan li { padding:4px 0; overflow-wrap:anywhere; }
+  .version-plan li small { display:block; color:var(--text2); font-size:.75rem; }
+  .version-plan .version-actions { padding:4px 0 0; }
   .version-row,.version-finished { border-top:1px solid var(--border); padding:4px 0; }
   .version-row > summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; min-height:44px; padding:8px 0; cursor:pointer; }
   .version-row > summary small { grid-column:1 / -1; color:var(--text2); font-size:.78rem; }
@@ -6139,7 +6150,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 #feature-editor { z-index:1200; }
 #feature-editor .modal { width:100%; max-width:700px; max-height:calc(100dvh - 32px); overflow:auto; }
 #feature-editor .modal.compact-confirmation { max-width:460px; }
-#forgotten-date .cal-popover,#forgotten-time .cal-popover.time-popover,#version-start .cal-popover,#version-end .cal-popover,#version-item-end .cal-popover,#general-date .cal-popover,#d2-objective-date .cal-popover,#upcoming-date .cal-popover { position:relative; inset:auto; width:100%; max-width:336px; margin-top:8px; }
+#forgotten-date .cal-popover,#forgotten-time .cal-popover.time-popover,#version-goal-date .cal-popover,#version-start .cal-popover,#version-end .cal-popover,#version-item-end .cal-popover,#general-date .cal-popover,#d2-objective-date .cal-popover,#upcoming-date .cal-popover { position:relative; inset:auto; width:100%; max-width:336px; margin-top:8px; }
 .d2-section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 .d2-section-head h4 { margin:0; font-size:13px; }
 .d2-section-head [data-d2="run-hltb"] { position:relative; top:-4px; }
@@ -14714,7 +14725,8 @@ var EXTRA_ACCENT_PRESETS = {
     const text = (item, max) => typeof item === 'string' && !!item.trim() && item.length <= max;
     const optional = (item, test) => item === undefined || test(item);
     const unique = (list, max) => Array.isArray(list) && list.length <= max && list.every(item => record(item) && text(item.id, 200)) && new Set(list.map(item => item.id)).size === list.length;
-    return record(value) && typeof value.enabled === 'boolean' && unique(value.list, 500) && value.list.every(version =>
+    const goal = item => record(item) && ['next', 'current', 'date', 'none'].includes(item.type) && (item.type === 'date' ? milestoneValidDate(item.date) : item.date === undefined);
+    return record(value) && typeof value.enabled === 'boolean' && optional(value.goal, goal) && unique(value.list, 500) && value.list.every(version =>
       text(version.number, 20) && optional(version.title, item => text(item, 80)) && optional(version.note, item => text(item, 1000)) &&
       milestoneValidDate(version.start) && optional(version.end, item => milestoneValidDate(item) && item >= version.start) &&
       optional(version.status, item => ['done', 'skipped'].includes(item)) && optional(version.statusOn, milestoneValidDate) &&
@@ -14760,6 +14772,99 @@ var EXTRA_ACCENT_PRESETS = {
     const left = versionLeftText(report.hours, report.unestimated);
     return report.open.length ? versionCount(report.open.length, 'version') + ' to finish' + (left ? ', ' + left : '') : 'Nothing left to finish';
   }
+  const VERSION_GOALS = { next:'Before the next version starts', current:'By the current version\u2019s last day', date:'By a date I choose', none:'No goal' };
+  // Days count today, so content that ends today still has one day left.
+  function versionPlan(game, report = versionReport(game), today = todayStr()) {
+    const current = report.rows.findLast(row => row.when === 'current'), goal = game.versions.goal;
+    const type = goal?.type || (report.next ? 'next' : current?.end ? 'current' : 'none');
+    const date = (type === 'next' ? report.next && addDays(report.next.version.start, -1) : type === 'current' ? current?.end : type === 'date' ? goal.date : null) || null;
+    const label = type === 'next' ? report.next ? 'before ' + versionName(report.next.version) + ' starts' : 'before the next version' : type === 'current' && current ? 'by the end of ' + versionName(current.version) : date ? 'by ' + fmtDateShort(date + 'T12:00:00') : '';
+    const work = report.open.flatMap((row, order) => row.left.map((left, index) => ({ ...left, version:row.version, order, index })));
+    const soon = addDays(today, 7), urgent = entry => !!entry.until && (entry.until <= soon || !!date && entry.until < date);
+    const queue = work.slice().sort((a, b) => urgent(b) - urgent(a) || (urgent(a) ? a.until.localeCompare(b.until) : 0) ||
+      a.order - b.order || (b.item.kind === 'story') - (a.item.kind === 'story') || a.index - b.index);
+    const daysTo = day => upcomingDays(day, today) + 1, days = date ? daysTo(date) : 0;
+    let pace = 0, hours = 0, limit = null;
+    if (days > 0) {
+      const due = entry => entry.until && entry.until < date ? entry.until : date;
+      for (const entry of work.filter(item => item.item.hours).sort((a, b) => due(a).localeCompare(due(b)))) {
+        hours += entry.item.hours;
+        // Work due within a week needs all its hours in that week.
+        const needed = hours * 7 / Math.max(7, daysTo(due(entry)));
+        if (needed > pace + 1e-9) { pace = needed; limit = due(entry) < date ? entry : null; }
+      }
+    }
+    return { type, date, label, days, queue, pace, limit, target:Math.ceil(pace - 1e-9), unestimated:report.unestimated, empty:report.open.filter(row => !row.items.length).length };
+  }
+  function versionPaceText(plan) {
+    const hours = versionHours(Math.ceil(plan.pace * 2 - 1e-9) / 2);
+    return 'about ' + hours + (plan.days >= 7 ? ' a week' : plan.days === 1 ? ' today' : ' in the next ' + plan.days + ' days');
+  }
+  function versionCapacityWarning(id, target) {
+    const budget = weeklyRotationBudgetMinutes(), others = rotationCommittedMinutes() - (rotationGameIds().includes(id) ? rotationTargetMinutes(id) : 0);
+    if (!budget || target * 60 + others <= budget) return '';
+    const time = minutes => fmtDurationMinutes(Math.max(0, minutes) * 60000);
+    return target * 60 > budget ? 'That is more than your weekly capacity of ' + time(budget) + '.' : 'Your other planned games leave ' + time(budget - others) + ' of your ' + time(budget) + ' weekly capacity.';
+  }
+  function versionPlanHtml(game, report) {
+    if (!report.open.length) return '';
+    const plan = versionPlan(game, report), eligible = rotationEntryEligible(game), planned = rotationGameIds().includes(game.id) ? rotationTargetMinutes(game.id) / 60 : 0;
+    const notes = [], uncounted = [plan.unestimated ? versionCount(plan.unestimated, 'item') + ' without hours' : '', plan.empty ? versionCount(plan.empty, 'version') + ' without content' : ''].filter(Boolean);
+    let headline = plan.label ? 'Catch up ' + plan.label : 'No catch-up goal';
+    if (plan.type === 'next' && !plan.date) notes.push('Add the next version\u2019s start date, or choose another goal.');
+    else if (plan.type === 'current' && !plan.date) notes.push('The current version has no last day. Add one, or choose another goal.');
+    else if (plan.date && plan.days <= 0) notes.push('This date has passed. Choose a new goal.');
+    else if (plan.date && !plan.pace) notes.push('Add content with hours to see a weekly pace.');
+    if (plan.limit) notes.push('Set by ' + plan.limit.item.name + ', which ends ' + fmtDateShort(plan.limit.until + 'T12:00:00') + '.');
+    const warning = plan.pace ? versionCapacityWarning(game.id, plan.target) : '';
+    if (plan.pace && uncounted.length) notes.push('Not counted: ' + uncounted.join(' and ') + '.');
+    const fits = plan.target > 0 && plan.target <= 168;
+    if (fits && !eligible) notes.push('Set this game to Playing to add it to your Weekly rotation.');
+    else if (planned) notes.push('Weekly rotation: ' + planned + 'h planned' + (fits && planned === plan.target ? ', which matches this pace.' : '.'));
+    const order = plan.queue.slice(0, 5).map(entry => '<li>' + escHtml(entry.item.name) + '<small>' + escHtml([versionName(entry.version), entry.item.hours ? versionHours(entry.item.hours) : '', entry.until ? versionWhen('ends', entry.until) : ''].filter(Boolean).join(' · ')) + '</small></li>').join('');
+    const key = 'order-' + game.id, more = plan.queue.length - 5;
+    return '<div class="version-plan"><p class="version-goal"><strong>' + escHtml(headline) + '</strong>' + (plan.pace ? '<span>' + escHtml(versionPaceText(plan)) + '</span>' : '') + '</p>' +
+      (warning ? '<p class="version-warning">' + escHtml(warning) + '</p>' : '') + notes.map(note => '<p class="backup-hint">' + escHtml(note) + '</p>').join('') +
+      (order ? '<details class="version-finished" data-version-group="' + milestoneAttr(key) + '"' + (versionsOpen.get(key) ? ' open' : '') + '><summary>Suggested order, next: ' + escHtml(plan.queue[0].item.name) + '</summary><ol>' + order + '</ol>' +
+        (more > 0 ? '<p class="backup-hint">And ' + versionCount(more, 'more item') + ' after these.</p>' : '') + '</details>' : '') +
+      '<div class="version-actions">' + (fits && eligible && planned !== plan.target ? '<button type="button" class="btn-ghost btn-accent btn-sm" data-version-action="rotation">' + (planned ? 'Change weekly target to ' : 'Plan ') + plan.target + 'h in Weekly rotation</button>' : '') +
+      '<button type="button" class="btn-ghost btn-sm" data-version-action="goal">' + (plan.type === 'none' ? 'Set goal' : 'Change goal') + '</button></div></div>';
+  }
+  function versionPlannerHtml(id) {
+    const game = contentEntry(id);
+    if (!tracksVersions(game)) return '';
+    const plan = versionPlan(game);
+    if (!plan.target || plan.target > 168) return '';
+    return '<div class="planner-deadline"><small>Versions, catch up ' + escHtml(plan.label) + ': <strong>' + plan.target + 'h/week</strong></small>' +
+      d2Button('Use this target', 'planner-deadline', 'data-entry="' + d2Attr(id) + '" data-hours="' + plan.target + '" aria-label="Use ' + plan.target + ' hours per week to catch up on ' + d2Attr(game.name) + '"') + '</div>';
+  }
+  function editVersionGoal(gameId) {
+    const game = contentEntry(gameId), plan = versionPlan(game);
+    let dateField;
+    d2Edit('Catch-up goal', '<label class="d2-field">Finish the versions that are out<select id="version-goal-type">' + Object.entries(VERSION_GOALS).map(([key, label]) => '<option value="' + key + '"' + (key === plan.type ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
+      '<div id="version-goal-day">' + versionDateField('version-goal-date', 'Date') + '</div><p class="backup-hint">The weekly pace uses the hours of unfinished content and when it ends.</p>', () => {
+        const type = document.getElementById('version-goal-type').value, date = dateField.value;
+        if (type === 'date' && (!milestoneValidDate(date) || date < todayStr())) throw Error('Choose today or a later date.');
+        updateVersions(gameId, versions => { versions.goal = type === 'date' ? { type, date } : { type }; });
+      }, 'Save', null, { onClose:() => mxFieldRegistry.delete('version-goal-date') });
+    dateField = createCalField('version-goal-date'); dateField.value = game.versions.goal?.date || '';
+    const select = document.getElementById('version-goal-type'), show = () => { document.getElementById('version-goal-day').hidden = select.value !== 'date'; };
+    select.addEventListener('change', show);
+    show();
+  }
+  // Opens the normal planner with the pace filled in; nothing is stored until Save plan.
+  function planVersions(gameId) {
+    const target = versionPlan(contentEntry(gameId)).target;
+    openWeeklyPlanner();
+    if (!plannerUI.draft) return;
+    if (!plannerUI.draft.ids.includes(gameId)) { addPlannerEntry(gameId); renderWeeklyPlanner(); }
+    const field = document.getElementById('planner-hours-' + gameId);
+    field.value = String(target);
+    field.dispatchEvent(new Event('input', { bubbles:true }));
+    field.scrollIntoView({ block:'center' });
+    field.focus({ preventScroll:true });
+    toast(target + 'h filled in. Choose Save plan to keep it.');
+  }
   function versionItemHtml(row, locked) {
     const { item, until, missed } = row;
     const date = value => fmtDateShort(value + 'T12:00:00');
@@ -14793,7 +14898,7 @@ var EXTRA_ACCENT_PRESETS = {
     return '<section class="gacha-game-card version-game" data-version-game="' + milestoneAttr(game.id) + '"><div class="gacha-game-header gacha-cover-title">' + gameCoverHtml(game) +
       '<div class="version-heading"><button type="button" class="version-game-link" data-version-action="profile">' + escHtml(game.name) + '</button>' +
       '<p class="version-summary">' + escHtml(versionSummary(report)) + '</p>' +
-      (report.next ? '<p class="backup-hint">' + escHtml(versionName(report.next.version) + ' ' + versionWhen('starts', report.next.version.start)) + '</p>' : '') + '</div></div>' +
+      (report.next ? '<p class="backup-hint">' + escHtml(versionName(report.next.version) + ' ' + versionWhen('starts', report.next.version.start)) + '</p>' : '') + '</div></div>' + versionPlanHtml(game, report) +
       rest.map(row => versionHtml(row, isOpen(row))).join('') +
       (finished.length ? '<details class="version-finished" data-version-group="finished-' + milestoneAttr(game.id) + '"' + (versionsOpen.get('finished-' + game.id) ? ' open' : '') + '><summary>Finished and skipped (' + finished.length + ')</summary>' +
         finished.map(row => versionHtml(row, !!versionsOpen.get(row.version.id))).join('') + '</details>' : '') +
@@ -14832,7 +14937,7 @@ var EXTRA_ACCENT_PRESETS = {
   function setVersionTracking(gameId, enabled) {
     const library = structuredClone(games), game = library.find(entry => entry.id === gameId);
     if (!game) throw Error('This game no longer exists.');
-    game.versions = { enabled, list:game.versions?.list || [] };
+    game.versions = { ...game.versions, enabled, list:game.versions?.list || [] };
     d2SaveLibrary(library);
   }
   function openVersions(gameId) {
@@ -14971,6 +15076,8 @@ var EXTRA_ACCENT_PRESETS = {
       case 'add': editVersion(gameId); break;
       case 'edit': editVersion(gameId, versionId); break;
       case 'place': placeInVersions(gameId); break;
+      case 'goal': editVersionGoal(gameId); break;
+      case 'rotation': planVersions(gameId); break;
       case 'gacha': goTab('gacha'); break;
       case 'add-items': editVersionItem(gameId, versionId); break;
       case 'edit-item': editVersionItem(gameId, versionId, itemId); break;
@@ -20157,7 +20264,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       const hltb=rotationHltbHtml(id,draft.playthroughs),validTarget=Number.isInteger(target/60)&&target>=60&&target<=10080;
       const gameMilestones=rotationMilestoneEstimates(id,target,false,{}).map(item=>rotationMilestoneEstimateHtml(item,false,true,id)).join('');
       const projections=validTarget?rotationHltbCompletionEstimates(id,target,draft.playthroughs).map(item=>'<small>'+escHtml(item.label)+': '+rotationEstimateNumbers(item.text)+'</small>').join(''):'';
-      const estimates=projections+gameMilestones+rotationOpenRunMilestonesHtml(id,target,false,draft.playthroughs,id);
+      const estimates=projections+gameMilestones+rotationOpenRunMilestonesHtml(id,target,false,draft.playthroughs,id)+versionPlannerHtml(id);
       row.querySelector('[data-planner-hltb]').innerHTML=hltb;
       row.querySelector('[data-planner-milestone-estimates]').innerHTML=estimates;
       row.querySelector('.planner-estimates').hidden=!hltb&&!estimates;
@@ -20219,10 +20326,15 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const badge=hasMilestone?'<span class="rotation-priority-badge">Milestone</span>':'';
     return '<span class="planner-pick-name">'+plannerEntryLabel(game)+badge+'</span>';
   }
+  function addPlannerEntry(id){
+    const draft=plannerUI.draft,game=contentEntry(id);
+    draft.ids.push(id);draft.targets[id]=0;delete plannerUI.raw['target:'+id];draft.days[id]='Any day';
+    if(game?.playthroughs?.length)draft.playthroughs[id]=rotationPreferredRun(game)?.id||'';
+  }
   function d2PlannerAdd(){
     const options=contentEntries().filter(entry=>rotationEntryEligible(entry)&&!plannerUI.draft.ids.includes(entry.id)).sort((a,b)=>compareAlphabeticalTitles(a.name,b.name,undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id));
     d2Edit('Add games','<label class="d2-field">Search games<input type="search" id="planner-picker-search" placeholder="Search by game name"></label><p class="backup-hint">Select any number. Targets and days can be set after adding.</p><label class="milestone-step-toggle"><input type="checkbox" id="planner-select-all"'+(options.length?'':' disabled')+'>Select all available games</label><div id="planner-picker" class="d2-assign-list">'+options.map(entry=>'<label class="planner-pick" data-search="'+d2Attr(entry.name.toLocaleLowerCase())+'"><input type="checkbox" data-d2-plan-add="'+d2Attr(entry.id)+'">'+gameCoverHtml(entry)+plannerPickerEntryLabel(entry)+'</label>').join('')+'</div><p id="planner-picker-empty" class="backup-hint"'+(options.length?' hidden':'')+'>No available games match. All active content may already be selected.</p>',()=>{
-      for(const input of document.querySelectorAll('[data-d2-plan-add]:checked')){plannerUI.draft.ids.push(input.dataset.d2PlanAdd);plannerUI.draft.targets[input.dataset.d2PlanAdd]=0;delete plannerUI.raw['target:'+input.dataset.d2PlanAdd];plannerUI.draft.days[input.dataset.d2PlanAdd]='Any day';const game=contentEntry(input.dataset.d2PlanAdd);if(game?.playthroughs?.length)plannerUI.draft.playthroughs[game.id]=rotationPreferredRun(game)?.id||'';}renderWeeklyPlanner();
+      for(const input of document.querySelectorAll('[data-d2-plan-add]:checked'))addPlannerEntry(input.dataset.d2PlanAdd);renderWeeklyPlanner();
     },'Add selected');
     const selectAll=document.getElementById('planner-select-all'),picker=document.getElementById('planner-picker');
     const updateAll=()=>{const inputs=[...picker.querySelectorAll('[data-d2-plan-add]')],selected=inputs.filter(input=>input.checked).length;selectAll.checked=inputs.length>0&&selected===inputs.length;selectAll.indeterminate=selected>0&&selected<inputs.length;};

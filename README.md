@@ -102,7 +102,11 @@ The **Versions** tab tracks version updates for live games. Choose **+ Track a g
 
 Add each version with its number, start date, and optional title, last day and notes. PlayDex does not download version information. A version without a last day runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours and a last day. Events without a last day end with their version.
 
-Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions. Versions are included in backups and Dropbox sync.
+Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
+
+**Change goal** sets when to finish the versions that are already out: before the next version, by the current version's last day, by your own date, or no goal. The pace divides the hours left by the time left, today included, and rises when an event ends sooner. Content without hours is not counted. **Suggested order** lists content that ends soon first, then works from the oldest version with its story first. A warning appears when the pace does not fit your weekly capacity. **Plan … in Weekly rotation** opens the planner with the pace rounded up to whole hours; choose **Save plan** to keep it. The game must be **Playing**.
+
+Versions are included in backups and Dropbox sync.
 
 ## Personal milestones
 

@@ -297,6 +297,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 
 - Optional `game.versions` is `{enabled,list}`; each version is `{id,number,start,title?,end?,note?,status?,statusOn?,items}` and each item `{id,name,kind,hours?,end?,doneOn?}`. `validVersions()` guards loading and backups. Turning tracking off only clears `enabled`.
 - `versionReport()` derives current/past/upcoming, missed events, finished versions and hours left on every render. Store only ticks and explicit Done or Skipped choices. Never derive hours left from sessions: a session cannot be matched to one version. `statusOn` is omitted when **Set where I am** marks earlier versions done.
+- Optional `versions.goal` is `{type:'next'|'current'|'date'|'none',date?}`; without one, `versionPlan()` picks the next version, then the current version's last day. The pace is the highest cumulative need over every deadline, counts today, and never spreads work due within a week over more than that week. `planVersions()` only fills the planner draft; `addPlannerEntry()` is shared with **Add games**.
 - Constants used by `normalizeGames()` validators must be declared before `let games = loadGames()`. Otherwise validation throws and the library loads empty.
 
 ## Release notes
