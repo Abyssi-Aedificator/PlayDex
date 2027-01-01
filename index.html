@@ -529,7 +529,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   #spending-card[hidden] { display:none; }
   #idle-reminder-modal .modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #idle-reminder-modal .modal-actions button { width:100%; min-height:44px; margin:0; }
-  #idle-reminder-text { font-size:.9rem; line-height:1.5; letter-spacing:0; text-transform:none; overflow-wrap:anywhere; }
+  :is(#idle-reminder-text,#break-reminder-text) { font-size:.9rem; line-height:1.5; letter-spacing:0; text-transform:none; overflow-wrap:anywhere; }
   .forgotten-intro { margin:0 0 20px; }
   :root #forgotten-time .cal-popover.time-popover { left:0; right:auto; transform:none; translate:none; animation:none; box-sizing:border-box; }
   #focus-timer-open { width:100%; margin-top:10px; }
@@ -7381,6 +7381,16 @@ var EXTRA_ACCENT_PRESETS = {
         </div>
       </div>
       <div class="backup-hint" style="margin-top:8px;">If a running session goes idle this long, PlayDex asks whether to pause or stop it.</div>
+      <div class="target-row" style="margin:14px 0 0;">
+        <span class="target-label">Remind me to take a break after:</span>
+        <div class="target-presets" id="break-presets">
+          <button class="target-opt" type="button" data-break="0">Off</button>
+          <button class="target-opt" type="button" data-break="60">1h</button>
+          <button class="target-opt" type="button" data-break="120">2h</button>
+          <button class="target-opt" type="button" data-break="180">3h</button>
+        </div>
+      </div>
+      <div class="backup-hint" style="margin-top:8px;">Counts active play since your last pause of five minutes or more. Phones may delay it while PlayDex is in the background.</div>
       <label class="dbx-toggle" style="margin-top:14px;">
         <input type="checkbox" id="setForgottenCheck">
         <span class="dbx-toggle-label">Ask about a forgotten timer</span>
@@ -8055,6 +8065,18 @@ var EXTRA_ACCENT_PRESETS = {
     <p class="modal-subheader">Your planned stop time has arrived. Stop the session when you’re ready.</p>
     <div class="modal-actions">
       <button class="btn-primary" id="target-reached-ok">Got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- Break reminder modal -->
+<div class="modal-overlay" id="break-reminder-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="break-reminder-title">
+    <h3 id="break-reminder-title">Time for a break?</h3>
+    <p class="modal-subheader" id="break-reminder-text"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="break-keep" type="button">Keep playing</button>
+      <button class="btn btn-start" id="break-take" type="button" style="padding:8px 16px;font-size:0.85rem;">Take a break</button>
     </div>
   </div>
 </div>
@@ -9146,6 +9168,7 @@ var EXTRA_ACCENT_PRESETS = {
     validatePlayOrder(data.settings?.playOrder);
     validateYearlyGoals(data.settings?.yearlyGoals);
     if(data.settings?.versionReminderDays!==undefined&&![0,3,7,14].includes(data.settings.versionReminderDays))throw Error('Invalid version reminder setting');
+    if(data.settings?.breakRemindMin!==undefined&&![0,60,120,180].includes(data.settings.breakRemindMin))throw Error('Invalid break reminder setting');
     if(data.settings?.sessionVersionPrompts!==undefined&&typeof data.settings.sessionVersionPrompts!=='boolean')throw Error('Invalid version prompt setting');
     if(data.settings?.upcomingReminderDays!==undefined&&![0,7,30].includes(data.settings.upcomingReminderDays))throw Error('Invalid Upcoming reminder setting');
     validateRotationHistory(data.settings);
@@ -9251,6 +9274,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     document.getElementById('setForgottenCheck').checked = settings.forgottenCheck !== false;
     syncVersionSettings();
+    syncBreakPresets();
     idlePresetBtns.forEach(b => b.classList.toggle('on', Number(b.dataset.idle) === (settings.idleRemindMin || 0)));
     stalePresetBtns.forEach(b => b.classList.toggle('on', Number(b.dataset.days) === (settings.staleDays || 0)));
     weekStartPresetBtns.forEach(b => b.classList.toggle('on', b.dataset.weekstart === (settings.weekStartsOn || 'monday')));
@@ -17334,7 +17358,7 @@ var EXTRA_ACCENT_PRESETS = {
 
   // Close modals on overlay click (except the target-reached alert, which needs explicit confirmation)
   document.querySelectorAll('.modal-overlay').forEach(overlay => {
-    if (['target-reached-modal','idle-reminder-modal','weekly-planner-modal','feature-editor','rotation-reset-modal','changelog-modal'].includes(overlay.id)) return;
+    if (['target-reached-modal','idle-reminder-modal','break-reminder-modal','weekly-planner-modal','feature-editor','rotation-reset-modal','changelog-modal'].includes(overlay.id)) return;
     overlay.addEventListener('click', e => {
       if (e.target === overlay) overlay.classList.remove('open');
     });
@@ -18203,7 +18227,52 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       try { new Notification('PlayDex \u2014 Still playing?', { body: (activeSession.gameName || 'Session') + ' has been idle for about ' + fmtIdle(idle), tag: 'playdex-idle' }); } catch (_) {}
     }
   }
-  const dismissIdle = () => { markActivity(); saveForgottenAnswer(); IDLE_MODAL.classList.remove('open'); };
+  // --- Break reminder ---
+  const BREAK_MODAL = document.getElementById('break-reminder-modal');
+  let breakAsked = '', breakNotified = '', lastBreakCheck = 0;
+  // Play since the last pause of at least five minutes; shorter pauses do not count as a break.
+  function playSinceBreak(now = Date.now()) {
+    const rest = sessionPauseIntervals(activeSession, now).filter(([from, to]) => to - from >= 300000).at(-1);
+    const from = rest ? rest[1] : Date.parse(activeSession.start);
+    return { from, ms: now - from - sessionPauseIntervals(activeSession, now).reduce((sum, [a, b]) => sum + Math.max(0, b - Math.max(a, from)), 0) };
+  }
+  function breakAskAt(from) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('playdex.break-check'));
+      return saved?.id === activeSession.id && saved.from === from && Number.isFinite(saved.askAt) ? saved.askAt : 0;
+    } catch { return 0; }
+  }
+  function saveBreakAnswer() {
+    if (!activeSession || !settings.breakRemindMin) return;
+    const { from, ms } = playSinceBreak();
+    try { localStorage.setItem('playdex.break-check', JSON.stringify({ id: activeSession.id, from, askAt: ms + settings.breakRemindMin * 60000 })); } catch { /* It may ask again after a reload. */ }
+  }
+  function checkBreak() {
+    const limit = (settings.breakRemindMin || 0) * 60000, now = Date.now();
+    if (!limit || !activeSession || activeSession.pausedAt || now - lastBreakCheck < 1000) return;
+    lastBreakCheck = now;
+    const { from, ms } = playSinceBreak(now), askAt = Math.max(limit, breakAskAt(from)), key = activeSession.id + from + askAt;
+    if (ms < askAt) return;
+    const text = 'You have played ' + (activeSession.gameName || 'this game') + ' for ' + fmtDurationShort(Math.floor(ms / 60000) * 60000) + ' without a break.';
+    if (document.hidden) {
+      if (breakNotified === key || !settings.targetNotif || !('Notification' in window) || Notification.permission !== 'granted') return;
+      breakNotified = key;
+      try { new Notification('PlayDex \u2014 Time for a break?', { body: text, tag: 'playdex-break' }); } catch (_) {}
+      return;
+    }
+    if (breakAsked === key || document.getElementById('boot-splash') || document.querySelector('.modal-overlay.open, dialog[open]:not(#focus-timer), #toast.show')) return;
+    breakAsked = key;
+    document.getElementById('break-reminder-text').textContent = text;
+    BREAK_MODAL.classList.add('open');
+    document.getElementById('break-take').focus();
+  }
+  document.getElementById('break-keep').addEventListener('click', () => { saveBreakAnswer(); BREAK_MODAL.classList.remove('open'); });
+  document.getElementById('break-take').addEventListener('click', () => {
+    saveBreakAnswer(); BREAK_MODAL.classList.remove('open');
+    if (activeSession && !activeSession.pausedAt) togglePause();
+  });
+
+  const dismissIdle = () => { markActivity(); saveForgottenAnswer(); saveBreakAnswer(); IDLE_MODAL.classList.remove('open'); };
   document.getElementById('idle-earlier').addEventListener('click', () => { markActivity(); IDLE_MODAL.classList.remove('open'); openEarlierStop(); });
   document.getElementById('idle-still').addEventListener('click', dismissIdle);
   document.getElementById('idle-pause').addEventListener('click', () => { dismissIdle(); if (activeSession && !activeSession.pausedAt) togglePause(); });
@@ -18214,6 +18283,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function updateTimer() {
     checkIdle();
     checkForgottenTimer();
+    checkBreak();
     const countdownNow = Date.now();
     if (countdownNow - lastCountdownUpdate >= 15000) {
       lastCountdownUpdate = countdownNow;
@@ -18428,6 +18498,19 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     b.classList.toggle('on', (settings.idleRemindMin || 0) === Number(b.dataset.idle));
     b.addEventListener('click', () => applyIdlePreset(Number(b.dataset.idle)));
   });
+
+  // --- Settings: Break reminder ---
+  const syncBreakPresets = () => document.querySelectorAll('#break-presets .target-opt').forEach(button => {
+    const selected = Number(button.dataset.break) === (settings.breakRemindMin || 0);
+    button.classList.toggle('on', selected); button.setAttribute('aria-pressed', String(selected));
+  });
+  document.getElementById('break-presets').addEventListener('click', event => {
+    const value = event.target.closest('[data-break]')?.dataset.break;
+    if (value === undefined) return;
+    settings.breakRemindMin = Number(value);
+    saveSettings(settings); syncBreakPresets();
+  });
+  syncBreakPresets();
 
   document.getElementById('setForgottenCheck').checked = settings.forgottenCheck !== false;
   document.getElementById('setForgottenCheck').addEventListener('change', event => { settings.forgottenCheck = event.target.checked; saveSettings(settings); });

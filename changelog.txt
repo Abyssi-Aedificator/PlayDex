@@ -4,6 +4,7 @@ PlayDex - Changelog
 Unreleased
 -------------------
 - Time-of-Day Heatmap and Weekday Habits now count the hours you actually played, and say in words when you play most.
+- Added an optional break reminder after 1, 2 or 3 hours of play, with Take a break and Keep playing.
 
 Version 11.1.0
 -------------------
