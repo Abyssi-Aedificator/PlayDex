@@ -56,7 +56,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 ## Version representation
 
 - `APP_VERSION` in `index.html`, used by the new-version prompt.
-- Displayed version: the `.version-badge` span in `index.html`.
+- Displayed version: the `.version-badge` span in Settings → Data → About PlayDex in `index.html`.
 - `SW_VERSION` in `sw.js` matches `APP_VERSION`; `CACHE_NAME` uses its own increasing `playdex-v` numeric suffix.
 - Keep the badge, `APP_VERSION`, and `SW_VERSION` equal on release changes. Advance the cache suffix for every app change, preserving zero padding; never infer an app-version bump from a cache change.
 

@@ -14,6 +14,7 @@ Unreleased
 - Card headings are larger and no longer in capitals in Classic, and key numbers stand out more.
 - The live timer has its own row, so it stays large in long sessions.
 - PlayDex opens as soon as your library is ready instead of holding the launch screen for a few seconds.
+- The version number moved from the header to Settings → Data → About PlayDex.
 
 Version 11.4.1
 -------------------

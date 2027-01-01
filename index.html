@@ -345,8 +345,8 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     border: 1px solid var(--accent);
     padding: 2px 7px;
     border-radius: var(--r-full);
-    transform: translateY(1px);
   }
+  .about-version { display:flex; align-items:center; gap:8px; margin:0 0 8px; color:var(--text); font-size:var(--fs-sm); font-weight:600; }
 
   .header-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
   #update-available[hidden] { display:none; }
@@ -475,9 +475,9 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   header .app-title { flex-shrink:0; }
   .header-actions { min-width:0; }
   #update-available { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  @media(max-width:359px) { header :is(.version-badge,.mx-page-title) { display:none!important; } }
+  @media(max-width:359px) { header .mx-page-title { display:none!important; } }
   @media(max-width:599px) {
-    header:has(#update-available:not([hidden])) :is(.version-badge,.mx-page-title,#sync-btn > span) { display:none!important; }
+    header:has(#update-available:not([hidden])) :is(.mx-page-title,#sync-btn > span) { display:none!important; }
     #sync-btn { flex-shrink:0; }
   }
   .search-dialog { position:fixed; inset:0; margin:6dvh auto auto; width:min(600px,calc(100vw - 24px)); max-height:82dvh; box-sizing:border-box; padding:16px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--bg); color:var(--text); box-shadow:var(--shadow); font-family:inherit; }
@@ -5562,7 +5562,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     :root[data-ui="material"] .tab-btn { font-size:var(--fs-xs); }
   }
   @media(max-width:350px) { :root[data-ui="material"] .tab-btn { font-size:var(--fs-2xs); } }
-  @media(max-width:400px) { #mx-picker.mx-date { width:100vw; padding:12px; } :root[data-ui="material"] .app-title { gap:2px; } :root[data-ui="material"] .version-badge { display:none; } }
+  @media(max-width:400px) { #mx-picker.mx-date { width:100vw; padding:12px; } :root[data-ui="material"] .app-title { gap:2px; } }
   @media(prefers-reduced-motion:reduce) { :root[data-ui="material"] *, :root[data-ui="material"] *::before,:root[data-ui="material"] *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
 
 
@@ -6579,7 +6579,6 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">11.4.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7470,6 +7469,7 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card" id="settings-about-card">
       <div class="card-header">About PlayDex</div>
+      <p class="about-version">Version <span class="version-badge">11.4.1</span></p>
       <p class="backup-hint">Read what changed in the latest release or browse the full release history.</p>
       <div class="backup-actions">
         <button type="button" class="btn-ghost" id="settings-changelog-latest" aria-haspopup="dialog" aria-controls="changelog-modal">Latest release</button>
