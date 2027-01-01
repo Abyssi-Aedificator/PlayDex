@@ -4574,7 +4574,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   #settings-about-card .backup-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   #settings-check-update { margin-left:auto; }
   #tab-settings .settings-maintenance-card { border:1px solid var(--border); background:var(--surface); color:var(--text); }
-  #tab-settings .settings-maintenance-card > .card-header { color:var(--red-ink); }
   #tab-settings .settings-maintenance-card .backup-hint { color:var(--text2); margin:12px 0 8px; }
   #tab-settings .settings-maintenance-card button { width:100%; margin:0 0 6px; }
   #tab-settings .settings-risk-actions { padding:16px 0 0; margin-top:20px; }
@@ -5421,8 +5420,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   :root[data-ui="material"] .profile-name { font:600 var(--fs-2xl)/36px var(--md-font); }
   :root[data-ui="material"] .settings-section > h2 { font:600 var(--fs-xl)/32px var(--md-font); margin-bottom:16px; }
   :root[data-ui="material"] .dbx-toggle { padding:8px 0; font-size:var(--fs-md); min-height:56px; border:0; }
-  :root[data-ui="material"] .settings-maintenance-card { background:var(--md-error-container); color:var(--md-on-error-container); }
-  :root[data-ui="material"] .settings-maintenance-card .backup-hint { color:var(--md-on-error-container); }
   :root[data-ui="material"] .modal { width:min(560px,calc(100vw - 32px)); max-width:560px; max-height:calc(100dvh - 48px); overflow-y:auto; overscroll-behavior:contain; border-radius:var(--r-xl); padding:24px; }
   :root[data-ui="material"] .modal h3 { font:500 var(--fs-xl)/32px var(--md-font); margin-bottom:24px; }
   :root[data-ui="material"] .modal-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:24px; }
@@ -7467,7 +7464,7 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card" id="settings-about-card">
       <div class="card-header">About PlayDex</div>
-      <p class="about-version">Version <span class="version-badge">11.4.1</span></p>
+      <p class="about-version">Version <span class="version-badge">11.5.0</span></p>
       <p class="backup-hint">Read what changed in the latest release or browse the full release history.</p>
       <div class="backup-actions">
         <button type="button" class="btn-ghost" id="settings-changelog-latest" aria-haspopup="dialog" aria-controls="changelog-modal">Latest release</button>
@@ -18991,7 +18988,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     genreHint.textContent='Assign or clear genres and subgenres for several games at once.';
     const genreButton=document.createElement('button');
     genreButton.type='button';
-    genreButton.className='btn-ghost btn-danger';
+    genreButton.className='btn-ghost';
     genreButton.id='batch-genres';
     genreButton.textContent='Batch update genres';
     genreButton.setAttribute('aria-haspopup','dialog');
@@ -18999,7 +18996,6 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     maintenance.append(genreHint,genreButton);
     const cleanup = genreButton.cloneNode();
     cleanup.id = 'cover-cleanup';
-    cleanup.className = 'btn-ghost';
     cleanup.textContent = 'Review large covers';
     cleanup.onclick = openCoverCleanup;
     maintenance.append(cleanup);
@@ -19339,7 +19335,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       row.append(actions);list.append(row);
     }
   }
-  const healthButton=document.createElement('button');healthButton.type='button';healthButton.className='btn-ghost btn-danger';healthButton.style.cssText='padding:10px 14px;font-size:var(--fs-sm);';healthButton.id='btn-history-health';healthButton.textContent='Check session history';healthButton.setAttribute('aria-haspopup','dialog');healthButton.setAttribute('aria-controls','history-health-modal');
+  const healthButton=document.createElement('button');healthButton.type='button';healthButton.className='btn-ghost';healthButton.style.cssText='padding:10px 14px;font-size:var(--fs-sm);';healthButton.id='btn-history-health';healthButton.textContent='Check session history';healthButton.setAttribute('aria-haspopup','dialog');healthButton.setAttribute('aria-controls','history-health-modal');
   const healthHint=document.createElement('p');healthHint.className='backup-hint';healthHint.style.margin='8px 0';healthHint.textContent='Review overlapping, short (under 5 minutes), or unusually long completed sessions, active playtime ending in :00 seconds, and sessions with missing games. Nothing changes automatically.';
   document.querySelector('.settings-maintenance-card').append(healthHint,healthButton);
   healthButton.onclick=()=>{healthReturnFocus=document.activeElement;healthShowingIgnored=false;renderHistoryHealth();healthModal.classList.add('open');document.getElementById('history-health-close').focus();};
@@ -21743,7 +21739,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '11.4.1';
+    const APP_VERSION = '11.5.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

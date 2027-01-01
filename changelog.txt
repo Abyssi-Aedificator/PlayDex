@@ -1,7 +1,7 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 11.5.0
 -------------------
 - Today opens with a Continue card for your last played game, with its cover, total playtime, playthrough and latest note.
 - Start a Game shows your games as a grid of covers instead of a list of names.
@@ -24,6 +24,7 @@ Unreleased
 - Green, red, yellow, gold and violet text is easier to read in every interface, and red buttons in Classic have stronger contrast.
 - Badge cards show the full XP amount, with the unlock status and date together on one line.
 - Games can show your library as a grid of covers: use the grid button beside Sort by to switch, and the choice stays on that device.
+- In Data maintenance, only the buttons that replace saved data are red; routine tools are neutral.
 
 Version 11.4.1
 -------------------
