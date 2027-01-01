@@ -617,7 +617,14 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     transform: translateY(0) scale(0.97);
   }
 
-  .tab-bar .tab-btn.tab-empty { display: none; }
+  .tab-bar .tab-btn:is(.tab-empty, .tab-in-more), #tab-more[hidden] { display: none; }
+  .tabs-dialog { margin:auto auto calc(12px + env(safe-area-inset-bottom,0px)); }
+  .tabs-dialog h2 { flex:1; margin:0; font-size:1rem; }
+  .tabs-dialog-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; overflow-y:auto; }
+  .tabs-dialog-list button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:72px; padding:10px 4px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--text); font:inherit; font-size:.78rem; font-weight:600; cursor:pointer; }
+  .tabs-dialog-list button svg { width:22px; height:22px; display:block; }
+  .tabs-dialog-list button:is([aria-current="page"],[aria-pressed="true"]) { border-color:var(--accent); background:var(--accent-dim); }
+  .tabs-dialog-list button:disabled { color:var(--text3); cursor:default; }
   .hidden-tab-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .tab-btn.active { color: var(--accent); }
   .tab-btn.active .tab-icon { transform: translateY(-2px) scale(1.08); }
@@ -6564,7 +6571,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">11.0.0</span>
+    <span class="version-badge">11.1.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7556,6 +7563,10 @@ var EXTRA_ACCENT_PRESETS = {
     <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
     Settings
   </button>
+  <button class="tab-btn" id="tab-more" type="button" aria-haspopup="dialog" hidden>
+    <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></span>
+    More
+  </button>
 </div>
 
 <!-- Delete game confirm modal -->
@@ -8094,6 +8105,11 @@ var EXTRA_ACCENT_PRESETS = {
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
+<dialog class="search-dialog tabs-dialog" id="tabs-dialog" aria-labelledby="tabs-dialog-title">
+  <div class="search-dialog-row"><h2 id="tabs-dialog-title">More</h2><button type="button" class="btn-ghost" id="tabs-edit">Change tabs</button><button type="button" class="btn-ghost" id="tabs-close">Close</button></div>
+  <p class="backup-hint" id="tabs-hint" role="status" hidden></p>
+  <div class="tabs-dialog-list" id="tabs-list"></div>
+</dialog>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search PlayDex">
   <div class="search-dialog-row"><input type="text" id="search-all" aria-label="Search games, sessions, milestones and notes" placeholder="Search everything..." maxlength="80" autocomplete="off"><button type="button" class="btn-ghost" id="search-close">Close</button></div>
   <p class="backup-hint" id="search-status" role="status"></p>
@@ -8787,7 +8803,7 @@ var EXTRA_ACCENT_PRESETS = {
     const ui = ['classic','material','apple'].includes(settings.uiStyle) ? settings.uiStyle : 'classic';
     document.documentElement.setAttribute('data-ui', ui);
     appleGlassPreferences();
-    document.querySelectorAll('.tab-btn').forEach(button=>button.setAttribute('aria-current',button.classList.contains('active')?'page':'false'));
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(button=>button.setAttribute('aria-current',button.classList.contains('active')?'page':'false'));
     document.querySelectorAll('.theme-opt[data-ui-opt]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.uiOpt === ui);
       btn.setAttribute('aria-pressed',String(btn.dataset.uiOpt === ui));
@@ -9767,7 +9783,7 @@ var EXTRA_ACCENT_PRESETS = {
       currentPlayOrderMatch=null;
     }
     currentTab = name;
-    document.querySelectorAll('.tab-btn').forEach(b => {
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(b => {
       const selected=b.dataset.tab===name;
       b.classList.toggle('active',selected);
       b.setAttribute('aria-current',selected?'page':'false');
@@ -9782,7 +9798,7 @@ var EXTRA_ACCENT_PRESETS = {
     window.scrollTo({ top: 0, behavior: settings.uiStyle==='apple' && document.documentElement.dataset.appleSystemReduceMotion==='true' ? 'auto' : 'smooth' });
     if(openingPlayOrder && showPlayOrderCleanup)promptPlayOrderCleanup();
   }
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => goTab(btn.dataset.tab));
   });
 
@@ -18970,7 +18986,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function mxRefreshIcons(){
     function swap(host,name){if(!host)return;if(host._mxOriginal===undefined)host._mxOriginal=host.innerHTML;const skin=mxMaterial()?'material':'classic';if(host.dataset.mxSkin!==skin){host.dataset.mxSkin=skin;host.innerHTML=mxMaterial()?mxSymbol(name):host._mxOriginal;}}
     const navigation={today:'home',sessions:'history',stats:'bar_chart',top:'leaderboard',games:'sports_esports',gacha:'star',versions:'layers',notes:'description',playorder:'account_tree',upcoming:'calendar_month',badges:'military_tech',profile:'person',settings:'settings'};
-    document.querySelectorAll('.tab-btn').forEach(button=>swap(button.querySelector('.tab-icon'),navigation[button.dataset.tab]));
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(button=>swap(button.querySelector('.tab-icon'),navigation[button.dataset.tab]));
     document.querySelectorAll('.library-game-cover > span').forEach(host=>swap(host,'sports_esports'));
   }
 
@@ -19293,15 +19309,70 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       default: return true;
     }
   }
+  // Phones show four chosen tabs and More once more than six tabs are in use. The choice stays on this device.
+  const phoneTabsMedia=matchMedia('(max-width:599px)'),tabsDialog=document.getElementById('tabs-dialog'),tabMore=document.getElementById('tab-more');
+  let phoneTabDraft=null;
+  function savedPhoneTabs(){
+    try{const saved=JSON.parse(localStorage.getItem('playdex.phone-tabs'));if(Array.isArray(saved))return saved;}catch{}
+    return [];
+  }
+  function phoneTabNames(names){
+    return [...new Set([...savedPhoneTabs(),'today','sessions','games','stats',...names])].filter(name=>names.includes(name)).slice(0,4);
+  }
+  function updatePhoneTabs(){
+    const buttons=[...document.querySelectorAll('.tab-btn[data-tab]')],used=buttons.filter(button=>!button.classList.contains('tab-empty')).map(button=>button.dataset.tab);
+    const split=phoneTabsMedia.matches&&used.length>6,main=split?phoneTabNames(used.filter(tabHasData)):used;
+    for(const button of buttons){
+      const more=split&&!main.includes(button.dataset.tab);
+      if(button.classList.contains('tab-in-more')!==more)button.classList.toggle('tab-in-more',more);
+    }
+    if(tabMore.hidden===split)tabMore.hidden=!split;
+    const active=split&&!main.includes(currentTab);
+    if(tabMore.classList.contains('active')!==active)tabMore.classList.toggle('active',active);
+    const current=active?'page':'false';
+    if(tabMore.getAttribute('aria-current')!==current)tabMore.setAttribute('aria-current',current);
+    if(!split&&tabsDialog.open)tabsDialog.close();
+  }
+  function renderTabsDialog(){
+    const editing=!!phoneTabDraft,full=editing&&phoneTabDraft.length>=4;
+    const buttons=[...document.querySelectorAll('.tab-btn[data-tab]:not(.tab-empty)')].filter(button=>editing?tabHasData(button.dataset.tab):button.classList.contains('tab-in-more'));
+    document.getElementById('tabs-dialog-title').textContent=editing?'Choose four tabs':'More';
+    const edit=document.getElementById('tabs-edit'),hint=document.getElementById('tabs-hint');
+    edit.textContent=editing?'Save':'Change tabs';edit.disabled=editing&&!full;
+    document.getElementById('tabs-close').textContent=editing?'Cancel':'Close';
+    hint.hidden=!editing;hint.textContent=editing?(full?'Four chosen. Remove one to choose another.':phoneTabDraft.length+' of 4 chosen.'):'';
+    document.getElementById('tabs-list').innerHTML=buttons.map(button=>{
+      const name=button.dataset.tab,chosen=editing&&phoneTabDraft.includes(name);
+      return '<button type="button" data-name="'+name+'"'+(editing?' aria-pressed="'+chosen+'"'+(full&&!chosen?' disabled':''):name===currentTab?' aria-current="page"':'')+'>'+button.querySelector('.tab-icon').innerHTML+'<span>'+escHtml(button.textContent.trim())+'</span></button>';
+    }).join('');
+  }
+  tabMore.addEventListener('click',()=>{phoneTabDraft=null;renderTabsDialog();tabsDialog.showModal();});
+  document.getElementById('tabs-close').addEventListener('click',()=>{
+    if(!phoneTabDraft){tabsDialog.close();return;}
+    phoneTabDraft=null;renderTabsDialog();
+  });
+  document.getElementById('tabs-edit').addEventListener('click',()=>{
+    if(!phoneTabDraft){phoneTabDraft=phoneTabNames([...document.querySelectorAll('.tab-btn[data-tab]')].map(button=>button.dataset.tab).filter(tabHasData));renderTabsDialog();return;}
+    try{localStorage.setItem('playdex.phone-tabs',JSON.stringify(phoneTabDraft));}catch{toast('Could not save your tabs on this device');return;}
+    phoneTabDraft=null;updateTabVisibility();tabsDialog.close();toast('Tabs saved');
+  });
+  document.getElementById('tabs-list').addEventListener('click',event=>{
+    const name=event.target.closest('[data-name]')?.dataset.name;if(!name)return;
+    if(!phoneTabDraft){tabsDialog.close();goTab(name);return;}
+    phoneTabDraft=phoneTabDraft.includes(name)?phoneTabDraft.filter(tab=>tab!==name):[...phoneTabDraft,name];
+    renderTabsDialog();document.querySelector('#tabs-list [data-name="'+name+'"]').focus();
+  });
+  tabsDialog.addEventListener('click',event=>{if(event.target===tabsDialog)tabsDialog.close();});
   // The open tab stays visible even when empty, so its first entry can be added.
   function updateTabVisibility(){
     const empty=[];
-    for(const button of document.querySelectorAll('.tab-btn')){
+    for(const button of document.querySelectorAll('.tab-btn[data-tab]')){
       const name=button.dataset.tab,hasData=tabHasData(name);
       const hide=!hasData&&name!==currentTab;
       if(button.classList.contains('tab-empty')!==hide)button.classList.toggle('tab-empty',hide);
       if(!hasData&&['gacha','versions','upcoming','playorder','notes'].includes(name))empty.push([name,button.textContent.trim()]);
     }
+    updatePhoneTabs();
     const host=document.getElementById('hidden-tab-options'),key=empty.map(([name])=>name).join();
     if(host.dataset.tabs===key)return;
     host.dataset.tabs=key;
@@ -19311,14 +19382,15 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   document.getElementById('hidden-tab-options').addEventListener('click',event=>{
     const name=event.target.closest('[data-open-tab]')?.dataset.openTab;if(!name)return;
     goTab(name);updateTabVisibility();
-    document.querySelector('.tab-btn[data-tab="'+name+'"]').focus({preventScroll:true});
+    const button=document.querySelector('.tab-btn[data-tab="'+name+'"]');
+    (button.classList.contains('tab-in-more')?tabMore:button).focus({preventScroll:true});
   });
   function mxNavigation(){
     const bar=document.querySelector('.tab-bar');if(!bar)return;
     updateTabVisibility();
     const visible=[...bar.querySelectorAll('.tab-btn')].filter(button=>getComputedStyle(button).display!=='none');
     const count=String(visible.length);if(document.documentElement.style.getPropertyValue('--mx-tab-count')!==count)document.documentElement.style.setProperty('--mx-tab-count',count);
-    // Phones use one row for up to six tabs, then two balanced rows.
+    // Phones show at most six buttons, so two rows only appear in Liquid Glass between phone and desktop widths.
     const columns=String(visible.length>6?Math.ceil(visible.length/2):visible.length);if(document.documentElement.style.getPropertyValue('--mx-tab-columns')!==columns)document.documentElement.style.setProperty('--mx-tab-columns',columns);
     const height=Math.round(bar.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue('--mx-nav-height')!==height)document.documentElement.style.setProperty('--mx-nav-height',height);
     const title=document.querySelector('.mx-page-title');const label=document.querySelector('.tab-btn.active')?.textContent.trim()||'Today';if(title&&title.textContent!==label)title.textContent=label;
@@ -21300,7 +21372,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '11.0.0';
+    const APP_VERSION = '11.1.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

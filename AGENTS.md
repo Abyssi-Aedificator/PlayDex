@@ -175,7 +175,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - Apple rules are scoped to `:root[data-ui="apple"]`; Classic-only rules use `:root:is([data-ui="classic"],:not([data-ui]))` so they cannot leak into the third skin.
 - Use a Theme Colour backdrop with softer translucent content panels; reserve stronger refractive effects for navigation, the header, and transient feedback. System fonts and existing inline icons require no Apple font or symbol assets.
 - `appleAccentRoles()` supplies contrast-safe accent text and filled-button text before first paint and at runtime. `applyAppleAccent()` preserves the selected accent when changing skins; remove Material token overrides before applying Classic or Apple accents.
-- Apple navigation retains all destinations, uses two rows below 600px, and derives content/snackbar clearance from the shared `--mx-nav-height` measurement plus safe-area insets.
+- Apple navigation keeps every destination reachable, in the bar or through **More** below 600px, and derives content/snackbar clearance from the shared `--mx-nav-height` measurement plus safe-area insets.
 - Apple uses the existing native select and compact date/time fields. Topmost-overlay focus handling is shared with Material; Material menus, picker dialogs, and the FAB remain exclusive to Material mode.
 - The Liquid Glass functional layer uses a shared neutral tab-bar material and `.apple-tab-lens` selection indicator. Never add a separate backdrop filter to the selection lens or refraction to content cards; outer content panels use a single softer blur and nested panels stay dense. Primary-action tint is reserved for prominent controls.
 - `refreshAppleGlass()` aligns the lens and samples the underlying DOM surfaces for legible label tones and denser material over rows. The optional inline SVG displacement filter uses a locally generated edge map; unsupported rendering falls back to regular blur, then an opaque surface when blur is unavailable.
@@ -260,7 +260,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `tabHasData(name)` decides whether a bottom tab has content; `updateTabVisibility()` (run by `mxNavigation`) hides empty Gacha, Versions, Upcoming, Play order, Notes, Stats and Top buttons with `.tab-empty`. Today, Sessions, Games, Badges, Profile and Settings always stay visible.
 - The open tab is never hidden, and unsaved Notes text counts as data. Visibility is derived, never stored in settings.
 - Versions, Upcoming, Play order and Notes can only be started from their own tabs, so Settings → Appearance → Hidden tabs must keep listing them (and Gacha) while empty. Any new tab that can hide needs a reachable way to add its first entry.
-- Below 600px, `--mx-tab-columns` gives one row for up to six visible tabs, otherwise two balanced rows.
+- Below 600px, up to six tabs share one row. With more, `updatePhoneTabs()` shows four plus **More** (`#tab-more`) and marks the rest `.tab-in-more`; More is highlighted while it holds the open tab. The chosen four live in the device-only `playdex.phone-tabs` key, and empty choices are filled from the defaults. Select real tabs with `.tab-btn[data-tab]`, because More has no tab of its own.
 
 ## In-page section navigation
 

@@ -22,7 +22,7 @@ Browser storage is specific to the browser profile and site address. Today shows
 
 ## Tabs
 
-Gacha, Versions, Upcoming, Play order, Notes, Stats and Top appear in the tab bar once they have something to show. Use **Settings → Appearance → Hidden tabs** to open an empty Gacha, Versions, Upcoming, Play order or Notes tab and add its first entry. Gacha needs a Playing game marked **Gacha**. Stats and Top appear after the first completed session.
+Gacha, Versions, Upcoming, Play order, Notes, Stats and Top appear in the tab bar once they have something to show. Use **Settings → Appearance → Hidden tabs** to open an empty Gacha, Versions, Upcoming, Play order or Notes tab and add its first entry. On phones with more than six tabs in use, the bar shows four tabs and **More**, which opens the others. Use **More → Change tabs** to choose your four; the choice stays on that device. Gacha needs a Playing game marked **Gacha**. Stats and Top appear after the first completed session.
 
 ## Library and sessions
 
