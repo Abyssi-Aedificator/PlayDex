@@ -18,7 +18,7 @@ Install PlayDex from the browser’s install action when available, or with **In
 
 Browser storage is specific to the browser profile and site address. Today shows a reminder with a **Save backup** button when this browser has had no backup file or Dropbox sync for 30 days. Change the interval or turn it off under **Settings → Data → Backup**. Save a backup before moving to another browser or clearing site data. **Settings → Data → Backups & exports** also shows how much storage PlayDex uses. **Protect this library** asks the browser not to clear it when the device runs low on space; the browser can decline.
 
-**Export dates to calendar**, in the same place, saves upcoming version dates, event endings, Upcoming releases and milestone targets as an `.ics` file with a reminder at 9:00 the day before. The file does not update by itself, so export it again when dates change.
+**Export dates to calendar**, in the same place, saves upcoming version dates, Upcoming releases and milestone targets as an `.ics` file with a reminder at 9:00 the day before. The file does not update by itself, so export it again when dates change.
 
 ## Tabs
 
@@ -60,7 +60,7 @@ Use the **Search** button in the header, or **Ctrl+K**, to search games, playthr
 
 While a session runs, **Full-screen timer** on Today shows a large clock with Pause and Stop, and keeps the screen on where the browser allows it.
 
-**What should I play?** on Today and in Games suggests three Playing games and the reasons for each. **Best fit** weighs content ending within a week, milestones due within two weeks, time left on weekly targets, playthroughs close to finishing, and how well your recent sessions fit the time you choose. **Least played** and **Random** use a simpler order. **Show others** moves to the next three. Snoozed games are left out.
+**What should I play?** on Today and in Games suggests three Playing games and the reasons for each. **Best fit** weighs unfinished versions ending within a week, milestones due within two weeks, time left on weekly targets, playthroughs close to finishing, and how well your recent sessions fit the time you choose. **Least played** and **Random** use a simpler order. **Show others** moves to the next three. Snoozed games are left out.
 
 If a session runs about three times longer than your usual ones (between 4 and 10 hours), PlayDex asks whether you are still playing when you open it. Choose **I stopped earlier** to enter the real stop time. Turn this off under **Settings → Session tracking → Live session**.
 
@@ -109,15 +109,15 @@ Use **Renew** to schedule another purchase for the same pass type. Renewals begi
 
 The **Versions** tab tracks version updates for live games. Choose **+ Track a game**, or turn on **Versions** in a game's details. Any game works; F2P and Gacha games are listed first. Archived games are hidden and keep their versions.
 
-Add each version with its number, title, start date, quest name, and optional notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours. Events end with their version.
+Add each version with its number, title, start date, quest name, and optional notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list what it includes, one per line, with optional hours.
 
-Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
+Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Unfinished content from past versions still counts as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
 
-**Change goal** sets when to finish the versions that are already out: before the next version, by the current version's last day, by your own date, or no goal. The pace divides the hours left by the time left, today included, and rises when an event ends sooner. Content without hours is not counted. **Suggested order** lists content that ends soon first, then works from the oldest version with its story first. A warning appears when the pace does not fit your weekly capacity. **Plan … in Weekly rotation** opens the planner with the pace rounded up to whole hours; choose **Save plan** to keep it. The game must be **Playing**.
+**Change goal** sets when to finish the versions that are already out: before the next version, by the current version's last day, by your own date, or no goal. The pace divides the hours left by the time left, today included. Content without hours is not counted. **Suggested order** starts with the oldest version and follows the order you added its content. A warning appears when the pace does not fit your weekly capacity. **Plan … in Weekly rotation** opens the planner with the pace rounded up to whole hours; choose **Save plan** to keep it. The game must be **Playing**.
 
 When adding a version, use the suggested start date, based on how long the previous version lasted, and **Copy content list from** an earlier version. Check the suggested date against the game's announcement. **Finished and skipped** shows when each version was finished and whether that was on time or how many days late.
 
-Today lists versions about to start or end and content about to expire, except while a timer is running. After a session on a tracked game, tick off what you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
+Today lists versions about to start or end, except while a timer is running. After a session on a tracked game, tick off what you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
 
 Versions are included in backups and Dropbox sync.
 

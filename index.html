@@ -6578,7 +6578,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">11.2.0</span>
+    <span class="version-badge">11.2.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7354,7 +7354,7 @@ var EXTRA_ACCENT_PRESETS = {
       <p class="backup-hint">Both periods round to the nearest whole hour. The 30-day average includes rest days and locks every Sunday at 00:00 local time. The weekly rotation budget is seven times the daily goal.</p>
       <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red)" hidden></p>
     </div>
-    <div class="card"><div class="card-header">Game versions</div><div class="field-group"><label for="version-reminder-days">Show version updates on Today</label><select id="version-reminder-days"><option value="0">Off</option><option value="3">Within 3 days</option><option value="7">Within 7 days</option><option value="14">Within 14 days</option></select></div><p class="backup-hint">Shows versions about to start or end and content about to expire. Hidden while a timer is running.</p><label class="dbx-toggle" style="margin-top:14px;"><input type="checkbox" id="setSessionVersionPrompts"><span class="dbx-toggle-label">Ask what I finished after sessions</span></label></div>
+    <div class="card"><div class="card-header">Game versions</div><div class="field-group"><label for="version-reminder-days">Show version updates on Today</label><select id="version-reminder-days"><option value="0">Off</option><option value="3">Within 3 days</option><option value="7">Within 7 days</option><option value="14">Within 14 days</option></select></div><p class="backup-hint">Shows versions about to start or end. Hidden while a timer is running.</p><label class="dbx-toggle" style="margin-top:14px;"><input type="checkbox" id="setSessionVersionPrompts"><span class="dbx-toggle-label">Ask what I finished after sessions</span></label></div>
     <div class="card"><div class="card-header">Upcoming releases</div><div class="field-group"><label for="upcoming-reminder-days">Show release reminders on Today</label><select id="upcoming-reminder-days"><option value="0">Off</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option></select></div><p class="backup-hint">Show saved releases arriving within the selected period, including release day. Hidden while a timer is running.</p></div>
     <div class="card">
       <div class="card-header">Personal milestones</div>
@@ -8270,7 +8270,8 @@ var EXTRA_ACCENT_PRESETS = {
   }
 
   // Declared before the library loads, because normalizeGames validates saved versions.
-  const VERSION_ITEM_KINDS = { story:'Story', quest:'Quest', area:'Area', event:'Event', other:'Other' };
+  // Content types are no longer shown, but earlier releases reject items without one of these.
+  const VERSION_ITEM_KINDS = ['story', 'quest', 'area', 'event', 'other'];
   // A price always travels with its currency; amounts in different currencies are never combined.
   function validGamePrice(game) {
     return Number.isFinite(game.price) && game.price >= 0 && game.price <= 1000000 && typeof game.currency === 'string' && /^[A-Z]{3}$/.test(game.currency);
@@ -9952,7 +9953,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     const versionHits = games.filter(tracksVersions).flatMap(game => versionReport(game).rows.flatMap(({ version, items, state }) => {
       const name = versionName(version), open = () => openVersions(game.id, version.id);
-      const status = { done:'Done', skipped:'Skipped', missed:'Ended', upcoming:'Upcoming', open:'To finish' }[state];
+      const status = { done:'Done', skipped:'Skipped', upcoming:'Upcoming', open:'To finish' }[state];
       // A game name alone finds the game, not every version it has.
       return [...(matches(name, version.quest || '', game.name) && !matches(game.name) ? [{ title:name, detail:[game.name, version.quest, status].filter(Boolean).join(' \u00b7 '), open }] : []),
         ...items.filter(({ item }) => matches(item.name, name, game.name) && !matches(name, version.quest || '', game.name)).map(({ item }) => ({ title:item.name, detail:game.name + ' \u00b7 ' + name + (item.doneOn ? ' \u00b7 Done' : ''), open }))];
@@ -10313,8 +10314,8 @@ var EXTRA_ACCENT_PRESETS = {
   function pickReasons(game, minutes, context) {
     const reasons = [], today = todayStr(), add = (points, text) => reasons.push({ points, text });
     if (tracksVersions(game)) {
-      const ending = versionPlan(game).queue.find(entry => entry.until && upcomingDays(entry.until, today) <= 7);
-      if (ending) add(100 - upcomingDays(ending.until, today) * 8, ending.item.name + ' ' + versionWhen('ends', ending.until));
+      const ending = versionReport(game).open.find(row => row.when === 'current' && row.left.length && row.end && upcomingDays(row.end, today) <= 7);
+      if (ending) add(100 - upcomingDays(ending.end, today) * 8, versionName(ending.version) + ' ' + versionWhen('ends', ending.end));
     }
     const milestone = context.milestones.find(row => row.parentId === game.id && !row.blocked.length && upcomingDays(row.item.targetDate, today) <= 14);
     if (milestone) {
@@ -14978,7 +14979,7 @@ var EXTRA_ACCENT_PRESETS = {
       text(version.number, 20) && optional(version.title, item => text(item, 80)) && optional(version.quest, item => text(item, 120)) && optional(version.note, item => text(item, 1000)) &&
       milestoneValidDate(version.start) && optional(version.end, item => milestoneValidDate(item) && item >= version.start) &&
       optional(version.status, item => ['done', 'skipped'].includes(item)) && optional(version.statusOn, milestoneValidDate) &&
-      unique(version.items, 200) && version.items.every(item => text(item.name, 120) && Object.hasOwn(VERSION_ITEM_KINDS, item.kind) &&
+      unique(version.items, 200) && version.items.every(item => text(item.name, 120) && optional(item.kind, kind => VERSION_ITEM_KINDS.includes(kind)) &&
         optional(item.hours, hours => Number.isFinite(hours) && hours > 0 && hours <= 1000) && optional(item.end, milestoneValidDate) && optional(item.doneOn, milestoneValidDate)));
   }
   function tracksVersions(game) { return !!game && !game.archived && game.versions?.enabled === true; }
@@ -14992,20 +14993,17 @@ var EXTRA_ACCENT_PRESETS = {
       // A version runs until the day before the next one. Older records may hold an end date, which is no longer used.
       const end = next ? addDays(next.start, -1) : null;
       const when = version.start > today ? 'upcoming' : index < list.length - 1 && list[index + 1].start <= today || end && end < today ? 'past' : 'current';
-      const items = version.items.map(item => {
-        // Events end with their version. Older items may hold their own end date, which is no longer used.
-        const until = item.kind === 'event' ? end : null;
-        return { item, until, missed:!item.doneOn && !!until && until < today };
-      });
-      const left = items.filter(row => !row.item.doneOn && !row.missed), done = items.filter(row => row.item.doneOn).length;
-      const state = version.status || (when === 'upcoming' ? 'upcoming' : items.length && !left.length ? done ? 'done' : 'missed' : 'open');
+      // Older items may hold a type and their own end date, which are no longer used.
+      const items = version.items.map(item => ({ item }));
+      const left = items.filter(row => !row.item.doneOn), done = items.length - left.length;
+      const state = version.status || (when === 'upcoming' ? 'upcoming' : items.length && !left.length ? 'done' : 'open');
       return { version, when, end, items, done, state, left,
         hours:left.reduce((sum, row) => sum + (row.item.hours || 0), 0), unestimated:left.filter(row => !row.item.hours).length };
     });
     const open = rows.filter(row => row.state === 'open');
     return { rows, open, next:rows.find(row => row.state === 'upcoming') || null,
       hours:open.reduce((sum, row) => sum + row.hours, 0), unestimated:open.reduce((sum, row) => sum + row.unestimated, 0),
-      deadline:open.flatMap(row => [row.when === 'current' ? row.end : null, ...row.left.map(item => item.until)]).filter(Boolean).sort()[0] || null };
+      deadline:open.find(row => row.when === 'current')?.end || null };
   }
   function versionHours(hours) { return fmtDurationShort(Math.round(hours * 60) * 60000); }
   function versionCount(number, word) { return number + ' ' + word + (number === 1 ? '' : 's'); }
@@ -15028,22 +15026,12 @@ var EXTRA_ACCENT_PRESETS = {
     const type = goal?.type || (report.next ? 'next' : current?.end ? 'current' : 'none');
     const date = (type === 'next' ? report.next && addDays(report.next.version.start, -1) : type === 'current' ? current?.end : type === 'date' ? goal.date : null) || null;
     const label = type === 'next' ? report.next ? 'before ' + versionName(report.next.version) + ' starts' : 'before the next version' : type === 'current' && current ? 'by the end of ' + versionName(current.version) : date ? 'by ' + fmtDateShort(date + 'T12:00:00') : '';
-    const work = report.open.flatMap((row, order) => row.left.map((left, index) => ({ ...left, version:row.version, order, index })));
-    const soon = addDays(today, 7), urgent = entry => !!entry.until && (entry.until <= soon || !!date && entry.until < date);
-    const queue = work.slice().sort((a, b) => urgent(b) - urgent(a) || (urgent(a) ? a.until.localeCompare(b.until) : 0) ||
-      a.order - b.order || (b.item.kind === 'story') - (a.item.kind === 'story') || a.index - b.index);
-    const daysTo = day => upcomingDays(day, today) + 1, days = date ? daysTo(date) : 0;
-    let pace = 0, hours = 0, limit = null;
-    if (days > 0) {
-      const due = entry => entry.until && entry.until < date ? entry.until : date;
-      for (const entry of work.filter(item => item.item.hours).sort((a, b) => due(a).localeCompare(due(b)))) {
-        hours += entry.item.hours;
-        // Work due within a week needs all its hours in that week.
-        const needed = hours * 7 / Math.max(7, daysTo(due(entry)));
-        if (needed > pace + 1e-9) { pace = needed; limit = due(entry) < date ? entry : null; }
-      }
-    }
-    return { type, date, label, days, queue, pace, limit, target:Math.ceil(pace - 1e-9), unestimated:report.unestimated, empty:report.open.filter(row => !row.items.length).length };
+    // Oldest version first, in the order its content was added.
+    const queue = report.open.flatMap(row => row.left.map(left => ({ ...left, version:row.version })));
+    const days = date ? upcomingDays(date, today) + 1 : 0;
+    // Work due within a week needs all its hours in that week.
+    const pace = days > 0 ? report.hours * 7 / Math.max(7, days) : 0;
+    return { type, date, label, days, queue, pace, target:Math.ceil(pace - 1e-9), unestimated:report.unestimated, empty:report.open.filter(row => !row.items.length).length };
   }
   function versionPaceText(plan) {
     const hours = versionHours(Math.ceil(plan.pace * 2 - 1e-9) / 2);
@@ -15063,13 +15051,12 @@ var EXTRA_ACCENT_PRESETS = {
     if (['next', 'current'].includes(plan.type) && !plan.date) notes.push('Add the next version\u2019s start date, or choose another goal.');
     else if (plan.date && plan.days <= 0) notes.push('This date has passed. Choose a new goal.');
     else if (plan.date && !plan.pace) notes.push('Add content with hours to see a weekly pace.');
-    if (plan.limit) notes.push('Set by ' + plan.limit.item.name + ', which ends ' + fmtDateShort(plan.limit.until + 'T12:00:00') + '.');
     const warning = plan.pace ? versionCapacityWarning(game.id, plan.target) : '';
     if (plan.pace && uncounted.length) notes.push('Not counted: ' + uncounted.join(' and ') + '.');
     const fits = plan.target > 0 && plan.target <= 168;
     if (fits && !eligible) notes.push('Set this game to Playing to add it to your Weekly rotation.');
     else if (planned) notes.push('Weekly rotation: ' + planned + 'h planned' + (fits && planned === plan.target ? ', which matches this pace.' : '.'));
-    const order = plan.queue.slice(0, 5).map(entry => '<li>' + escHtml(entry.item.name) + '<small>' + escHtml([versionName(entry.version), entry.item.hours ? versionHours(entry.item.hours) : '', entry.until ? versionWhen('ends', entry.until) : ''].filter(Boolean).join(' · ')) + '</small></li>').join('');
+    const order = plan.queue.slice(0, 5).map(entry => '<li>' + escHtml(entry.item.name) + '<small>' + escHtml([versionName(entry.version), entry.item.hours ? versionHours(entry.item.hours) : ''].filter(Boolean).join(' · ')) + '</small></li>').join('');
     const key = 'order-' + game.id, more = plan.queue.length - 5;
     return '<div class="version-plan"><p class="version-goal"><strong>' + escHtml(headline) + '</strong>' + (plan.pace ? '<span>' + escHtml(versionPaceText(plan)) + '</span>' : '') + '</p>' +
       (warning ? '<p class="version-warning">' + escHtml(warning) + '</p>' : '') + notes.map(note => '<p class="backup-hint">' + escHtml(note) + '</p>').join('') +
@@ -15114,17 +15101,16 @@ var EXTRA_ACCENT_PRESETS = {
     toast(target + 'h filled in. Choose Save plan to keep it.');
   }
   function versionItemHtml(row, locked) {
-    const { item, until, missed } = row;
+    const { item } = row;
     const date = value => fmtDateShort(value + 'T12:00:00');
-    const meta = [VERSION_ITEM_KINDS[item.kind], item.hours ? versionHours(item.hours) : '',
-      item.doneOn ? 'Done ' + date(item.doneOn) : missed ? 'Missed, ended ' + date(until) : until && !locked ? versionWhen('Ends', until) : ''].filter(Boolean).join(' · ');
+    const meta = [item.hours ? versionHours(item.hours) : '', item.doneOn ? 'Done ' + date(item.doneOn) : ''].filter(Boolean).join(' · ');
     return '<li data-version-item="' + milestoneAttr(item.id) + '"><label><input type="checkbox" data-version-action="tick"' + (item.doneOn ? ' checked' : '') + (locked ? ' disabled' : '') + '>' +
       '<span><span class="version-item-name">' + escHtml(item.name) + '</span><small>' + escHtml(meta) + '</small></span></label>' +
       '<button type="button" class="btn-ghost btn-sm" data-version-action="edit-item" aria-label="Edit ' + milestoneAttr(item.name) + '">Edit</button></li>';
   }
   function versionHtml(row, isOpen) {
     const { version, when, state, items, done, end } = row, date = value => fmtDateShort(value + 'T12:00:00');
-    const label = { done:'Done', skipped:'Skipped', missed:'Ended', upcoming:'Upcoming' }[state] || (when === 'current' ? 'Current' : 'Past');
+    const label = { done:'Done', skipped:'Skipped', upcoming:'Upcoming' }[state] || (when === 'current' ? 'Current' : 'Past');
     const left = state === 'open' ? versionLeftText(row.hours, row.unestimated) : versionResult(row)?.text || '';
     const facts = [items.length ? done + ' of ' + items.length + ' done' : 'No content listed', left,
       state === 'upcoming' ? versionWhen('Starts', version.start) : when === 'current' && end ? versionWhen('Ends', end) : ''].filter(Boolean).join(' · ');
@@ -15140,7 +15126,7 @@ var EXTRA_ACCENT_PRESETS = {
       button('edit', 'Edit') + '</div></details>';
   }
   function versionGameHtml({ game, report }) {
-    const finished = report.rows.filter(row => ['done', 'skipped', 'missed'].includes(row.state)), rest = report.rows.filter(row => !finished.includes(row));
+    const finished = report.rows.filter(row => ['done', 'skipped'].includes(row.state)), rest = report.rows.filter(row => !finished.includes(row));
     const isOpen = row => versionsOpen.get(row.version.id) ?? row === report.open[0];
     const started = report.rows.filter(row => row.when !== 'upcoming');
     const canPlace = started.slice(0, -1).some(row => row.state === 'open');
@@ -15210,7 +15196,6 @@ var EXTRA_ACCENT_PRESETS = {
   function versionResult(row) {
     const { state, end } = row, on = versionDoneOn(row), date = on ? ' ' + fmtDateShort(on + 'T12:00:00') : '';
     if (state === 'skipped') return { kind:'skipped', text:'Skipped' + date };
-    if (state === 'missed') return { kind:'missed', text:'Ended unfinished' };
     if (state !== 'done') return null;
     if (!on) return { kind:'earlier', text:'Finished, no date saved' };
     const late = end ? upcomingDays(on, end) : 0;
@@ -15219,26 +15204,25 @@ var EXTRA_ACCENT_PRESETS = {
   function versionHistoryText(rows) {
     const counts = new Map();
     for (const row of rows) { const kind = versionResult(row).kind; counts.set(kind, (counts.get(kind) || 0) + 1); }
-    return [['ontime', 'on time'], ['late', 'late'], ['earlier', 'without a date'], ['skipped', 'skipped'], ['missed', 'ended unfinished']].filter(([kind]) => counts.has(kind)).map(([kind, label]) => counts.get(kind) + ' ' + label).join(', ');
+    return [['ontime', 'on time'], ['late', 'late'], ['earlier', 'without a date'], ['skipped', 'skipped']].filter(([kind]) => counts.has(kind)).map(([kind, label]) => counts.get(kind) + ' ' + label).join(', ');
   }
   function versionReminderDays() { return [0, 3, 7, 14].includes(settings.versionReminderDays) ? settings.versionReminderDays : 7; }
   function versionReminders(days = versionReminderDays(), today = todayStr()) {
     if (!days) return [];
     const near = date => !!date && date >= today && upcomingDays(date, today) <= days;
     return games.filter(tracksVersions).flatMap(game => versionReport(game, today).rows.flatMap(row => {
-      const add = (date, text, label, itemId = '') => ({ game, versionId:row.version.id, date, text, label, itemId }), name = versionName(row.version), found = [];
+      const add = (date, text, label) => ({ game, versionId:row.version.id, date, text, label }), name = versionName(row.version), found = [];
       if (row.state === 'upcoming') return near(row.version.start) ? [add(row.version.start, name + ' ' + versionWhen('starts', row.version.start), name + ' starts')] : [];
       if (row.version.start === today && !row.version.status) found.push(add(today, name + ' starts today', name + ' starts'));
       if (row.state !== 'open') return found;
-      const ending = row.when === 'current' && near(row.end);
-      if (ending) found.push(add(row.end, name + ' ' + versionWhen('ends', row.end) + (row.left.length ? ', ' + versionCount(row.left.length, 'item') + ' left' : ''), name + ' ends'));
-      for (const entry of row.left) if (near(entry.until) && !(ending && entry.until === row.end)) found.push(add(entry.until, entry.item.name + ' (' + row.version.number + ') ' + versionWhen('ends', entry.until), entry.item.name + ' (' + row.version.number + ') ends', entry.item.id));
+      if (row.when === 'current' && near(row.end)) found.push(add(row.end, name + ' ' + versionWhen('ends', row.end) + (row.left.length ? ', ' + versionCount(row.left.length, 'item') + ' left' : ''), name + ' ends'));
       return found;
     })).sort((a, b) => a.date.localeCompare(b.date) || compareAlphabeticalTitles(a.game.name, b.game.name));
   }
   // All-day events keep the same ID between exports, so importing again updates them in apps that support it.
+  // The empty part in version IDs once held a content ID; keep it so earlier exports still match.
   function calendarEvents() {
-    const today = todayStr(), events = versionReminders(Infinity).map(row => ({ id:['version', row.game.id, row.versionId, row.itemId, row.label.endsWith('starts') ? 'start' : 'end'].join('-'), date:row.date, title:row.game.name + ': ' + row.label }));
+    const today = todayStr(), events = versionReminders(Infinity).map(row => ({ id:['version', row.game.id, row.versionId, '', row.label.endsWith('starts') ? 'start' : 'end'].join('-'), date:row.date, title:row.game.name + ': ' + row.label }));
     for (const item of settings.upcomingGames || []) if (item.releaseDate >= today) events.push({ id:'release-' + item.id, date:item.releaseDate, title:item.name + ' releases' });
     for (const row of todayMilestoneRows()) if (row.item.targetDate >= today) events.push({ id:['milestone', row.parentId || 'general', row.runId || '', row.item.id].join('-'), date:row.item.targetDate,
       title:(row.general ? '' : (games.find(game => game.id === row.parentId)?.name || 'Game') + ': ') + row.item.name + ' target' });
@@ -15288,7 +15272,7 @@ var EXTRA_ACCENT_PRESETS = {
     if (!queue.length) return '';
     return '<section class="finish-versions"><h4>Game versions</h4><p class="backup-hint">Tick off anything you finished.</p><ul class="version-items">' + queue.slice(0, 8).map(entry =>
       '<li><label><input type="checkbox" data-finish-version="' + milestoneAttr(entry.version.id) + '" data-finish-version-item="' + milestoneAttr(entry.item.id) + '" data-game="' + milestoneAttr(gameId) + '"><span>' + escHtml(entry.item.name) +
-      '<small>' + escHtml([versionName(entry.version), entry.until ? versionWhen('ends', entry.until) : ''].filter(Boolean).join(' \u00b7 ')) + '</small></span></label></li>').join('') + '</ul>' +
+      '<small>' + escHtml(versionName(entry.version)) + '</small></span></label></li>').join('') + '</ul>' +
       (queue.length > 8 ? '<p class="backup-hint">And ' + (queue.length - 8) + ' more in Versions.</p>' : '') + '</section>';
   }
   // Suggests dates for the version after the latest one, using the gap between the last two.
@@ -15335,7 +15319,7 @@ var EXTRA_ACCENT_PRESETS = {
       '<label class="d2-field">Title<input id="version-title" type="text" maxlength="80" autocomplete="off" value="' + milestoneAttr(original?.title || '') + '"></label>' +
       (suggested ? '<button type="button" class="btn-ghost btn-sm" id="version-suggest">Use ' + escHtml(short(suggested.start)) + '</button><p class="backup-hint version-suggestion">Suggested from the ' + versionCount(suggested.length, 'day') + ' of ' + escHtml(versionName(suggested.from)) + '. Check the real date.</p>' : '') +
       versionDateField('version-start', 'Start date') + '<label class="d2-field">Quest name<input id="version-quest" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original?.quest || '') + '"></label>' +
-      (copyable.length ? '<label class="d2-field">Copy content list from<select id="version-copy"><option value="">None</option>' + copyable.map(version => '<option value="' + milestoneAttr(version.id) + '">' + escHtml(versionName(version) + ' (' + versionCount(version.items.length, 'item') + ')') + '</option>').join('') + '</select></label><p class="backup-hint">Copies names, types and hours. Ticks are left out.</p>' : '') +
+      (copyable.length ? '<label class="d2-field">Copy content list from<select id="version-copy"><option value="">None</option>' + copyable.map(version => '<option value="' + milestoneAttr(version.id) + '">' + escHtml(versionName(version) + ' (' + versionCount(version.items.length, 'item') + ')') + '</option>').join('') + '</select></label><p class="backup-hint">Copies names and hours. Ticks are left out.</p>' : '') +
       '<label class="d2-field">Notes (optional)<textarea id="version-note" rows="3" maxlength="1000">' + escHtml(original?.note || '') + '</textarea></label>' +
       '<p class="backup-hint">The version runs until the next one starts.</p>' + (original ? versionRemoveButton('Delete version') : ''), () => {
         const value = id => document.getElementById(id).value.trim();
@@ -15379,16 +15363,15 @@ var EXTRA_ACCENT_PRESETS = {
     d2Edit(original ? 'Edit content' : 'Add content to ' + versionName(version),
       (original ? '<label class="d2-field">Name<input id="version-item-name" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original.name) + '"></label>' :
         '<label class="d2-field">Names, one per line<textarea id="version-item-name" rows="5" placeholder="Main story&#10;New area"></textarea></label>') +
-      '<label class="d2-field">Type<select id="version-item-kind">' + Object.entries(VERSION_ITEM_KINDS).map(([key, label]) => '<option value="' + key + '"' + (key === (original?.kind || 'story') ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
       '<label class="d2-field">Hours ' + (original ? '' : 'each ') + '(optional)<input id="version-item-hours" type="text" inputmode="decimal" maxlength="6" autocomplete="off" value="' + (original?.hours ?? '') + '"></label>' +
-      '<p class="backup-hint">Events end with their version.</p>' + (original ? versionRemoveButton('Remove content') : ''), () => {
+      (original ? versionRemoveButton('Remove content') : ''), () => {
         const names = document.getElementById('version-item-name').value.split('\n').map(name => name.trim()).filter(Boolean), raw = document.getElementById('version-item-hours').value.trim();
-        const hours = /^\d+([.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN, kind = document.getElementById('version-item-kind').value;
+        const hours = /^\d+([.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
         if (!names.length) throw Error('Enter a name.');
         if (names.some(name => name.length > 120)) throw Error('Keep each name to 120 characters.');
         if (raw && !(hours > 0 && hours <= 1000)) throw Error('Enter hours as a number above 0, such as 2.5.');
         const apply = (item, name) => {
-          Object.assign(item, { name, kind });
+          Object.assign(item, { name, kind:item.kind || 'other' });
           if (raw) item.hours = hours; else delete item.hours;
           return item;
         };
@@ -21625,7 +21608,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '11.2.0';
+    const APP_VERSION = '11.2.1';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
