@@ -1,6 +1,12 @@
 PlayDex - Changelog
 ====================
 
+Version 11.3.1
+-------------------
+- Versions no longer hold a content list. Each version has its own optional HLTB hours instead, which set the catch-up pace; hours you entered for content carry over.
+- The Versions tab is more compact, with each version’s quest name, release date and HLTB hours visible without opening it.
+- The versions CSV has an HLTB hours column.
+
 Version 11.3.0
 -------------------
 - Add or update many game versions at once: export versions as CSV from the Versions tab, fill in a spreadsheet, and review the changes before importing.
