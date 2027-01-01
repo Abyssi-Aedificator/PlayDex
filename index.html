@@ -3783,7 +3783,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     gap: 8px;
     margin-top: 8px;
     font-size: var(--fs-xs);
-    overflow: hidden;
   }
 
   .ach-check {
@@ -3842,8 +3841,8 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .ach-card.unlocked .ach-xp { color: var(--text); }
 
   .ach-progress-text {
-    flex: 1 1 auto;
-    min-width: 0;
+    margin-top: 6px;
+    font-size: var(--fs-xs);
     color: var(--text3);
   }
 
@@ -12989,8 +12988,8 @@ var EXTRA_ACCENT_PRESETS = {
   function achCardHtml(s) {
     const a = s.def;
     const status = s.unlocked
-      ? '<span class="ach-check">' + iconSvg('check') + 'Unlocked</span>'
-      : '<span class="ach-progress-text">' + achProgressText(s) + '</span>';
+      ? '<div class="ach-unlocked-date"><span class="ach-check">' + iconSvg('check') + 'Unlocked</span>'
+      : '<div class="ach-progress-text">' + achProgressText(s) + '</div>';
     const track = !s.unlocked ? '<div class="progress-track ach-track"><div class="progress-fill" style="width:' + s.pct + '%"></div></div>' : '';
     const eta = !s.unlocked && s.etaWeeks != null ? '<div class="ach-eta">' + fmtEta(s.etaWeeks) + '</div>' : '';
     const unstamp = s.unlocked && settings.achievementUnlocks ? settings.achievementUnlocks[a.id] : null;
@@ -13003,8 +13002,8 @@ var EXTRA_ACCENT_PRESETS = {
       '<div class="ach-body">' +
         '<div class="ach-title">' + a.title + '</div>' +
         '<div class="ach-desc">' + a.desc + '</div>' +
-        '<div class="ach-status-row">' + status + '<span class="ach-tier-tag ach-tier-' + tier.id + '">' + tier.name + '</span><span class="ach-xp">+' + fmtNum(a.xp) + ' XP</span></div>' +
-        (unstamp ? '<div class="ach-unlocked-date">Unlocked ' + fmtDateShort(unstamp) + '</div>' : '') +
+        '<div class="ach-status-row"><span class="ach-tier-tag ach-tier-' + tier.id + '">' + tier.name + '</span><span class="ach-xp">+' + fmtNum(a.xp) + ' XP</span></div>' +
+        status + (s.unlocked ? (unstamp ? ' ' + fmtDateShort(unstamp) : '') + '</div>' : '') +
         track +
         eta +
       '</div>' +
