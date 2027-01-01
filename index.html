@@ -1664,6 +1664,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .today-milestone-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px 16px; }
   #today-milestone-list .milestone-due { color:var(--accent-ink); }
+  :is(#today-milestone-list,:root) .milestone-due.is-overdue { color:var(--red-ink); }
   .today-milestone-heading .milestone-due { flex:0 1 auto; max-width:60%; margin:0; text-align:right; overflow-wrap:anywhere; }
   .stats-objective-link:hover { text-decoration:underline; }
   .stats-objective-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
@@ -7466,7 +7467,7 @@ var EXTRA_ACCENT_PRESETS = {
     </div>
     <div class="card" id="settings-about-card">
       <div class="card-header">About PlayDex</div>
-      <p class="about-version">Version <span class="version-badge">11.6.0</span></p>
+      <p class="about-version">Version <span class="version-badge">11.6.1</span></p>
       <p class="backup-hint">Read what changed in the latest release or browse the full release history.</p>
       <div class="backup-actions">
         <button type="button" class="btn-ghost" id="settings-changelog-latest" aria-haspopup="dialog" aria-controls="changelog-modal">Latest release</button>
@@ -19931,7 +19932,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     if(item.completedAt||!milestoneValidDate(item.targetDate))return '';
     const days=upcomingDays(item.targetDate);
     const text=days===0?'Due today':days>0?days+' day'+(days===1?'':'s')+' left':'Overdue by '+(-days)+' day'+(days===-1?'':'s');
-    return '<span class="milestone-due">Target: '+escHtml(item.targetDate)+' / '+text+'</span>';
+    return '<span class="milestone-due'+(days<0?' is-overdue':'')+'">Target: '+escHtml(item.targetDate)+' / '+text+'</span>';
   }
   function finishMilestonesHtml(key,data,history=sessions,scope='',runId='') {
     if(!contentEntry(key)||contentEntry(key).archived)return '';
@@ -21769,7 +21770,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '11.6.0';
+    const APP_VERSION = '11.6.1';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

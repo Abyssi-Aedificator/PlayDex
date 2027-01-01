@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 11.6.1
+-------------------
+- Overdue milestone targets are shown in red wherever milestones are listed.
+
 Version 11.6.0
 -------------------
 - Set each game version as Primary or Event: events are optional, can have their own last day, and do not count towards versions to finish, hours left or the catch-up goal.
