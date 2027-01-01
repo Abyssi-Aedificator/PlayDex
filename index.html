@@ -2380,6 +2380,11 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .game-item-actions .btn-icon { flex: 0 0 auto; display:inline-flex; align-items:center; justify-content:center; }
   .btn-icon svg { width: 16px; height: 16px; display: block; }
+  @media (max-width: 450px) {
+    /* Stacked beside the details, the buttons add no extra line to each game. */
+    :root[data-ui] .game-item { flex-wrap: nowrap; }
+    :root[data-ui] .game-item .game-item-actions { flex: 0 0 auto; flex-direction: column; flex-wrap: nowrap; width: auto; }
+  }
   .game-pinned { display:inline-flex; color:var(--accent); flex-shrink:0; }
   .game-pinned svg { width:14px; height:14px; display:block; }
   #game-menu { position:fixed; z-index:120; min-width:190px; max-width:calc(100vw - 16px); padding:6px; display:flex; flex-direction:column; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow); }
@@ -5680,7 +5685,6 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root:is([data-ui="classic"],:not([data-ui])) .classic-archived-label { display:inline-flex; align-items:center; padding:2px 6px; font-size:var(--fs-xs); line-height:16px; color:var(--text2); border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface2); flex-shrink:0; }
 :root:is([data-ui="classic"],:not([data-ui])) .game-item.archived .game-item-name-row { flex-wrap:wrap; row-gap:5px; }
 @media(max-width:450px) {
- :root:is([data-ui="classic"],:not([data-ui])) .game-item-actions { flex-wrap:wrap; justify-content:flex-end; row-gap:6px; }
 }
 
 
@@ -16344,10 +16348,17 @@ var EXTRA_ACCENT_PRESETS = {
   function gameMenuItem(action, icon, label) {
     return '<button type="button" role="menuitem" tabindex="-1" data-action="' + action + '">' + iconSvg(icon) + '<span>' + label + '</span></button>';
   }
+  function gameRowActions(game) {
+    const name = milestoneAttr(game.name);
+    return '<div class="game-item-actions">' +
+      '<button class="btn-icon" data-action="view" data-id="' + game.id + '" title="Dashboard" aria-label="Dashboard for ' + name + '">' + iconSvg('view') + '</button>' +
+      '<button class="btn-icon" data-action="more" data-id="' + game.id + '" title="More" aria-label="More actions for ' + name + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>' +
+      '</div>';
+  }
   function openGameMenu(button) {
     const game = games.find(g => g.id === button.dataset.id);
     if (!game) return;
-    showGameMenu(button, gameMenuItem('pin', 'pin', game.pinned ? 'Unpin' : 'Pin to top') +
+    showGameMenu(button, gameMenuItem('edit', 'rename', 'Edit') + gameMenuItem('pin', 'pin', game.pinned ? 'Unpin' : 'Pin to top') +
       (game.archived ? gameMenuItem('restore', 'restore', game.dropped ? 'Restore' : 'Restore from archive') : gameMenuItem('archive', 'archive', 'Archive')) +
       (game.dropped ? '' : gameMenuItem('drop', 'deleteX', 'Mark as dropped')) +
       gameMenuItem('delete', 'delete', 'Delete'));
@@ -16371,6 +16382,7 @@ var EXTRA_ACCENT_PRESETS = {
     const id = gameMenuButton.dataset.id;
     closeGameMenu(true);
     if (action.startsWith('version-')) { try { versionAction(action.slice(8), id); } catch (error) { toast(error.message); } }
+    else if (action === 'edit') openRenameModal(id);
     else if (action === 'archive') archiveGame(id);
     else if (action === 'restore') restoreGame(id);
     else if (action === 'drop') dropGame(id);
@@ -16603,11 +16615,7 @@ var EXTRA_ACCENT_PRESETS = {
             '<div class="game-labels">' + subscriptionBadge(g) + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             gameMeta(count, e, staleIds.has(g.id)) + sorting.note(g) +
           '</div></div>' +
-          '<div class="game-item-actions">' +
-            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
-            '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
-            '<button class="btn-icon" data-action="more" data-id="' + g.id + '" title="More" aria-label="More actions for ' + milestoneAttr(g.name) + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>' +
-          '</div>' +
+          gameRowActions(g) +
         '</div>';
       }).join('');
     }
@@ -16625,11 +16633,7 @@ var EXTRA_ACCENT_PRESETS = {
             '<div class="game-labels">' + subscriptionBadge(g) + missingDetailsHtml(g) + tagsHtml(g) + '</div>' + budgetResultsHtml(g) +
             (g.dropped?.reason ? '<p class="session-note">' + escHtml(g.dropped.reason) + '</p>' : '') + gameMeta(count, e) + sorting.note(g) +
           '</div></div>' +
-          '<div class="game-item-actions">' +
-            '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
-            '<button class="btn-icon" data-action="view" data-id="' + g.id + '" title="Dashboard">' + iconSvg('view') + '</button>' +
-            '<button class="btn-icon" data-action="more" data-id="' + g.id + '" title="More" aria-label="More actions for ' + milestoneAttr(g.name) + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>' +
-          '</div>' +
+          gameRowActions(g) +
         '</div>';
       }).join('');
       html += '</details>';
@@ -16644,7 +16648,6 @@ var EXTRA_ACCENT_PRESETS = {
       btn.addEventListener('click', () => {
         const id = btn.dataset.id;
         if (btn.dataset.action === 'view') openDashboard(id);
-        else if (btn.dataset.action === 'rename') openRenameModal(id);
         else if (gameMenuButton === btn) closeGameMenu();
         else openGameMenu(btn);
       });
