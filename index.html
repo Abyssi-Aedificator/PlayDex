@@ -2052,6 +2052,8 @@ opacity: 0.18;
   .notes-actions .backup-hint { margin:0; }
   #general-note { flex:1; min-height:180px; resize:vertical; }
   @media(max-width:599px) { .upcoming-row { flex-wrap:wrap; } .upcoming-actions { margin-left:auto; max-width:100%; } }
+  .games-sort { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin:10px 0; font-size:.8rem; color:var(--text2); }
+  .games-sort label { white-space:nowrap; } .games-sort select { width:auto; min-width:170px; margin:0; }
   .games-filter-panel { order:-1; }
   :is(.games-filter-panel,#mx-filter-sheet) #games-clear-filters { width:100%; margin-bottom:12px; }
   .games-filter-label { font-size:.75rem; font-weight:600; color:var(--text2); margin:16px 0 8px; }
@@ -6971,6 +6973,7 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="text" id="game-search-input" aria-label="Search games" placeholder="Search games..." maxlength="50" autocomplete="off" style="margin:0 0 10px;">
       <button class="btn-ghost btn-accent" id="pick-game-btn" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
       <div class="games-filter-chips" id="games-filter-chips" aria-label="Applied game filters"></div>
+      <div class="games-sort"><label for="games-sort">Sort by</label><select id="games-sort"><option value="name">Name</option><option value="last">Last played</option><option value="most">Most played</option><option value="shortest">Shortest to finish</option><option value="added">Recently added</option></select></div>
       <div id="games-list"></div>
     </div>
     <aside class="card games-filter-panel filters-collapsed" aria-label="Game filters">
@@ -8001,6 +8004,7 @@ var EXTRA_ACCENT_PRESETS = {
       const subgenre = normalizeGameGenre(g.subgenre);
       if (subgenre) o.subgenre = subgenre;
       if (g.backlog === true || g.trial === true) o.backlog = true;
+      if (typeof g.addedAt === 'string' && Number.isFinite(Date.parse(g.addedAt))) o.addedAt = g.addedAt;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
       const reminderLead = savePointLead(g);
@@ -8648,7 +8652,7 @@ var EXTRA_ACCENT_PRESETS = {
   if (!dbx) dbx = { appKey: '', accessToken: '', refreshToken: '', expiresAt: 0, account: '', lastSync: '', lastSyncAt: 0, dismissedRemoteAt: 0, autoSync: false, autoUpload: false, hideSyncBanner: false, mock: false };
   const dbxSave = () => { try { localStorage.setItem(DBX_KEY, JSON.stringify(dbx)); } catch {} };
   const dbxRedirectUri = () => location.origin + location.pathname;
-  const DEVICE_SETTINGS = ['theme', 'uiStyle', 'accent'];
+  const DEVICE_SETTINGS = ['theme', 'uiStyle', 'accent', 'gamesSort'];
   function syncSettings(source) {
     return Object.fromEntries(Object.keys(source).filter(key => !DEVICE_SETTINGS.includes(key)).sort().map(key => [key, source[key]]));
   }
@@ -14086,7 +14090,7 @@ var EXTRA_ACCENT_PRESETS = {
     const source=(preferences.upcomingGames||[]).find(item=>item.id===id);if(!source)throw Error('This upcoming entry no longer exists.');
     const name=source.name.trim();
     if(library.some(game=>game.name.trim().toLowerCase()===name.toLowerCase()))throw Error('A game with this name already exists, including archived games.');
-    const game={id:uid(),name,archived:false,image:source.image||null,pinned:false,tags:[]};
+    const game={id:uid(),name,archived:false,image:source.image||null,pinned:false,tags:[],addedAt:new Date().toISOString()};
     const nextSettings={...preferences,upcomingGames:preferences.upcomingGames.filter(item=>item.id!==id)};
     if(preferences.playOrder){
       nextSettings.playOrder={nodes:preferences.playOrder.nodes.map(node=>{
@@ -14947,12 +14951,51 @@ var EXTRA_ACCENT_PRESETS = {
   window.addEventListener('scroll', () => closeGameMenu(), { passive: true });
   window.addEventListener('resize', () => closeGameMenu());
 
+  // Status groups and pinned games keep their place; the chosen order applies within them.
+  const GAME_SORTS = ['name', 'last', 'most', 'shortest', 'added'];
+  function gamesSort() { return GAME_SORTS.includes(settings.gamesSort) ? settings.gamesSort : 'name'; }
+  function gameHoursToFinish(game) {
+    const run = rotationPreferredRun(game), estimates = run ? playthroughHltbRemaining(run, d2RunMs(game.id, run.id)) : [];
+    if (estimates.length) return estimates[0].hoursRemaining;
+    return game.beatUnavailable ? null : game.mainStoryHours || game.mainExtraHours || null;
+  }
+  function gameSorting() {
+    const order = gamesSort(), values = new Map();
+    if (order === 'last' || order === 'most') for (const session of sessions) {
+      if (session.stop === null) continue;
+      const value = values.get(session.gameId) || 0;
+      values.set(session.gameId, order === 'most' ? value + (session.durationMs || 0) : Math.max(value, Date.parse(session.start)));
+    }
+    if (order === 'shortest') for (const game of games) { const hours = gameHoursToFinish(game); if (hours !== null) values.set(game.id, hours); }
+    if (order === 'added') for (const game of games) if (game.addedAt) values.set(game.id, Date.parse(game.addedAt));
+    return {
+      compare(a, b) {
+        if (!values.has(a.id) || !values.has(b.id)) return values.has(b.id) - values.has(a.id);
+        return (values.get(a.id) - values.get(b.id)) * (order === 'shortest' ? 1 : -1);
+      },
+      note(game) {
+        const value = values.get(game.id);
+        const text = order === 'most' ? (value ? fmtDurationShort(value) + ' played' : '')
+          : order === 'shortest' ? (value === undefined ? 'No time estimate' : 'About ' + fmtDurationShort(value * 3600000) + ' to finish')
+          : order === 'added' ? (value === undefined ? 'Date added not recorded' : 'Added ' + fmtDateShort(game.addedAt)) : '';
+        return text ? '<div class="game-meta">' + text + '</div>' : '';
+      }
+    };
+  }
+  document.getElementById('games-sort').addEventListener('change', event => {
+    const next = { ...settings, gamesSort: event.target.value };
+    try { saveSettings(next); settings = next; } catch (error) { toast(error.message); }
+    renderGamesTab();
+  });
+
   function renderGamesTab() {
     closeGameMenu();
+    document.getElementById('games-sort').value = gamesSort();
+    const sorting = gameSorting();
     renderGeneralMilestones();
     const container = document.getElementById('games-list');
     const nameSort = (a, b) => compareAlphabeticalTitles(a.name,b.name, undefined, { sensitivity: 'base' });
-    const pinnedFirst = (a, b) => (!!a.pinned !== !!b.pinned) ? (a.pinned ? -1 : 1) : nameSort(a, b);
+    const pinnedFirst = (a, b) => (!!a.pinned !== !!b.pinned) ? (a.pinned ? -1 : 1) : sorting.compare(a, b) || nameSort(a, b);
     const q = gamesSearch.trim().toLowerCase();
 
     // Tag catalogue (case-insensitive, first-seen casing preserved)
@@ -15111,7 +15154,7 @@ var EXTRA_ACCENT_PRESETS = {
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             budgetResultsHtml(g) + tagsHtml(g) +
-            gameMeta(count, e, staleIds.has(g.id)) +
+            gameMeta(count, e, staleIds.has(g.id)) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
             '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
@@ -15133,7 +15176,7 @@ var EXTRA_ACCENT_PRESETS = {
             '<div class="game-item-name-row"><span class="game-item-name">' + escHtml(g.name) + '</span><span class="classic-archived-label">Archived</span>' + pinnedMark(g) + (g.image ? '' : '<span class="no-cover-tag">No cover</span>') + '</div>' +
             missingPlatformBadge(g) + missingGenreBadge(g) + missingBeatTimeBadge(g) + missingPlaythroughBadge(g) +
             budgetResultsHtml(g) + tagsHtml(g) +
-            gameMeta(count, e) +
+            gameMeta(count, e) + sorting.note(g) +
           '</div></div>' +
           '<div class="game-item-actions">' +
             '<button class="btn-icon" data-action="rename" data-id="' + g.id + '" title="Edit">' + iconSvg('rename') + '</button>' +
@@ -15502,7 +15545,7 @@ var EXTRA_ACCENT_PRESETS = {
       return;
     }
     const next=structuredClone(games);
-    next.push({ id: uid(), name: name, archived: false, image: null, pinned: false, tags: [] });
+    next.push({ id: uid(), name: name, archived: false, image: null, pinned: false, tags: [], addedAt: new Date().toISOString() });
     try { d2SaveLibrary(next); }
     catch(error) { toast(error.message); return false; }
     toast('Added: ' + name);
@@ -16511,7 +16554,7 @@ var EXTRA_ACCENT_PRESETS = {
         const restored=games.filter(game=>byId.has(game.id)&&gameLibraryStatus(game)!=='playing'&&gameLibraryStatus(byId.get(game.id))==='playing');
         if(!restoredContentFitsBudget(restored.map(game=>game.id)))throw Error('Moving these games to Playing would exceed the weekly rotation budget.');
         const next=games.map(game=>byId.get(game.id)||structuredClone(game));
-        for(const entry of changes)if(!entry.id)next.push({...entry.next,id:uid()});
+        for(const entry of changes)if(!entry.id)next.push({...entry.next,id:uid(),addedAt:new Date().toISOString()});
         const nextSessions=sessions.map(session=>byId.has(session.gameId)?{...session,gameName:byId.get(session.gameId).name}:session);
         d2SaveLibrary(next,nextSessions);
         toast('Games imported');

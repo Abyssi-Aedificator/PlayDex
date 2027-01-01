@@ -5,6 +5,7 @@ Unreleased
 -------------------
 - Set yearly goals for games finished and hours played in Profile, and see whether you are ahead or behind.
 - Quests now cover one of each kind, match how much you usually play, and include one based on your own games.
+- Sort Games by name, last played, most played, shortest to finish or recently added.
 
 Version 10.6.0
 -------------------
