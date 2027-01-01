@@ -119,7 +119,7 @@ When adding a version, use the suggested release date, based on how long the pre
 
 Today lists versions about to start or end, except while a timer is running. After a session on a tracked game, tick any version you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
 
-To add many versions at once, use **Export CSV** and **Import CSV** at the bottom of the Versions tab. The file has one row per version, with separate **Game name**, **Version number**, **Title**, **Release date**, **Quest name** and **HLTB hours** columns. New versions need all of them except HLTB hours. Write dates as `YYYY-MM-DD`. Games must already be in your library, and importing starts tracking them. A **Game ID** column appears only when two games share a name.
+To add many versions at once, use **Export versions as CSV** and **Import versions from CSV** in **Settings → Data → Backups & exports**. The file has one row per version, with separate **Game name**, **Version number**, **Title**, **Release date**, **Quest name** and **HLTB hours** columns. New versions need all of them except HLTB hours. Write dates as `YYYY-MM-DD`. Games must already be in your library, and importing starts tracking them. A **Game ID** column appears only when two games share a name.
 
 You can add **Notes**, **Status** (Open, Done or Skipped) and **Status date** columns yourself. These three columns are not exported.
 

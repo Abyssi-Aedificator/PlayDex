@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Version 11.4.1
+-------------------
+- Exporting and importing versions as CSV moved from the Versions tab to Settings → Data → Backups & exports.
+
 Version 11.4.0
 -------------------
 - Mark a version Done with one tap in the Versions tab, and undo Done or Skip from the message that appears.

@@ -6592,7 +6592,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">11.4.0</span>
+    <span class="version-badge">11.4.1</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -7095,8 +7095,6 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="upcoming-heading"><h2 class="card-header">Game versions</h2><button class="btn-primary" type="button" id="version-track">+ Track a game</button></div>
       <p class="version-overview" id="versions-overview"></p>
       <div id="versions-list"></div>
-      <div class="version-actions"><button class="btn-ghost btn-sm" type="button" id="versions-export">Export CSV</button><button class="btn-ghost btn-sm" type="button" id="versions-import">Import CSV</button><input type="file" id="versions-file" accept=".csv,text/csv" aria-label="Versions CSV file" hidden></div>
-      <p class="backup-hint">Add many versions at once: export the file, fill in one row per version, then import it.</p>
     </section>
   </div>
 
@@ -7501,6 +7499,10 @@ var EXTRA_ACCENT_PRESETS = {
       <p class="backup-hint" style="margin-top:12px;">Export game details to an Excel-compatible CSV and import edited CSV files. Keep the Game ID column to update existing records.</p>
       <button class="btn-ghost" id="export-game-genres" type="button" style="width:100%;margin-top:8px;">Export games as CSV</button>
       <button class="btn-ghost" id="import-game-genres" type="button" style="width:100%;margin-top:8px;">Import games from CSV</button>
+      <p class="backup-hint" style="margin-top:12px;">Add or update many game versions at once: export the file, fill in one row per version, then import it.</p>
+      <button class="btn-ghost" id="versions-export" type="button" style="width:100%;margin-top:8px;">Export versions as CSV</button>
+      <button class="btn-ghost" id="versions-import" type="button" style="width:100%;margin-top:8px;">Import versions from CSV</button>
+      <input type="file" id="versions-file" accept=".csv,text/csv" aria-label="Versions CSV file" hidden>
       <p class="backup-hint" style="margin-top:12px;">Save upcoming version dates, event endings, releases and milestone targets for your calendar app. Each has a reminder at 9:00 the day before. Export again when dates change.</p>
       <button class="btn-ghost" id="export-calendar" type="button" style="width:100%;margin-top:8px;">Export dates to calendar</button>
       <input type="file" id="game-genres-file" accept=".json,.csv,application/json,text/csv" hidden>
@@ -15426,7 +15428,7 @@ var EXTRA_ACCENT_PRESETS = {
   // Works on a copy and reports every problem at once. Blank cells never remove anything.
   function planVersionImport(data) {
     const library = structuredClone(games), changes = [], errors = [], seen = new Set(), started = new Set(), key = text => text.trim().toLowerCase();
-    if (data.length && !Object.hasOwn(data[0], 'version number')) throw Error('This file has no Version number column. Use Export CSV to get the right columns.');
+    if (data.length && !Object.hasOwn(data[0], 'version number')) throw Error('This file has no Version number column. Use Export versions as CSV to get the right columns.');
     const readDate = versionDateReader(data.map(entry => [entry['release date'], entry['status date']].join('\n')).join('\n'));
     data.forEach((entry, index) => {
       const value = column => (entry[column] || '').replace(/^="(.*)"$/s, '$1').replace(/\r\n?/g, '\n').trim();
@@ -21678,7 +21680,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '11.4.0';
+    const APP_VERSION = '11.4.1';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');
