@@ -486,6 +486,10 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .focus-timer-actions { display:flex; justify-content:center; gap:12px; }
   .focus-timer-actions button { flex:0 1 220px; }
   .recap-note { color:var(--text2); font-size:.75rem; line-height:1.5; margin:10px 0; }
+  .recap-months .stats-distribution-row { display:grid; grid-template-columns:3.6em minmax(0,1fr) 5.2em; align-items:center; gap:10px; margin:0; padding:5px 0; }
+  .recap-months .stats-distribution-row :is(.progress-track,.stats-distribution-value) { margin:0; grid-column:auto; grid-row:auto; }
+  .recap-months .stats-distribution-value { text-align:right; white-space:nowrap; }
+  .recap-finished { margin:8px 0; padding-left:20px; font-size:.82rem; line-height:1.7; overflow-wrap:anywhere; }
   #recap-image { width:100%; margin-top:14px; }
   #recap-image[hidden] { display:none; }
   .recap-preview { display:block; width:auto; max-width:100%; max-height:52dvh; margin:0 auto 12px; border-radius:14px; }
@@ -11451,6 +11455,47 @@ var EXTRA_ACCENT_PRESETS = {
     const badges=Object.values(settings.achievementUnlocks||{}).filter(date=>date&&inPeriod(dateKey(date))).length;
     return {finished,milestones,badges};
   }
+  // Extra detail for the yearly recap; everything is derived from completed sessions.
+  function recapYearDetails(year,now=new Date()) {
+    const rows=value=>sessions.filter(s=>s.stop!==null&&new Date(s.start)<=now&&dateKey(s.start).slice(0,4)===value);
+    const list=rows(year),months=Array(12).fill(0),genres=new Map(),library=new Map(games.map(game=>[game.id,game]));
+    let longest=null;
+    for(const s of list){
+      const ms=s.durationMs||0;
+      months[new Date(s.start).getMonth()]+=ms;
+      if(!longest||ms>(longest.durationMs||0))longest=s;
+      const genre=normalizeGameGenre(library.get(s.gameId)?.genre);
+      // Spellings that differ only in capitals are one genre, as in Genre analytics.
+      if(genre){const key=genre.toLowerCase(),entry=genres.get(key)||{label:genre,ms:0};entry.ms+=ms;genres.set(key,entry);}
+    }
+    const days=[...new Set(list.map(s=>dateKey(s.start)))].sort();
+    let run=0,bestRun={days:0,end:null};
+    days.forEach((day,i)=>{run=i&&addDays(days[i-1],1)===day?run+1:1;if(run>bestRun.days)bestRun={days:run,end:day};});
+    const top=Math.max(...months),genre=[...genres.values()].filter(entry=>entry.ms>0).sort((a,b)=>b.ms-a.ms||a.label.localeCompare(b.label))[0]||null;
+    const before=rows(String(Number(year)-1));
+    const finished=games.filter(game=>(game.playthroughs||[]).some(item=>item.finishedAt&&dateKey(item.finishedAt)?.slice(0,4)===year))
+      .map(game=>game.name).sort((a,b)=>compareAlphabeticalTitles(a,b));
+    return {months:months.slice(0,year===String(now.getFullYear())?now.getMonth()+1:12),best:top>0?months.indexOf(top):-1,longest,bestRun,genre,finished,
+      count:list.length,days:days.length,total:months.reduce((sum,ms)=>sum+ms,0),
+      before:{count:before.length,days:new Set(before.map(s=>dateKey(s.start))).size,total:before.reduce((sum,s)=>sum+(s.durationMs||0),0)}};
+  }
+  function recapMonthName(index,style='long') { return new Date(2026,index,1).toLocaleDateString(undefined,{month:style}); }
+  function recapYearHtml(year) {
+    const y=recapYearDetails(year);
+    if(!y.count)return '';
+    const dayCount=value=>value+(value===1?' day':' days'),previous=String(Number(year)-1);
+    const row=(label,value)=>'<div class="platform-summary-row"><span>'+label+'</span><strong>'+escHtml(value)+'</strong></div>';
+    const months=y.months.map((ms,i)=>statsDistributionRow(recapMonthName(i,'short')+(i===y.best?' \u2605':''),fmtDurationShort(ms),y.best<0?0:Math.round(ms/y.months[y.best]*100))).join('');
+    const compare=y.before.count?'<h4 class="stats-section-title">Compared with '+previous+'</h4><table class="comparison-table"><thead><tr><th scope="col">Total</th><th scope="col">'+previous+'</th><th scope="col">'+year+'</th></tr></thead><tbody>'+
+      [['Playtime',fmtDurationShort(y.before.total),fmtDurationShort(y.total)],['Sessions',y.before.count,y.count],['Days played',y.before.days,y.days]].map(([label,a,b])=>'<tr><th scope="row">'+label+'</th><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</tbody></table>':'';
+    return '<h4 class="stats-section-title">Highlights</h4>'+
+      (y.best<0?'':row('Best month',recapMonthName(y.best)+', '+fmtDurationShort(y.months[y.best])))+
+      row('Longest session',fmtDurationShort(y.longest.durationMs)+', '+recapGameName(y.longest.gameId)+', '+fmtDateShort(y.longest.start))+
+      row('Longest run of days played',dayCount(y.bestRun.days)+(y.bestRun.days>1?', until '+fmtDateShort(y.bestRun.end+'T00:00:00'):''))+
+      (y.genre?row('Top genre',y.genre.label+', '+fmtDurationShort(y.genre.ms)):'')+
+      '<h4 class="stats-section-title">Playtime by month</h4><div class="recap-months">'+months+'</div>'+
+      (y.finished.length?'<h4 class="stats-section-title">Finished games ('+y.finished.length+')</h4><ul class="recap-finished">'+y.finished.map(name=>'<li>'+escHtml(name)+'</li>').join('')+'</ul>':'')+compare;
+  }
   function recapGameName(id) {
     return games.find(game=>game.id===id)?.name||sessions.find(session=>session.gameId===id)?.gameName||'Unknown game';
   }
@@ -11459,7 +11504,8 @@ var EXTRA_ACCENT_PRESETS = {
     const m=recapMetrics(mode,period),{finished}=recapCounts(period),top=m.top.filter(([,ms])=>ms>0).slice(0,5);
     const preset=ACCENT_PRESETS[settings.accent]||ACCENT_PRESETS.sunset,c1=preset.c1,c2=preset.c2||preset.c1;
     const width=1080,pad=80,inner=width-pad*2,listTop=840,canvas=document.createElement('canvas');
-    canvas.width=width;canvas.height=listTop+(top.length?60+top.length*104:0)+110;
+    const y=mode==='year'?recapYearDetails(period):null,highlights=y?[y.best<0?'':'Best month: '+recapMonthName(y.best)+', '+fmtDurationShort(y.months[y.best]),y.bestRun.days>1?'Longest run: '+y.bestRun.days+' days in a row':''].filter(Boolean):[];
+    canvas.width=width;canvas.height=listTop+(top.length?60+top.length*104:0)+110+highlights.length*52;
     const ctx=canvas.getContext('2d',{willReadFrequently:true}),family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
     const write=(text,x,y,size,weight,color,align='left',max=inner)=>{
       ctx.font=weight+' '+size+'px '+family;ctx.fillStyle=color;ctx.textAlign=align;
@@ -11493,6 +11539,7 @@ var EXTRA_ACCENT_PRESETS = {
         box(pad,y+22,inner,14,7,'rgba(255,255,255,.1)');box(pad,y+22,Math.max(14,inner*ms/top[0][1]),14,7,blend);
       });
     }
+    highlights.forEach((text,i)=>write(text,pad,canvas.height-120-(highlights.length-1-i)*52,34,600,'#ffffff'));
     const note=m.current?'Up to '+fmtDateShort(new Date().toISOString()):m.busiest?'Busiest day: '+fmtDateShort(m.busiest[0]+'T00:00:00')+', '+fmtDurationShort(m.busiest[1]):'';
     write(note,pad,canvas.height-60,28,500,'#aeb4c4');
     return canvas;
@@ -11531,7 +11578,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('recap-image').hidden=!m.count;
     const stat=(label,value)=>'<div class="stat-box"><div class="stat-value">'+escHtml(String(value))+'</div><div class="stat-label">'+label+'</div></div>';
     const delta=m.total-m.previous,change=m.previous?((delta>=0?'+':'')+Math.round(delta/m.previous*100)+'% playtime'):(m.total?'No earlier playtime':'No change in playtime');
-    result.innerHTML='<div class="stat-grid">'+stat('Total playtime',fmtDurationShort(m.total))+stat('Sessions',m.count)+stat('Games tried for the first time',m.tried)+stat('Days played',m.days)+stat('Finished playthroughs',finished)+stat('Milestones completed',milestones)+stat('Badges unlocked',badges)+'</div><p class="recap-note">'+(m.current?'So far this period; compared with the full previous '+(mode==='year'?'year':'month')+'. ':'Compared with the previous '+(mode==='year'?'year':'month')+'. ')+escHtml(change)+'.</p><h4 class="stats-section-title">Most played</h4><ol class="recap-ranking">'+m.top.slice(0,3).map(([id,ms],i)=>{const game=games.find(g=>g.id===id),sample=sessions.find(s=>s.gameId===id);return '<li><span>'+(i+1)+'. '+escHtml(game?.name||sample?.gameName||'Unknown game')+'</span><span>'+fmtDurationShort(ms)+'</span></li>';}).join('')+'</ol><p class="recap-note">Busiest day: '+escHtml(m.busiest?.[0]?fmtDateShort(m.busiest[0]+'T00:00:00'):'None')+' ('+fmtDurationShort(m.busiest?.[1]||0)+').</p>';
+    result.innerHTML='<div class="stat-grid">'+stat('Total playtime',fmtDurationShort(m.total))+stat('Sessions',m.count)+stat('Games tried for the first time',m.tried)+stat('Days played',m.days)+stat('Finished playthroughs',finished)+stat('Milestones completed',milestones)+stat('Badges unlocked',badges)+'</div><p class="recap-note">'+(m.current?'So far this period; compared with the full previous '+(mode==='year'?'year':'month')+'. ':'Compared with the previous '+(mode==='year'?'year':'month')+'. ')+escHtml(change)+'.</p><h4 class="stats-section-title">Most played</h4><ol class="recap-ranking">'+m.top.slice(0,mode==='year'?5:3).map(([id,ms],i)=>{const game=games.find(g=>g.id===id),sample=sessions.find(s=>s.gameId===id);return '<li><span>'+(i+1)+'. '+escHtml(game?.name||sample?.gameName||'Unknown game')+'</span><span>'+fmtDurationShort(ms)+'</span></li>';}).join('')+'</ol><p class="recap-note">Busiest day: '+escHtml(m.busiest?.[0]?fmtDateShort(m.busiest[0]+'T00:00:00'):'None')+' ('+fmtDurationShort(m.busiest?.[1]||0)+').</p>'+(mode==='year'?recapYearHtml(period):'');
   }
 
   let calendarSelectedDay = todayStr();

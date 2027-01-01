@@ -14,6 +14,7 @@ Unreleased
 - Open a full-screen timer for the running session that keeps the screen on, with Pause and Stop.
 - Hold or right-click the installed app icon to start a session, log a past session or search, where the device supports it.
 - PlayDex asks when a session runs far longer than usual, and lets you enter the time you really stopped.
+- The yearly recap adds hours by month, your best month, longest session, longest run of days, top genre, finished games and a comparison with the year before.
 
 Version 10.6.0
 -------------------
