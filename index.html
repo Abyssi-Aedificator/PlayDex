@@ -7080,6 +7080,8 @@ var EXTRA_ACCENT_PRESETS = {
     <section class="card">
       <div class="upcoming-heading"><h2 class="card-header">Game versions</h2><button class="btn-primary" type="button" id="version-track">+ Track a game</button></div>
       <div id="versions-list"></div>
+      <div class="version-actions"><button class="btn-ghost btn-sm" type="button" id="versions-export">Export CSV</button><button class="btn-ghost btn-sm" type="button" id="versions-import">Import CSV</button><input type="file" id="versions-file" accept=".csv,text/csv" aria-label="Versions CSV file" hidden></div>
+      <p class="backup-hint">Add many versions at once: export the file, fill in one row per version in a spreadsheet, then import it.</p>
     </section>
   </div>
 
@@ -15434,6 +15436,136 @@ var EXTRA_ACCENT_PRESETS = {
     }
   }
   document.getElementById('version-track').addEventListener('click', trackVersionGame);
+  // --- Versions as CSV: one row per version, with its content listed one per line in the last column ---
+  const VERSION_CSV_COLUMNS = ['Game ID', 'Game name', 'Version', 'Version title', 'Start date', 'Quest name', 'Notes', 'Status', 'Status date', 'Content'];
+  function versionContentText(items) {
+    return items.map(({ name, hours, doneOn }) => [name, ...(hours || doneOn || name.includes('|') ? [hours || ''] : []), ...(doneOn || name.includes('|') ? [doneOn || ''] : [])].join(' | ')).join('\n');
+  }
+  function versionsCsv() {
+    // Written as ="1.10" so spreadsheets keep versions and dates as typed instead of turning them into 1.1 or a local date.
+    const exact = value => /^\d[\d.-]*$/.test(value) ? '"=""' + value + '"""' : csvCell(value);
+    const rows = games.filter(tracksVersions).sort((a, b) => compareAlphabeticalTitles(a.name, b.name)).flatMap(game => {
+      const start = [csvCell('game:' + game.id), csvCell(game.name)], list = [...game.versions.list].sort(compareVersions);
+      // A game without versions still gets a row to fill in.
+      return list.length ? list.map(version => [...start, exact(version.number), csvCell(version.title || ''), exact(version.start), csvCell(version.quest || ''), csvCell(version.note || ''),
+        csvCell(version.status === 'done' ? 'Done' : version.status === 'skipped' ? 'Skipped' : 'Open'), exact(version.statusOn || ''), csvCell(versionContentText(version.items))]) :
+        [[...start, ...Array(VERSION_CSV_COLUMNS.length - 2).fill('""')]];
+    });
+    return '\uFEFF' + [VERSION_CSV_COLUMNS.map(csvCell), ...rows].map(row => row.join(',')).join('\r\n');
+  }
+  // Spreadsheets save typed dates in the local order. One date with a day above 12 settles the order for the whole file.
+  function versionDateReader(text) {
+    const local = [...text.matchAll(/(?<![\d./-])(\d{1,2})([/.-])(\d{1,2})\2\d{4}(?!\d)/g)];
+    const dayFirst = local.some(match => +match[1] > 12), monthFirst = local.some(match => +match[3] > 12);
+    return raw => {
+      const iso = raw.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/), other = raw.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{4})$/);
+      if (!iso && other && dayFirst === monthFirst) throw Error('it is unclear which part of ' + raw + ' is the day. Write dates as YYYY-MM-DD.');
+      const parts = iso ? iso.slice(1) : other ? dayFirst ? [other[4], other[3], other[1]] : [other[4], other[1], other[3]] : [];
+      const date = parts.map(part => part.padStart(2, '0')).join('-');
+      if (!milestoneValidDate(date)) throw Error(raw + ' is not a valid date. Write dates as YYYY-MM-DD.');
+      return date;
+    };
+  }
+  // Works on a copy and reports every problem at once. Blank cells and unlisted content never remove anything.
+  function planVersionImport(data) {
+    const library = structuredClone(games), changes = [], errors = [], seen = new Set(), started = new Set(), key = text => text.trim().toLowerCase();
+    if (data.length && !Object.hasOwn(data[0], 'version')) throw Error('This file has no Version column. Use Export CSV to get the right columns.');
+    const readDate = versionDateReader(data.map(entry => [entry['start date'], entry['status date'], entry.content].join('\n')).join('\n'));
+    data.forEach((entry, index) => {
+      const value = column => (entry[column] || '').replace(/^="(.*)"$/s, '$1').replace(/\r\n?/g, '\n').trim();
+      const limited = (column, max, label) => { const text = value(column); if (text.length > max) throw Error(label + ' can have up to ' + max + ' characters.'); return text; };
+      try {
+        const name = value('name'), id = value('game id').replace(/^game:/, '');
+        if (!Object.keys(entry).some(column => !['game id', 'name'].includes(column) && value(column))) return;
+        const named = library.filter(game => key(game.name) === key(name)), game = library.find(item => id && item.id === id) || (named.length === 1 ? named[0] : null);
+        if (!game) throw Error(!name ? 'enter a game name.' : named.length ? 'several games are called ' + name + '. Fill in the Game ID from an export.' : name + ' is not in your library. Add it in Games first.');
+        if (game.archived) throw Error(game.name + ' is archived or dropped. Restore it first.');
+        const number = limited('version', 20, 'Version'), title = limited('version title', 80, 'Version title'), quest = limited('quest name', 120, 'Quest name'), note = limited('notes', 1000, 'Notes');
+        if (!number) throw Error('enter a version number.');
+        const list = game.versions?.list || [], matches = list.filter(version => key(version.number) === key(number)), original = matches[0];
+        if (matches.length > 1) throw Error(game.name + ' has more than one version ' + number + '. Rename one in PlayDex first.');
+        const identity = game.id + '\n' + key(number);
+        if (seen.has(identity)) throw Error('version ' + number + ' of ' + game.name + ' is listed twice.');
+        seen.add(identity);
+        const start = value('start date') ? readDate(value('start date')) : original?.start;
+        if (!original) {
+          const missing = [[title, 'a version title'], [start, 'a start date'], [quest, 'a quest name']].filter(([text]) => !text).map(([, label]) => label);
+          if (missing.length) throw Error('version ' + number + ' needs ' + missing.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.');
+        }
+        const version = original ? structuredClone(original) : { id:uid(), items:[] }, fields = [];
+        const set = (field, text, label) => { if (text && version[field] !== text) { version[field] = text; fields.push(label); } };
+        if (!original) version.number = number;
+        set('title', title, 'title'); set('start', start, 'start date'); set('quest', quest, 'quest name'); set('note', note, 'notes');
+        // A leftover end date before the new start would fail validation.
+        if (version.end < version.start) delete version.end;
+        const status = key(value('status')), statusOn = value('status date') ? readDate(value('status date')) : '';
+        if (!['', 'open', 'done', 'skipped'].includes(status)) throw Error('Status must be Open, Done or Skipped.');
+        if (statusOn && (status === 'open' || !status && !version.status)) throw Error('a Status date needs the status Done or Skipped.');
+        if (status === 'open' && version.status) { delete version.status; delete version.statusOn; fields.push('status'); }
+        else if (status && status !== 'open' && status !== version.status) { version.status = status; delete version.statusOn; fields.push('status'); }
+        set('statusOn', statusOn, 'status date');
+        const used = new Set(); let added = 0, updated = 0;
+        for (const line of value('content').split('\n').map(text => text.trim()).filter(Boolean)) {
+          // The last two parts are hours and the done date, so a name may contain the separator when both are present.
+          const parts = line.split('|').map(text => text.trim()), done = parts.length > 2 ? parts.pop() : '', raw = parts.length > 1 ? parts.pop().replace(/\s*h$/i, '') : '', itemName = parts.join(' | ');
+          const hours = /^\d+([.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
+          if (!itemName || itemName.length > 120) throw Error('each content name needs 1 to 120 characters.');
+          if (raw && !(hours > 0 && hours <= 1000)) throw Error('the hours for ' + itemName + ' must be a number above 0, such as 2.5.');
+          const doneOn = !done ? '' : key(done) === 'done' ? todayStr() : readDate(done);
+          let item = version.items.find(old => !used.has(old.id) && key(old.name) === key(itemName));
+          const before = JSON.stringify(item);
+          if (!item) { item = { id:uid(), name:itemName, kind:'other' }; version.items.push(item); }
+          used.add(item.id);
+          if (raw) item.hours = hours;
+          if (doneOn && !(item.doneOn && key(done) === 'done')) item.doneOn = doneOn;
+          if (!before) added++; else if (JSON.stringify(item) !== before) updated++;
+        }
+        if (version.items.length > 200) throw Error('a version can list up to 200 items.');
+        if (added) fields.push(versionCount(added, 'item') + ' added');
+        if (updated) fields.push(versionCount(updated, 'item') + ' updated');
+        if (original && !fields.length) return;
+        const next = original ? list.map(item => item === original ? version : item) : [...list, version];
+        const versions = { ...game.versions, enabled:true, list:next };
+        if (!validVersions(versions)) throw Error(next.length > 500 ? 'a game can have up to 500 versions.' : 'version ' + number + ' could not be read.');
+        if (!game.versions?.enabled) started.add(game.name);
+        game.versions = versions;
+        changes.push({ game:game.name, version, isNew:!original, fields, added });
+      } catch (error) { errors.push('Row ' + (index + 2) + ': ' + error.message); }
+    });
+    return { library, changes, errors, started:[...started] };
+  }
+  async function importVersionsCsv(file) {
+    const bytes = await file.arrayBuffer();
+    let text;
+    // Excel's plain CSV format is not UTF-8.
+    try { text = new TextDecoder('utf-8', { fatal:true }).decode(bytes); } catch { text = new TextDecoder('windows-1252').decode(bytes); }
+    const snapshot = JSON.stringify(games), { library, changes, errors, started } = planVersionImport(parseGameDetailsCsv(text));
+    const list = rows => '<div class="play-order-choices">' + rows.map(row => '<div class="play-order-choice"><span>' + escHtml(row) + '</span></div>').join('') + '</div>';
+    if (errors.length) {
+      d2Edit('Fix the file first', '<p class="backup-hint">Nothing was imported. Correct ' + (errors.length === 1 ? 'this row' : 'these ' + errors.length + ' rows') + ' and import the file again.</p>' + list(errors), () => {}, 'OK', null, { acknowledge:true, startAtTop:true });
+      return;
+    }
+    if (!changes.length) { toast('No version changes found.'); return; }
+    const added = changes.filter(change => change.isNew).length, updated = changes.length - added;
+    d2Edit('Import versions', '<p class="backup-hint">' + [added ? versionCount(added, 'new version') : '', updated ? versionCount(updated, 'updated version') : ''].filter(Boolean).join(' \u00b7 ') + '. Check the dates before importing. Nothing is removed.</p>' +
+      (started.length ? '<p class="backup-hint">Starts tracking: ' + escHtml(started.join(', ')) + '.</p>' : '') +
+      list(changes.map(({ game, version, isNew, fields, added:items }) => game + ' \u00b7 ' + versionName(version) + ' \u00b7 ' + fmtDateShort(version.start + 'T12:00:00') + ' \u00b7 ' + (isNew ? 'New, ' + versionCount(items, 'item') : 'Changes: ' + fields.join(', ')))), () => {
+      if (JSON.stringify(games) !== snapshot) throw Error('Your library changed. Import the file again to review it.');
+      d2SaveLibrary(library);
+      toast(versionCount(changes.length, 'version') + ' imported');
+    }, 'Import', null, { startAtTop:true });
+  }
+  document.getElementById('versions-export').addEventListener('click', () => {
+    triggerDownload('playdex-versions-' + todayStr() + '.csv', new Blob([versionsCsv()], { type:'text/csv;charset=utf-8' }));
+    toast('Versions exported as CSV');
+  });
+  const versionsFile = document.getElementById('versions-file');
+  document.getElementById('versions-import').addEventListener('click', () => versionsFile.click());
+  versionsFile.addEventListener('change', async () => {
+    const file = versionsFile.files[0]; versionsFile.value = '';
+    if (!file) return;
+    try { await importVersionsCsv(file); } catch (error) { toast(error.message); }
+  });
   document.getElementById('export-calendar').addEventListener('click', () => {
     const events = calendarEvents();
     if (!events.length) { toast('No upcoming dates to export.'); return; }
@@ -17899,6 +18031,11 @@ var EXTRA_ACCENT_PRESETS = {
     URL.revokeObjectURL(url);
   }
 
+  function csvCell(value) {
+    let text=String(value);
+    if(/^['=+@-]/.test(text))text="'"+text;
+    return '"'+text.replace(/"/g,'""')+'"';
+  }
   function parseGameDetailsCsv(text) {
     text=text.replace(/^\uFEFF/,'').replace(/^(?:[^\S\r\n]*(?:\r\n|\r|\n))+/, '');
     const header=text.split(/\r\n|\r|\n/,1)[0];
@@ -18048,13 +18185,8 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
   document.getElementById('export-game-genres').onclick=()=>{
-    const escape=value=>{
-      let text=String(value);
-      if(/^['=+@-]/.test(text))text="'"+text;
-      return '"'+text.replace(/"/g,'""')+'"';
-    };
     const rows=[gameCsvColumns,...games.slice().sort((a,b)=>compareAlphabeticalTitles(a.name,b.name)).map(gameCsvValues)];
-    const csv='\uFEFF'+rows.map(row=>row.map(escape).join(',')).join('\r\n');
+    const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
     triggerDownload('playdex-games-'+todayStr()+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
     toast('Games exported as CSV');
   };

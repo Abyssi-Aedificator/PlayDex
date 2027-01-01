@@ -119,6 +119,10 @@ When adding a version, use the suggested start date, based on how long the previ
 
 Today lists versions about to start or end, except while a timer is running. After a session on a tracked game, tick off what you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
 
+To add many versions at once, use **Export CSV** and **Import CSV** at the bottom of the Versions tab. The file has one row per version. New versions need a game name, version, version title, start date and quest name; leave **Game ID** blank unless two games share a name. Games must already be in your library, and importing starts tracking them. **Status** is Open, Done or Skipped. In **Content**, write one item per line as `Name | hours | done date`, for example `Main story | 2.5`. Hours and the done date are optional. Write dates as `YYYY-MM-DD`.
+
+Rows match existing versions by game and version number. Blank cells and content you leave out are never removed. A preview lists every change first, and if any row has a problem nothing is imported.
+
 Versions are included in backups and Dropbox sync.
 
 ## Personal milestones
