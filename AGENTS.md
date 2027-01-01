@@ -289,6 +289,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `searchLibrary()` builds the header search results from saved records on each input; never store an index. The search opens as a native `<dialog>`, which must close before a result opens an app modal, because modals render beneath the top layer. Letter shortcuts stay off while any `dialog[open]` exists.
 - The full-screen timer is a `<dialog>` driven by `updateFocusTimer()` in the timer loop. It closes itself when the session ends or any `.modal-overlay` opens, because alerts render beneath it. Enter full screen before `showModal()`.
 - Manifest `shortcuts` open `#start`, `#log` and `#search`, handled by `runLaunchShortcut()` after the boot splash and on `hashchange`. Keep the manifest URLs and that list in step; `#gacha` belongs to notifications.
+- `checkForgottenTimer()` shares the idle reminder dialog and uses active time, so paused sessions never trigger it. Answers stay in the device-only `playdex.forgotten-check` key. `stopSession(stopAt)` trims pauses to an earlier stop; called without a number it stops now.
 
 ## Release notes
 

@@ -467,6 +467,11 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .search-hit:hover { background:var(--surface2); }
   .search-hit small { display:block; margin-top:2px; color:var(--text2); font-size:.76rem; }
   .search-more { margin-bottom:6px; }
+  #idle-reminder-modal .modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #idle-reminder-modal .modal-actions button { width:100%; min-height:44px; margin:0; }
+  #idle-reminder-text { font-size:.9rem; line-height:1.5; letter-spacing:0; text-transform:none; overflow-wrap:anywhere; }
+  .forgotten-intro { margin:0 0 20px; }
+  :root #forgotten-time .cal-popover.time-popover { left:0; right:auto; transform:none; translate:none; animation:none; box-sizing:border-box; }
   #focus-timer-open { width:100%; margin-top:10px; }
   #focus-timer { position:fixed; inset:0; margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; box-sizing:border-box; border:0; padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:#000; color:#fff; font-family:inherit; }
   #focus-timer[open] { display:flex; flex-direction:column; justify-content:space-between; gap:12px; }
@@ -6090,7 +6095,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 #feature-editor { z-index:1200; }
 #feature-editor .modal { width:100%; max-width:700px; max-height:calc(100dvh - 32px); overflow:auto; }
 #feature-editor .modal.compact-confirmation { max-width:460px; }
-#general-date .cal-popover,#d2-objective-date .cal-popover,#upcoming-date .cal-popover { position:relative; inset:auto; width:100%; max-width:336px; margin-top:8px; }
+#forgotten-date .cal-popover,#forgotten-time .cal-popover.time-popover,#general-date .cal-popover,#d2-objective-date .cal-popover,#upcoming-date .cal-popover { position:relative; inset:auto; width:100%; max-width:336px; margin-top:8px; }
 .d2-section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 .d2-section-head h4 { margin:0; font-size:13px; }
 .d2-section-head [data-d2="run-hltb"] { position:relative; top:-4px; }
@@ -7252,6 +7257,11 @@ var EXTRA_ACCENT_PRESETS = {
         </div>
       </div>
       <div class="backup-hint" style="margin-top:8px;">If a running session goes idle this long, PlayDex asks whether to pause or stop it.</div>
+      <label class="dbx-toggle" style="margin-top:14px;">
+        <input type="checkbox" id="setForgottenCheck">
+        <span class="dbx-toggle-label">Ask about a forgotten timer</span>
+      </label>
+      <div class="backup-hint" style="margin-top:8px;">When a session runs far longer than your usual ones, PlayDex asks if you are still playing and lets you enter the real stop time.</div>
     </div>
     <div class="card">
       <div class="card-header">Game list</div>
@@ -7911,6 +7921,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="modal-actions" style="flex-wrap:wrap;">
       <button class="btn-ghost" id="idle-still">I'm still here</button>
       <button class="btn-ghost" id="idle-pause">Pause</button>
+      <button class="btn-ghost" id="idle-earlier">I stopped earlier</button>
       <button class="btn btn-stop" id="idle-stop" style="padding:8px 16px;font-size:0.85rem;">Stop session</button>
     </div>
   </div>
@@ -9046,6 +9057,7 @@ var EXTRA_ACCENT_PRESETS = {
     for (const [id, key] of [['setTabTitle', 'tabTitle'], ['setTargetNotif', 'targetNotif'], ['setStalePrompt', 'stalePrompt']]) {
       document.getElementById(id).checked = !!settings[key];
     }
+    document.getElementById('setForgottenCheck').checked = settings.forgottenCheck !== false;
     idlePresetBtns.forEach(b => b.classList.toggle('on', Number(b.dataset.idle) === (settings.idleRemindMin || 0)));
     stalePresetBtns.forEach(b => b.classList.toggle('on', Number(b.dataset.days) === (settings.staleDays || 0)));
     weekStartPresetBtns.forEach(b => b.classList.toggle('on', b.dataset.weekstart === (settings.weekStartsOn || 'monday')));
@@ -10112,13 +10124,19 @@ var EXTRA_ACCENT_PRESETS = {
   });
 
   // --- Stop session ---
-  function stopSession() {
+  // stopAt lets a forgotten timer end at the real stop time; clicks pass an event, which means now.
+  function stopSession(stopAt) {
     if (!activeSession) return;
     checkStorageFresh();
-    const now = new Date();
+    const now = new Date(typeof stopAt === 'number' ? stopAt : Date.now());
     const nowMs = now.getTime();
     const stopped = structuredClone(activeSession);
     stopped.stop = now.toISOString();
+    if (typeof stopAt === 'number') {
+      stopped.pauses = (stopped.pauses || []).filter(pause => Date.parse(pause.from) < nowMs)
+        .map(pause => Date.parse(pause.to) > nowMs ? { from: pause.from, to: now.toISOString() } : pause);
+      if (stopped.pausedAt && Date.parse(stopped.pausedAt) >= nowMs) stopped.pausedAt = null;
+    }
     stopped.durationMs = nowMs - new Date(stopped.start).getTime() - totalPausedMs(stopped, nowMs);
     if (stopped.pausedAt) {
       stopped.pauses = stopped.pauses || [];
@@ -17136,6 +17154,62 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     const m = Math.max(1, Math.round(ms / 60000));
     return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + ' min';
   };
+  // A timer counts as possibly forgotten at three times the usual session, between 4 and 10 hours.
+  const HOUR_MS = 3600000;
+  let forgottenAsked = '', lastForgottenCheck = 0;
+  function typicalSessionMs() {
+    const recent = sessions.filter(session => session.stop !== null && session.durationMs > 0)
+      .sort((a, b) => Date.parse(b.start) - Date.parse(a.start)).slice(0, 50).map(session => session.durationMs).sort((a, b) => a - b);
+    return recent.length < 5 ? 2 * HOUR_MS : recent[Math.floor(recent.length / 2)];
+  }
+  function forgottenLimitMs() { return Math.min(10 * HOUR_MS, Math.max(4 * HOUR_MS, typicalSessionMs() * 3)); }
+  function forgottenAnswer() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('playdex.forgotten-check'));
+      return saved?.id === activeSession?.id && Number.isFinite(saved.askAt) ? saved.askAt : 0;
+    } catch { return 0; }
+  }
+  function saveForgottenAnswer() {
+    if (!activeSession) return;
+    const askAt = activeElapsedMs(activeSession, Date.now()) + forgottenLimitMs();
+    try { localStorage.setItem('playdex.forgotten-check', JSON.stringify({ id: activeSession.id, askAt })); } catch { /* It may ask again after a reload. */ }
+  }
+  function checkForgottenTimer() {
+    if (settings.forgottenCheck === false || !activeSession || activeSession.pausedAt || document.hidden) return;
+    const now = Date.now();
+    if (now - lastForgottenCheck < 1000) return;
+    lastForgottenCheck = now;
+    const elapsed = activeElapsedMs(activeSession, now);
+    if (elapsed < 4 * HOUR_MS || document.getElementById('boot-splash') || document.querySelector('.modal-overlay.open, dialog[open]:not(#focus-timer)')) return;
+    const askAt = Math.max(forgottenLimitMs(), forgottenAnswer());
+    // Escape closes the question without an answer; ask again only after the next step or launch.
+    if (elapsed < askAt || forgottenAsked === activeSession.id + askAt) return;
+    forgottenAsked = activeSession.id + askAt;
+    idlePrompted = true;
+    document.getElementById('idle-reminder-text').textContent = (activeSession.gameName || 'Your session') + ' has been running for ' + fmtDurationShort(elapsed) + ', much longer than usual.';
+    IDLE_MODAL.classList.add('open');
+    document.getElementById('idle-still').focus();
+  }
+  function openEarlierStop() {
+    const session = activeSession;
+    if (!session) return;
+    const start = Date.parse(session.start), guess = Math.min(Date.now(), start + typicalSessionMs());
+    d2Edit('When did you stop?', '<p class="backup-hint forgotten-intro">' + escHtml(session.gameName || 'This session') + ' started ' + escHtml(fmtDateShort(session.start) + ' at ' + fmtTime(session.start)) + '. Time after your answer will not count.</p>' +
+      '<div class="field-group"><label id="forgotten-date-label">Date</label>' + milestoneCalendarMarkup('forgotten-date', 'forgotten-date-label') + '</div>' +
+      '<div class="field-group"><label>Time</label><div class="cal-field time-field" id="forgotten-time"></div></div>', () => {
+      if (activeSession?.id !== session.id) throw Error('This session is no longer running.');
+      const value = getCalDateTime(dateField, timeField);
+      if (!value) throw Error('Choose a date and a time.');
+      // The fields hold whole minutes, so a stop within the starting minute keeps one second of play.
+      const at = value === localDateTime(session.start).slice(0, 16) ? start + 1000 : Date.parse(value);
+      if (at <= start) throw Error('The stop time must be after the session started.');
+      if (at > Date.now()) throw Error('The stop time cannot be in the future.');
+      setTimeout(() => { if (activeSession?.id === session.id) stopSession(at); });
+    }, 'Stop session', null, { onClose: () => { mxFieldRegistry.delete('forgotten-date'); mxFieldRegistry.delete('forgotten-time'); } });
+    document.getElementById('forgotten-time').innerHTML = document.getElementById('add-session-time').innerHTML;
+    const dateField = createCalField('forgotten-date'), timeField = createTimeField('forgotten-time');
+    setCalDateTime(dateField, timeField, new Date(guess).toISOString());
+  }
   function checkIdle() {
     if (!activeSession || activeSession.pausedAt) return;
     const limit = (settings.idleRemindMin || 0) * 60000;
@@ -17151,7 +17225,8 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       try { new Notification('PlayDex \u2014 Still playing?', { body: (activeSession.gameName || 'Session') + ' has been idle for about ' + fmtIdle(idle), tag: 'playdex-idle' }); } catch (_) {}
     }
   }
-  const dismissIdle = () => { markActivity(); IDLE_MODAL.classList.remove('open'); };
+  const dismissIdle = () => { markActivity(); saveForgottenAnswer(); IDLE_MODAL.classList.remove('open'); };
+  document.getElementById('idle-earlier').addEventListener('click', () => { markActivity(); IDLE_MODAL.classList.remove('open'); openEarlierStop(); });
   document.getElementById('idle-still').addEventListener('click', dismissIdle);
   document.getElementById('idle-pause').addEventListener('click', () => { dismissIdle(); if (activeSession && !activeSession.pausedAt) togglePause(); });
   document.getElementById('idle-stop').addEventListener('click', () => { dismissIdle(); if (activeSession) stopSession(); });
@@ -17160,6 +17235,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   // --- Live timer ---
   function updateTimer() {
     checkIdle();
+    checkForgottenTimer();
     const countdownNow = Date.now();
     if (countdownNow - lastCountdownUpdate >= 15000) {
       lastCountdownUpdate = countdownNow;
@@ -17372,6 +17448,9 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     b.classList.toggle('on', (settings.idleRemindMin || 0) === Number(b.dataset.idle));
     b.addEventListener('click', () => applyIdlePreset(Number(b.dataset.idle)));
   });
+
+  document.getElementById('setForgottenCheck').checked = settings.forgottenCheck !== false;
+  document.getElementById('setForgottenCheck').addEventListener('change', event => { settings.forgottenCheck = event.target.checked; saveSettings(settings); });
 
   // --- Settings: Week start ---
   const weekStartPresetBtns = Array.prototype.slice.call(document.querySelectorAll('#week-start-presets .target-opt'));

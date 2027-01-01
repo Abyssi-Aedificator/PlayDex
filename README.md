@@ -53,6 +53,8 @@ Use the **Search** button in the header, or **Ctrl+K**, to search games, playthr
 
 While a session runs, **Full-screen timer** on Today shows a large clock with Pause and Stop, and keeps the screen on where the browser allows it.
 
+If a session runs about three times longer than your usual ones (between 4 and 10 hours), PlayDex asks whether you are still playing when you open it. Choose **I stopped earlier** to enter the real stop time. Turn this off under **Settings → Session tracking → Live session**.
+
 ### Weekly rotation
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.

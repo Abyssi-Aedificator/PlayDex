@@ -13,6 +13,7 @@ Unreleased
 - Search games, playthroughs, milestones, upcoming games, notes and sessions together from the header or with Ctrl+K.
 - Open a full-screen timer for the running session that keeps the screen on, with Pause and Stop.
 - Hold or right-click the installed app icon to start a session, log a past session or search, where the device supports it.
+- PlayDex asks when a session runs far longer than usual, and lets you enter the time you really stopped.
 
 Version 10.6.0
 -------------------
