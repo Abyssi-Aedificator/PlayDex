@@ -49,7 +49,7 @@ Use the **Notes** tab to write and save a general note. It is included in backup
 
 **Stats → Backlog analytics** shows known remaining or reference estimates, games never played, longest since last play, and changes recorded on this device. **Play order → Series forecast** lists each series of two or more connected games by its first game and estimates its finish date at the weekly budget. Every unfinished game in a listed series needs both Main Story and Main + Extra estimates. Games without an open playthrough use their full saved HLTB reference estimates, when available.
 
-Use the **Search** button in the header, or **Ctrl+K**, to search games, playthroughs, milestones, Upcoming entries, the general note, and sessions together. Sessions can also be found by date. Choose a result to open it.
+Use the **Search** button in the header, or **Ctrl+K**, to search games, playthroughs, milestones, versions, Upcoming entries, the general note, and sessions together. Sessions can also be found by date. Choose a result to open it.
 
 While a session runs, **Full-screen timer** on Today shows a large clock with Pause and Stop, and keeps the screen on where the browser allows it.
 
@@ -105,6 +105,10 @@ Add each version with its number, start date, and optional title, last day and n
 Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
 
 **Change goal** sets when to finish the versions that are already out: before the next version, by the current version's last day, by your own date, or no goal. The pace divides the hours left by the time left, today included, and rises when an event ends sooner. Content without hours is not counted. **Suggested order** lists content that ends soon first, then works from the oldest version with its story first. A warning appears when the pace does not fit your weekly capacity. **Plan … in Weekly rotation** opens the planner with the pace rounded up to whole hours; choose **Save plan** to keep it. The game must be **Playing**.
+
+When adding a version, use the suggested dates, based on how long the previous version lasted, and **Copy content list from** an earlier version. Check suggested dates against the game's announcement. **Finished and skipped** shows when each version was finished and whether that was on time or how many days late.
+
+Today lists versions about to start or end and content about to expire, except while a timer is running. After a session on a tracked game, tick off what you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
 
 Versions are included in backups and Dropbox sync.
 

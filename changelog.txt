@@ -1,7 +1,7 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 11.0.0
 -------------------
 - Set yearly goals for games finished and hours played in Profile, and see whether you are ahead or behind.
 - Quests now cover one of each kind, match how much you usually play, and include one based on your own games.
@@ -21,6 +21,8 @@ Unreleased
 - Track version updates for live games in the new Versions tab: list each version's content, tick off what you finish, and see what is left and when it ends.
 - Set a catch-up goal in Versions to see the hours you need each week and a suggested order, then use that pace in your Weekly rotation.
 - In Material 3, empty date fields no longer show their label on top of the date format.
+- Today shows versions and events about to start or end, and you can tick off what you finished right after a session.
+- Add versions faster by copying an earlier content list and using suggested dates, find versions in search, and see which ones you finished on time or late.
 
 Version 10.6.0
 -------------------
