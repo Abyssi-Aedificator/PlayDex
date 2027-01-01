@@ -286,6 +286,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `installApp()` serves both the header button (hidden below 600px) and `#settings-install`.
 - The Today backup reminder keeps `{days,savedAt,snoozedUntil}` in the device-only `playdex.backup-reminder` key, never in settings. Its **Save backup** button is the only full JSON export: the user removed the standalone Settings export, so do not add it back unasked. A connected, unchanged Dropbox library counts as backed up.
 - `drawRecapImage()` uses `recapMetrics()` and `recapCounts()` so the picture always matches the recap card. Never draw covers on it: linked images taint the canvas and block export.
+- `searchLibrary()` builds the header search results from saved records on each input; never store an index. The search opens as a native `<dialog>`, which must close before a result opens an app modal, because modals render beneath the top layer. Letter shortcuts stay off while any `dialog[open]` exists.
 
 ## Release notes
 

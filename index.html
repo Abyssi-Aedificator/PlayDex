@@ -445,6 +445,28 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .comparison-table th,.comparison-table td { padding:10px 5px; border-bottom:1px solid var(--border); text-align:right; overflow-wrap:anywhere; }
   .comparison-table th:first-child { text-align:left; color:var(--text2); font-weight:500; }
   .comparison-table thead th { color:var(--accent); }
+  .header-icon-btn { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:36px; height:36px; padding:0; border:1px solid transparent; border-radius:50%; background:transparent; color:var(--text2); cursor:pointer; }
+  .header-icon-btn:hover { background:var(--surface2); color:var(--text); }
+  header .app-title { flex-shrink:0; }
+  .header-actions { min-width:0; }
+  #update-available { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  @media(max-width:359px) { header :is(.version-badge,.mx-page-title) { display:none!important; } }
+  @media(max-width:599px) {
+    header:has(#update-available:not([hidden])) :is(.version-badge,.mx-page-title,#sync-btn > span) { display:none!important; }
+    #sync-btn { flex-shrink:0; }
+  }
+  .search-dialog { position:fixed; inset:0; margin:6dvh auto auto; width:min(600px,calc(100vw - 24px)); max-height:82dvh; box-sizing:border-box; padding:16px; border:1px solid var(--border); border-radius:18px; background:var(--bg); color:var(--text); box-shadow:var(--shadow); font-family:inherit; }
+  .search-dialog[open] { display:flex; flex-direction:column; }
+  .search-dialog::backdrop { background:rgba(0,0,0,.6); }
+  .search-dialog-row { display:flex; gap:8px; align-items:center; }
+  .search-dialog-row input { flex:1; min-width:0; margin:0; }
+  .search-dialog #search-status { margin:10px 2px 0; }
+  #search-results { overflow-y:auto; overscroll-behavior:contain; min-height:0; }
+  #search-results h3 { margin:16px 2px 6px; font-size:.78rem; color:var(--text2); }
+  .search-hit { display:block; width:100%; box-sizing:border-box; min-height:44px; padding:9px 12px; margin:0 0 6px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font:inherit; font-size:.88rem; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+  .search-hit:hover { background:var(--surface2); }
+  .search-hit small { display:block; margin-top:2px; color:var(--text2); font-size:.76rem; }
+  .search-more { margin-bottom:6px; }
   .recap-note { color:var(--text2); font-size:.75rem; line-height:1.5; margin:10px 0; }
   #recap-image { width:100%; margin-top:14px; }
   #recap-image[hidden] { display:none; }
@@ -6440,6 +6462,7 @@ var EXTRA_ACCENT_PRESETS = {
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
+  <button type="button" id="search-open" class="header-icon-btn" aria-label="Search PlayDex" title="Search PlayDex" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
   <button id="sync-btn" class="sync-btn" title="Connect Dropbox to sync">
     <svg class="sync-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M17 2l3 3-3 3M7 22l-3-3 3-3"/><path d="M20 5H9a5 5 0 0 0-5 5M4 19h11a5 5 0 0 0 5-5"/></svg>
     <span>Sync</span>
@@ -7309,6 +7332,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="shortcut-list">
         <div class="shortcut-row"><kbd>S</kbd><span>Start or stop a session</span></div>
         <div class="shortcut-row"><kbd>/</kbd><span>Focus the Games search</span></div>
+        <div class="shortcut-row"><kbd>Ctrl K</kbd><span>Search everything</span></div>
         <div class="shortcut-row"><kbd>T</kbd><span>Today</span></div>
         <div class="shortcut-row"><kbd>G</kbd><span>Games</span></div>
         <div class="shortcut-row"><kbd>O</kbd><span>Top</span></div>
@@ -7913,6 +7937,12 @@ var EXTRA_ACCENT_PRESETS = {
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
+
+<dialog class="search-dialog" id="search-dialog" aria-label="Search PlayDex">
+  <div class="search-dialog-row"><input type="text" id="search-all" aria-label="Search games, sessions, milestones and notes" placeholder="Search everything..." maxlength="80" autocomplete="off"><button type="button" class="btn-ghost" id="search-close">Close</button></div>
+  <p class="backup-hint" id="search-status" role="status"></p>
+  <div id="search-results"></div>
+</dialog>
 
 <div class="modal-overlay" id="overlap-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlap-title"><h3 id="overlap-title">Overlapping session</h3><p class="backup-hint">These times overlap existing sessions. Cancel to adjust the times, or keep both if the overlap is intentional.</p><ul class="overlap-list" id="overlap-list"></ul><div class="modal-actions"><button class="btn-ghost" id="overlap-cancel">Cancel</button><button class="btn-primary" id="overlap-keep">Keep both</button></div></div></div>
 
@@ -9557,6 +9587,7 @@ var EXTRA_ACCENT_PRESETS = {
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
+    if(document.querySelector('dialog[open]'))return;
     if(document.getElementById('play-order-filter-sheet').open||t.closest?.('#play-order-filter-panel'))return;
     const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     const openModals = document.querySelectorAll('.modal-overlay.open');
@@ -9579,6 +9610,113 @@ var EXTRA_ACCENT_PRESETS = {
       return;
     }
     if (SHORTCUT_TABS[k] && tabHasData(SHORTCUT_TABS[k])) goTab(SHORTCUT_TABS[k]);
+  });
+
+  // --- Search everything ---
+  // Results are built from the saved library on each search and never stored.
+  const searchDialog = document.getElementById('search-dialog');
+  const searchExpanded = new Set();
+  let searchHits = [];
+  function searchText(value) { return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); }
+  function searchLibrary(query) {
+    const words = searchText(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const matches = (...parts) => { const text = searchText(parts.join(' ')); return words.every(word => text.includes(word)); };
+    const openGame = (gameId, runId) => () => { if (runId) playthroughUI.selection.set(gameId, runId); openDashboard(gameId); };
+    const openSection = (tab, id) => () => { goTab(tab); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'center' })); };
+    const gameHits = [], runHits = [], milestoneHits = [], gameNames = new Map();
+    const addMilestones = (items, owner, open) => {
+      for (const item of items || []) {
+        const steps = (item.checklist || []).map(step => step.name);
+        if (matches(item.name, ...steps)) milestoneHits.push({ title: item.name, detail: owner + (item.completedAt ? ' \u00b7 Completed' : ''), open });
+      }
+    };
+    for (const game of games) {
+      gameNames.set(game.id, game.name);
+      if (matches(game.name, game.genre, game.subgenre, game.platform, ...(game.tags || []))) {
+        gameHits.push({ title: game.name, detail: [GAME_STATUS_LABELS[gameLibraryStatus(game)], game.platform, game.genre].filter(Boolean).join(' \u00b7 '), open: openGame(game.id), first: matches(game.name) });
+      }
+      addMilestones(game.milestones, game.name, openGame(game.id));
+      for (const run of game.playthroughs || []) {
+        if (matches(run.name)) runHits.push({ title: run.name, detail: game.name + (run.finishedAt ? ' \u00b7 Finished' : ''), open: openGame(game.id, run.id) });
+        addMilestones(run.content?.base?.milestones, game.name + ' \u00b7 ' + run.name, openGame(game.id, run.id));
+      }
+    }
+    gameHits.sort((a, b) => b.first - a.first || compareAlphabeticalTitles(a.title, b.title));
+    addMilestones(settings.generalMilestones, 'General milestone', openSection('games', 'general-milestones'));
+    const upcomingHits = (settings.upcomingGames || []).filter(item => matches(item.name))
+      .map(item => ({ title: item.name, detail: 'Releases ' + fmtDateShort(item.releaseDate + 'T00:00:00'), open: openSection('upcoming', 'upcoming-list') }));
+    const noteHits = (settings.generalNote || '').split('\n').filter(line => line.trim() && matches(line))
+      .map(line => ({ title: line.trim().slice(0, 160), detail: 'General note', open: () => {
+        goTab('notes');
+        const field = document.getElementById('general-note'), at = field.value.indexOf(line);
+        field.focus();
+        if (at >= 0) field.setSelectionRange(at, at + line.length);
+      } }));
+    const sessionHits = sessions.filter(session => {
+      const date = new Date(session.start);
+      return matches(gameNames.get(session.gameId) || session.gameName, fmtDate(session.start), fmtDateShort(session.start), date.toLocaleDateString(undefined, { weekday: 'long', month: 'long' }));
+    }).sort((a, b) => Date.parse(b.start) - Date.parse(a.start)).map(session => ({
+      title: gameNames.get(session.gameId) || session.gameName || 'Unknown game',
+      detail: fmtDateShort(session.start) + ', ' + fmtTime(session.start) + ' \u00b7 ' + (session.stop === null ? 'Running now' : fmtDurationShort(session.durationMs)),
+      open: () => {
+        const current = sessions.find(entry => entry.id === session.id);
+        if (!current) toast('This session no longer exists.');
+        else if (current.stop === null) goTab('today');
+        else openEditSessionModal(current);
+      }
+    }));
+    return [['Games', gameHits], ['Playthroughs', runHits], ['Milestones', milestoneHits], ['Upcoming', upcomingHits], ['Notes', noteHits], ['Sessions', sessionHits]].filter(([, hits]) => hits.length);
+  }
+  function renderSearch() {
+    const query = document.getElementById('search-all').value, groups = searchLibrary(query);
+    const total = groups.reduce((sum, [, hits]) => sum + hits.length, 0);
+    searchHits = [];
+    document.getElementById('search-status').textContent = !query.trim() ? 'Find games, playthroughs, milestones, upcoming games, notes and sessions. You can also type a date, such as ' + todayStr() + '.'
+      : total ? total + (total === 1 ? ' result' : ' results') : 'Nothing found.';
+    document.getElementById('search-results').innerHTML = groups.map(([label, hits]) => {
+      const limit = searchExpanded.has(label) ? 100 : 5, shown = hits.slice(0, limit);
+      return '<section><h3>' + label + ' (' + hits.length + ')</h3>' + shown.map(hit =>
+        '<button type="button" class="search-hit" data-search-hit="' + (searchHits.push(hit) - 1) + '">' + escHtml(hit.title) + '<small>' + escHtml(hit.detail) + '</small></button>').join('') +
+        (hits.length <= limit ? '' : limit === 5 ? '<button type="button" class="btn-ghost search-more" data-search-more="' + label + '">Show more</button>' : '<p class="backup-hint">Showing the first 100. Add another word to narrow the results.</p>') + '</section>';
+    }).join('');
+  }
+  function openSearch() {
+    if (libraryConversionBlocked || document.querySelector('.modal-overlay.open, dialog[open]')) return;
+    searchExpanded.clear();
+    document.getElementById('search-all').value = '';
+    renderSearch();
+    searchDialog.showModal();
+    document.getElementById('search-all').focus();
+  }
+  document.getElementById('search-open').addEventListener('click', openSearch);
+  document.getElementById('search-close').addEventListener('click', () => searchDialog.close());
+  document.getElementById('search-all').addEventListener('input', () => { searchExpanded.clear(); renderSearch(); document.getElementById('search-results').scrollTop = 0; });
+  document.getElementById('search-all').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && searchHits.length) { event.preventDefault(); document.querySelector('.search-hit').click(); }
+  });
+  searchDialog.addEventListener('click', event => {
+    if (event.target === searchDialog) {
+      const box = searchDialog.getBoundingClientRect();
+      if (event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right) searchDialog.close();
+      return;
+    }
+    const more = event.target.closest('[data-search-more]'), hit = event.target.closest('[data-search-hit]');
+    if (more) {
+      const index = more.parentElement.querySelectorAll('.search-hit').length, label = more.dataset.searchMore;
+      searchExpanded.add(label);
+      renderSearch();
+      [...document.querySelectorAll('#search-results section')].find(section => section.querySelector('h3').textContent.startsWith(label + ' ('))?.querySelectorAll('.search-hit')[index]?.focus();
+    } else if (hit) {
+      const open = searchHits[Number(hit.dataset.searchHit)].open;
+      searchDialog.close();
+      open();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+    event.preventDefault();
+    openSearch();
   });
 
   document.getElementById('quest-board-select').addEventListener('change', e => {

@@ -49,6 +49,8 @@ Use the **Notes** tab to write and save a general note. It is included in backup
 
 **Stats → Backlog analytics** shows known remaining or reference estimates, games never played, longest since last play, and changes recorded on this device. **Play order → Series forecast** lists each series of two or more connected games by its first game and estimates its finish date at the weekly budget. Every unfinished game in a listed series needs both Main Story and Main + Extra estimates. Games without an open playthrough use their full saved HLTB reference estimates, when available.
 
+Use the **Search** button in the header, or **Ctrl+K**, to search games, playthroughs, milestones, Upcoming entries, the general note, and sessions together. Sessions can also be found by date. Choose a result to open it.
+
 ### Weekly rotation
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.

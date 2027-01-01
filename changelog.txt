@@ -10,6 +10,7 @@ Unreleased
 - Choose a platform, status, genre and cover while adding a game, or open the game when it is already in your library.
 - Today reminds you to save a full backup when there has been no backup or Dropbox sync for 30 days; change or turn off the reminder in Settings.
 - Create an image of your monthly or yearly recap in Stats to save or share.
+- Search games, playthroughs, milestones, upcoming games, notes and sessions together from the header or with Ctrl+K.
 
 Version 10.6.0
 -------------------
