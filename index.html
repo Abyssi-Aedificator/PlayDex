@@ -467,6 +467,19 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .search-hit:hover { background:var(--surface2); }
   .search-hit small { display:block; margin-top:2px; color:var(--text2); font-size:.76rem; }
   .search-more { margin-bottom:6px; }
+  #focus-timer-open { width:100%; margin-top:10px; }
+  #focus-timer { position:fixed; inset:0; margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; box-sizing:border-box; border:0; padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:#000; color:#fff; font-family:inherit; }
+  #focus-timer[open] { display:flex; flex-direction:column; justify-content:space-between; gap:12px; }
+  #focus-timer p { margin:0; }
+  #focus-timer button { min-height:48px; padding:10px 22px; border:1px solid #4a4f5c; border-radius:24px; background:#15171d; color:#fff; font:inherit; font-size:1rem; font-weight:600; cursor:pointer; }
+  #focus-timer button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #focus-timer-close { align-self:flex-end; }
+  .focus-timer-main { min-height:0; text-align:center; }
+  #focus-timer-game { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:clamp(1.1rem,4vmin,2.2rem); font-weight:600; color:#d5d9e3; overflow-wrap:anywhere; }
+  #focus-timer-time { font-size:min(calc(150vw / var(--timer-chars,7)),44dvh); line-height:1.15; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #focus-timer-status { min-height:1.5em; font-size:clamp(.95rem,3vmin,1.5rem); color:#b9bfcc; }
+  .focus-timer-actions { display:flex; justify-content:center; gap:12px; }
+  .focus-timer-actions button { flex:0 1 220px; }
   .recap-note { color:var(--text2); font-size:.75rem; line-height:1.5; margin:10px 0; }
   #recap-image { width:100%; margin-top:14px; }
   #recap-image[hidden] { display:none; }
@@ -6499,6 +6512,7 @@ var EXTRA_ACCENT_PRESETS = {
         <button class="btn btn-pause" id="btn-pause" style="flex:1">Pause</button>
         <button class="btn btn-stop" id="btn-stop" style="flex:1">Stop Session</button>
       </div>
+      <button type="button" class="btn-ghost" id="focus-timer-open" aria-haspopup="dialog">Full-screen timer</button>
       <section class="live-stop-time" aria-label="Session stop time">
         <label class="d2-field live-stop-reminder">Save point reminder
           <select id="stop-time-lead"><option value="0">Off</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="45">45 minutes before</option><option value="60">60 minutes before</option></select>
@@ -7942,6 +7956,16 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="search-dialog-row"><input type="text" id="search-all" aria-label="Search games, sessions, milestones and notes" placeholder="Search everything..." maxlength="80" autocomplete="off"><button type="button" class="btn-ghost" id="search-close">Close</button></div>
   <p class="backup-hint" id="search-status" role="status"></p>
   <div id="search-results"></div>
+</dialog>
+
+<dialog id="focus-timer" aria-label="Full-screen timer">
+  <button type="button" id="focus-timer-close">Close</button>
+  <div class="focus-timer-main">
+    <p id="focus-timer-game"></p>
+    <p id="focus-timer-time" role="timer">0:00:00</p>
+    <p id="focus-timer-status"></p>
+  </div>
+  <div class="focus-timer-actions"><button type="button" id="focus-timer-pause">Pause</button><button type="button" id="focus-timer-stop">Stop session</button></div>
 </dialog>
 
 <div class="modal-overlay" id="overlap-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="overlap-title"><h3 id="overlap-title">Overlapping session</h3><p class="backup-hint">These times overlap existing sessions. Cancel to adjust the times, or keep both if the overlap is intentional.</p><ul class="overlap-list" id="overlap-list"></ul><div class="modal-actions"><button class="btn-ghost" id="overlap-cancel">Cancel</button><button class="btn-primary" id="overlap-keep">Keep both</button></div></div></div>
@@ -9718,6 +9742,56 @@ var EXTRA_ACCENT_PRESETS = {
     event.preventDefault();
     openSearch();
   });
+
+  // --- Full-screen timer ---
+  let focusTimerLock = null;
+  async function holdFocusTimerScreen() {
+    if (!navigator.wakeLock || focusTimerLock || document.hidden) return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (!document.getElementById('focus-timer').open || focusTimerLock) { lock.release(); return; }
+      focusTimerLock = lock;
+      lock.addEventListener('release', () => { if (focusTimerLock === lock) focusTimerLock = null; });
+    } catch { /* The timer still works when the device refuses to stay awake. */ }
+  }
+  async function openFocusTimer() {
+    const dialog = document.getElementById('focus-timer');
+    if (!activeSession || document.querySelector('.modal-overlay.open, dialog[open]')) return;
+    // Enter full screen first: an element made full screen later would cover the dialog.
+    try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { /* Not available everywhere; the dialog still fills the window. */ }
+    if (!activeSession || document.querySelector('.modal-overlay.open, dialog[open]')) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); return; }
+    dialog.showModal();
+    updateFocusTimer();
+    holdFocusTimerScreen();
+  }
+  function closeFocusTimer() {
+    const dialog = document.getElementById('focus-timer');
+    if (dialog.open) dialog.close();
+  }
+  function updateFocusTimer() {
+    const dialog = document.getElementById('focus-timer');
+    if (!dialog.open) return;
+    // Alerts such as the stop-time reminder open beneath a dialog, so give way to them.
+    if (!activeSession || document.querySelector('.modal-overlay.open')) { closeFocusTimer(); return; }
+    const set = (id, text) => { const element = document.getElementById(id); if (element.textContent !== text) element.textContent = text; };
+    const paused = !!activeSession.pausedAt, time = fmtDuration(activeElapsedMs(activeSession, Date.now())), stop = document.getElementById('target-text');
+    set('focus-timer-game', games.find(game => game.id === activeSession.gameId)?.name || activeSession.gameName || '');
+    set('focus-timer-time', time);
+    dialog.style.setProperty('--timer-chars', String(Math.max(7, time.length)));
+    set('focus-timer-status', paused ? document.getElementById('paused-for').textContent || 'Paused' : stop.hidden ? '' : stop.textContent);
+    set('focus-timer-pause', paused ? 'Resume' : 'Pause');
+  }
+  document.getElementById('focus-timer-open').addEventListener('click', openFocusTimer);
+  document.getElementById('focus-timer-close').addEventListener('click', closeFocusTimer);
+  document.getElementById('focus-timer-pause').addEventListener('click', () => { togglePause(); updateFocusTimer(); });
+  document.getElementById('focus-timer-stop').addEventListener('click', () => { closeFocusTimer(); stopSession(); });
+  document.getElementById('focus-timer').addEventListener('close', () => {
+    focusTimerLock?.release().catch(() => {});
+    focusTimerLock = null;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeFocusTimer(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('focus-timer').open) holdFocusTimerScreen(); });
 
   document.getElementById('quest-board-select').addEventListener('change', e => {
     settings.questView = e.target.value;
@@ -17136,6 +17210,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       lastProgressMinute=-1;lastProgressSessionId=null;
       document.title = APP_TITLE;
     }
+    updateFocusTimer();
     timerRaf = requestAnimationFrame(updateTimer);
   }
 

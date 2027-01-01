@@ -51,6 +51,8 @@ Use the **Notes** tab to write and save a general note. It is included in backup
 
 Use the **Search** button in the header, or **Ctrl+K**, to search games, playthroughs, milestones, Upcoming entries, the general note, and sessions together. Sessions can also be found by date. Choose a result to open it.
 
+While a session runs, **Full-screen timer** on Today shows a large clock with Pause and Stop, and keeps the screen on where the browser allows it.
+
 ### Weekly rotation
 
 In **Today → This week’s rotation**, choose **Plan week**. Add Playing games, assign each a target of **1–168 whole hours**, and optionally choose a planned day. When open playthroughs exist, the planner keeps a valid saved selection or picks the default open playthrough, then the alphabetically first open one. Review the budget and choose **Save plan**.
