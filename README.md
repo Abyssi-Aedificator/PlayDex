@@ -109,7 +109,7 @@ Use **Renew** to schedule another purchase for the same pass type. Renewals begi
 
 The **Versions** tab tracks version updates for live games. Choose **+ Track a game**, or turn on **Versions** in a game's details. Any game works; F2P and Gacha games are listed first. Archived games are hidden and keep their versions.
 
-Add each version with its number, start date, and optional title, quest name and notes. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours and a last day. Events without a last day end with their version.
+Add each version with its number, title, start date, quest name, and optional notes. Versions saved earlier without a title or quest name still work and ask for them the next time you edit them. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours and a last day. Events without a last day end with their version.
 
 Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
 

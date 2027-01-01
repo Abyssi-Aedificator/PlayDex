@@ -15331,19 +15331,21 @@ var EXTRA_ACCENT_PRESETS = {
     let startField;
     d2Edit(original ? 'Edit version' : 'Add version to ' + game.name,
       '<label class="d2-field">Version number<input id="version-number" type="text" maxlength="20" autocomplete="off" placeholder="e.g. 1.2" value="' + milestoneAttr(original?.number || '') + '"></label>' +
-      '<label class="d2-field">Title (optional)<input id="version-title" type="text" maxlength="80" autocomplete="off" value="' + milestoneAttr(original?.title || '') + '"></label>' +
+      '<label class="d2-field">Title<input id="version-title" type="text" maxlength="80" autocomplete="off" value="' + milestoneAttr(original?.title || '') + '"></label>' +
       (suggested ? '<button type="button" class="btn-ghost btn-sm" id="version-suggest">Use ' + escHtml(short(suggested.start)) + '</button><p class="backup-hint version-suggestion">Suggested from the ' + versionCount(suggested.length, 'day') + ' of ' + escHtml(versionName(suggested.from)) + '. Check the real date.</p>' : '') +
-      versionDateField('version-start', 'Start date') + '<label class="d2-field">Quest name (optional)<input id="version-quest" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original?.quest || '') + '"></label>' +
+      versionDateField('version-start', 'Start date') + '<label class="d2-field">Quest name<input id="version-quest" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original?.quest || '') + '"></label>' +
       (copyable.length ? '<label class="d2-field">Copy content list from<select id="version-copy"><option value="">None</option>' + copyable.map(version => '<option value="' + milestoneAttr(version.id) + '">' + escHtml(versionName(version) + ' (' + versionCount(version.items.length, 'item') + ')') + '</option>').join('') + '</select></label><p class="backup-hint">Copies names, types and hours. Ticks and last days are left out.</p>' : '') +
       '<label class="d2-field">Notes (optional)<textarea id="version-note" rows="3" maxlength="1000">' + escHtml(original?.note || '') + '</textarea></label>' +
       '<p class="backup-hint">The version runs until the next one starts.</p>' + (original ? versionRemoveButton('Delete version') : ''), () => {
         const value = id => document.getElementById(id).value.trim();
         const number = value('version-number'), title = value('version-title'), quest = value('version-quest'), note = value('version-note'), start = startField.value;
         if (!number) throw Error('Enter a version number.');
+        if (!title) throw Error('Enter a title.');
         if (!milestoneValidDate(start)) throw Error('Choose a start date.');
+        if (!quest) throw Error('Enter a quest name.');
         const apply = version => {
-          Object.assign(version, { number, start });
-          for (const [key, text] of [['title', title], ['quest', quest], ['note', note]]) if (text) version[key] = text; else delete version[key];
+          Object.assign(version, { number, title, quest, start });
+          if (note) version.note = note; else delete version.note;
           // A leftover end date before the new start would fail validation.
           if (version.end < start) delete version.end;
         };
