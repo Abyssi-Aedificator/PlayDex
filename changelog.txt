@@ -1,12 +1,13 @@
 PlayDex - Changelog
 ====================
 
-Unreleased
+Version 11.2.0
 -------------------
 - Time-of-Day Heatmap and Weekday Habits now count the hours you actually played, and say in words when you play most.
 - Added an optional break reminder after 1, 2 or 3 hours of play, with Take a break and Keep playing.
 - Rate a game from 1 to 10 and write a short review; sort and filter Games by score, and see your favourites in the yearly recap.
 - Mark games from a subscription such as Game Pass, add their last day, and get a Today reminder before they leave.
+- A game’s Activity timeline is now a Journal that also shows your first and longest sessions, notes, versions, review and when you dropped it.
 
 Version 11.1.0
 -------------------

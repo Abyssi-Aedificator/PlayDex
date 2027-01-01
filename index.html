@@ -5604,6 +5604,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 #resume-playthrough-details { min-width:0; flex:1; overflow-wrap:anywhere; }
 #resume-playthrough-details p { margin:4px 0 0; }
 #dashboard-body .game-milestones.game-activity { margin-top:20px; }
+.game-activity .completion-timeline-info strong { white-space:pre-line; }
 .game-activity .completion-timeline > li:last-child { border-bottom:0; padding-bottom:0; }
 .rotation-report { display:grid; gap:12px; }
 .rotation-report > .game-milestones { margin:0; min-width:0; }
@@ -6577,7 +6578,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="app-title">
     <img class="app-brand-icon" src="icon-192.png" alt="" width="32" height="32">
     <h1 aria-label="PlayDex">LAYDEX</h1>
-    <span class="version-badge">11.1.0</span>
+    <span class="version-badge">11.2.0</span>
   </div>
   <div class="header-actions">
   <button type="button" id="update-available" class="sync-btn" hidden aria-haspopup="dialog" aria-controls="update-modal">Update available</button>
@@ -15202,9 +15203,11 @@ var EXTRA_ACCENT_PRESETS = {
     (row?.querySelector('summary') || card.querySelector('[data-version-action="profile"]')).focus({ preventScroll:true });
   }
   // Finished versions compare their last tick, or the day they were marked, with the version's last day.
+  function versionDoneOn({ version, items }) {
+    return version.status ? version.statusOn : items.map(entry => entry.item.doneOn).filter(Boolean).sort().at(-1);
+  }
   function versionResult(row) {
-    const { version, state, items, end } = row, ticked = items.map(entry => entry.item.doneOn).filter(Boolean).sort().at(-1);
-    const on = version.status ? version.statusOn : ticked, date = on ? ' ' + fmtDateShort(on + 'T12:00:00') : '';
+    const { state, end } = row, on = versionDoneOn(row), date = on ? ' ' + fmtDateShort(on + 'T12:00:00') : '';
     if (state === 'skipped') return { kind:'skipped', text:'Skipped' + date };
     if (state === 'missed') return { kind:'missed', text:'Ended unfinished' };
     if (state !== 'done') return null;
@@ -16672,6 +16675,7 @@ var EXTRA_ACCENT_PRESETS = {
   function openDashboard(id) {
     const game = contentEntry(id);
     if (!game) return;
+    if (document.getElementById('dashboard-modal').dataset.gameId !== id) journalOpenFor = null;
     document.getElementById('dashboard-modal').dataset.gameId = game.id;
     document.getElementById('dashboard-title').textContent = game.name;
     dashboardStatus.value=gameLibraryStatus(game);
@@ -16729,30 +16733,55 @@ var EXTRA_ACCENT_PRESETS = {
     img.src = url;
   }
 
-  function gameActivityHtml(game){
-    const runs=game.playthroughs||[];
-    const events=[];
-    function addMilestones(items,runName){
-      for(const item of items||[]){
-        if(milestoneValidDate(item.completedAt)){
-          events.push({date:item.completedAt,order:-Infinity,name:item.name,context:'Milestone completed'+(runName?' · '+runName:'')});
-        }
-      }
-    }
+  // Journal rows are derived from saved records on every render and never stored.
+  function gameJournal(game) {
+    const events = [], runNames = new Map((game.playthroughs || []).map(run => [run.id, run.name]));
+    // Date-only records have no time, so they follow timed ones from the same day.
+    const add = (when, name, context) => {
+      const timed = /T/.test(when || ''), time = Date.parse(timed ? when : when + 'T00:00:00');
+      if (Number.isFinite(time)) events.push({ date:timed ? dateKey(when) : when, order:timed ? time : -Infinity, name, context });
+    };
+    const addMilestones = (items, runName) => { for (const item of items || []) if (milestoneValidDate(item.completedAt)) add(item.completedAt, item.name, 'Milestone completed' + (runName ? ' \u00b7 ' + runName : '')); };
+    if (game.addedAt) add(game.addedAt, 'Added to PlayDex', '');
     addMilestones(game.milestones);
-    for(const run of runs){
-      if(run.finishedAt&&Number.isFinite(Date.parse(run.finishedAt))){
-        events.push({date:dateKey(run.finishedAt),order:Date.parse(run.finishedAt),name:run.name,context:'Playthrough finished'});
-      }
-      addMilestones(run.content?.base?.milestones,run.name);
+    for (const run of game.playthroughs || []) {
+      if (run.createdAt) add(run.createdAt, run.name, 'Playthrough started');
+      if (run.finishedAt) add(run.finishedAt, run.name, 'Playthrough finished');
+      addMilestones(run.content?.base?.milestones, run.name);
     }
-    if(!events.length)return '';
-    events.sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order);
-    return '<section class="game-milestones game-activity"><div class="game-milestones-heading"><h4>Activity timeline</h4></div><ol class="completion-timeline">'+
-      events.map(event=>'<li><div class="completion-timeline-info"><strong>'+escHtml(event.name)+'</strong><small>'+
-        escHtml(event.context)+'</small><time datetime="'+event.date+'">'+fmtDateShort(event.date+'T12:00:00')+'</time></div></li>').join('')+
-      '</ol></section>';
+    const played = contentSessions(game.id).filter(session => session.stop !== null).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    if (played.length) add(played[0].start, 'First session', fmtDurationShort(played[0].durationMs || 0));
+    const longest = played.reduce((best, session) => (session.durationMs || 0) > (best?.durationMs || 0) ? session : best, null);
+    if (longest && longest !== played[0]) add(longest.start, 'Longest session', fmtDurationShort(longest.durationMs));
+    for (const session of played) if (session.note) add(session.start, session.note, ['Session note', fmtDurationShort(session.durationMs || 0), runNames.get(session.playthroughId)].filter(Boolean).join(' \u00b7 '));
+    // Closed games keep their version history here, although they are no longer tracked.
+    if (game.versions?.enabled) for (const row of versionReport(game).rows) {
+      const on = versionDoneOn(row);
+      if (on && (row.state === 'done' || row.state === 'skipped')) add(on, versionName(row.version), row.state === 'done' ? 'Version finished' : 'Version skipped');
+    }
+    if (game.review) add(game.review.on, game.review.text || 'Rated ' + game.review.score + '/10', game.review.text ? 'Your review \u00b7 ' + game.review.score + '/10' : '');
+    if (game.dropped) add(game.dropped.on, game.dropped.reason || 'Dropped', game.dropped.reason ? 'Dropped' : '');
+    return events.sort((a, b) => b.date.localeCompare(a.date) || b.order - a.order);
   }
+  let journalOpenFor = null;
+  function gameJournalHtml(game) {
+    const events = gameJournal(game);
+    if (!events.length) return '';
+    const open = journalOpenFor === game.id, shown = open ? events : events.slice(0, 8);
+    return '<section class="game-milestones game-activity"><div class="game-milestones-heading"><h4>Journal</h4></div><ol class="completion-timeline">' +
+      shown.map(event => '<li><div class="completion-timeline-info"><strong>' + escHtml(event.name) + '</strong>' + (event.context ? '<small>' + escHtml(event.context) + '</small>' : '') +
+        '<time datetime="' + event.date + '">' + fmtDateShort(event.date + 'T12:00:00') + '</time></div></li>').join('') + '</ol>' +
+      (events.length > 8 ? '<button type="button" class="btn-ghost completion-timeline-more" data-journal-toggle aria-expanded="' + open + '">' + (open ? 'Show fewer' : 'Show all ' + events.length + ' entries') + '</button>' : '') + '</section>';
+  }
+  document.getElementById('dashboard-body').addEventListener('click', event => {
+    if (!event.target.closest('[data-journal-toggle]')) return;
+    const id = document.getElementById('dashboard-modal').dataset.gameId, game = contentEntry(id), section = event.target.closest('.game-activity');
+    if (!game) return;
+    journalOpenFor = journalOpenFor === id ? null : id;
+    section.outerHTML = gameJournalHtml(game);
+    const button = document.querySelector('#dashboard-body [data-journal-toggle]');
+    button.focus({ preventScroll:journalOpenFor === id });
+  });
 
   function renderDashboardBody(game) {
     const dropped = document.getElementById('dashboard-dropped');
@@ -16865,7 +16894,7 @@ var EXTRA_ACCENT_PRESETS = {
       html += '<div class="empty-state" style="padding:20px 10px;"><span class="empty-icon">' + iconSvg('emptySessions') + '</span>No sessions recorded for this game yet.</div>';
     }
 
-    body.innerHTML = html + gameActivityHtml(game) + '</div>';
+    body.innerHTML = html + gameJournalHtml(game) + '</div>';
     appendDashboardPlaythroughs(game);
   }
 
@@ -21599,7 +21628,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   function showManualUpdateStatus(message){manualUpdateStatus.textContent=message;manualUpdateStatus.hidden=!message;}
   manualUpdateButton.onclick=()=>showManualUpdateStatus('Update checks require PlayDex to be opened over HTTPS or localhost.');
   if ('serviceWorker' in navigator) {
-    const APP_VERSION = '11.1.0';
+    const APP_VERSION = '11.2.0';
     let updateRegistration = null, registrationPromise = null, offeredUpdate = null, updateDismissed = false, updateCheck = 0, manualChecking = false;
     const updateModal = () => document.getElementById('update-modal');
     const updateAvailable = document.getElementById('update-available');

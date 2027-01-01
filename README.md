@@ -50,7 +50,7 @@ Game-level HLTB stores **Main Story** and **Main + Extra** reference estimates. 
 
 Open **Edit** from the game profile to update its details. Change a game’s status or mark it **Coop**, **F2P**, and **Mobile** independently from its profile. Use the corresponding filters in Games or Play order to find marked games. Use **Settings → Data → Data maintenance → Batch update game status** to move selected games to Playing, Backlog, or Archived together. Search by name or filter by current status before selecting games.
 
-Game profiles include an **Activity timeline** with finished runs and completed milestones, newest first. **Resume playthrough** on Today starts a session on the most recently played open run among Playing games.
+Game profiles include a **Journal**, newest first: when the game was added, first and longest sessions, session notes, playthroughs, completed milestones, finished or skipped versions, your review and when you dropped it. It is built from saved records, so there is nothing to fill in. **Resume playthrough** on Today starts a session on the most recently played open run among Playing games.
 
 Use the **Notes** tab to write and save a general note. It is included in backups and Dropbox sync.
 
