@@ -9954,8 +9954,8 @@ var EXTRA_ACCENT_PRESETS = {
       const name = versionName(version), open = () => openVersions(game.id, version.id);
       const status = { done:'Done', skipped:'Skipped', missed:'Ended', upcoming:'Upcoming', open:'To finish' }[state];
       // A game name alone finds the game, not every version it has.
-      return [...(matches(name, game.name) && !matches(game.name) ? [{ title:name, detail:game.name + ' \u00b7 ' + status, open }] : []),
-        ...items.filter(({ item }) => matches(item.name, name, game.name) && !matches(name, game.name)).map(({ item }) => ({ title:item.name, detail:game.name + ' \u00b7 ' + name + (item.doneOn ? ' \u00b7 Done' : ''), open }))];
+      return [...(matches(name, version.quest || '', game.name) && !matches(game.name) ? [{ title:name, detail:[game.name, version.quest, status].filter(Boolean).join(' \u00b7 '), open }] : []),
+        ...items.filter(({ item }) => matches(item.name, name, game.name) && !matches(name, version.quest || '', game.name)).map(({ item }) => ({ title:item.name, detail:game.name + ' \u00b7 ' + name + (item.doneOn ? ' \u00b7 Done' : ''), open }))];
     }));
     gameHits.sort((a, b) => b.first - a.first || compareAlphabeticalTitles(a.title, b.title));
     addMilestones(settings.generalMilestones, 'General milestone', openSection('games', 'general-milestones'));
@@ -14975,7 +14975,7 @@ var EXTRA_ACCENT_PRESETS = {
     const unique = (list, max) => Array.isArray(list) && list.length <= max && list.every(item => record(item) && text(item.id, 200)) && new Set(list.map(item => item.id)).size === list.length;
     const goal = item => record(item) && ['next', 'current', 'date', 'none'].includes(item.type) && (item.type === 'date' ? milestoneValidDate(item.date) : item.date === undefined);
     return record(value) && typeof value.enabled === 'boolean' && optional(value.goal, goal) && unique(value.list, 500) && value.list.every(version =>
-      text(version.number, 20) && optional(version.title, item => text(item, 80)) && optional(version.note, item => text(item, 1000)) &&
+      text(version.number, 20) && optional(version.title, item => text(item, 80)) && optional(version.quest, item => text(item, 120)) && optional(version.note, item => text(item, 1000)) &&
       milestoneValidDate(version.start) && optional(version.end, item => milestoneValidDate(item) && item >= version.start) &&
       optional(version.status, item => ['done', 'skipped'].includes(item)) && optional(version.statusOn, milestoneValidDate) &&
       unique(version.items, 200) && version.items.every(item => text(item.name, 120) && Object.hasOwn(VERSION_ITEM_KINDS, item.kind) &&
@@ -14989,8 +14989,8 @@ var EXTRA_ACCENT_PRESETS = {
     const list = [...(game.versions?.list || [])].sort(compareVersions);
     const rows = list.map((version, index) => {
       const next = list.slice(index + 1).find(other => other.start > version.start);
-      // Without an end date, a version runs until the day before the next one.
-      const end = version.end || (next ? addDays(next.start, -1) : null);
+      // A version runs until the day before the next one. Older records may hold an end date, which is no longer used.
+      const end = next ? addDays(next.start, -1) : null;
       const when = version.start > today ? 'upcoming' : index < list.length - 1 && list[index + 1].start <= today || end && end < today ? 'past' : 'current';
       const items = version.items.map(item => {
         const until = item.end || (item.kind === 'event' ? end : null);
@@ -15059,8 +15059,7 @@ var EXTRA_ACCENT_PRESETS = {
     const plan = versionPlan(game, report), eligible = rotationEntryEligible(game), planned = rotationGameIds().includes(game.id) ? rotationTargetMinutes(game.id) / 60 : 0;
     const notes = [], uncounted = [plan.unestimated ? versionCount(plan.unestimated, 'item') + ' without hours' : '', plan.empty ? versionCount(plan.empty, 'version') + ' without content' : ''].filter(Boolean);
     let headline = plan.label ? 'Catch up ' + plan.label : 'No catch-up goal';
-    if (plan.type === 'next' && !plan.date) notes.push('Add the next version\u2019s start date, or choose another goal.');
-    else if (plan.type === 'current' && !plan.date) notes.push('The current version has no last day. Add one, or choose another goal.');
+    if (['next', 'current'].includes(plan.type) && !plan.date) notes.push('Add the next version\u2019s start date, or choose another goal.');
     else if (plan.date && plan.days <= 0) notes.push('This date has passed. Choose a new goal.');
     else if (plan.date && !plan.pace) notes.push('Add content with hours to see a weekly pace.');
     if (plan.limit) notes.push('Set by ' + plan.limit.item.name + ', which ends ' + fmtDateShort(plan.limit.until + 'T12:00:00') + '.');
@@ -15132,6 +15131,7 @@ var EXTRA_ACCENT_PRESETS = {
     return '<details class="version-row is-' + state + '" data-version-id="' + milestoneAttr(version.id) + '"' + (isOpen ? ' open' : '') + '><summary><span class="version-title">' + escHtml(versionName(version)) + '</span>' +
       '<span class="play-order-cleanup-status">' + label + '</span><small>' + escHtml(facts) + '</small></summary>' +
       '<p class="backup-hint">' + escHtml(date(version.start) + (end ? ' to ' + date(end) : ', no end date')) + '</p>' +
+      (version.quest ? '<p class="version-note">Quest: ' + escHtml(version.quest) + '</p>' : '') +
       (version.note ? '<p class="version-note">' + escHtml(version.note) + '</p>' : '') +
       (items.length ? '<ul class="version-items">' + items.map(item => versionItemHtml(item, !!version.status || state === 'upcoming')).join('') + '</ul>' : '') +
       '<div class="version-actions">' + button('add-items', '+ Add content') +
@@ -15290,14 +15290,12 @@ var EXTRA_ACCENT_PRESETS = {
       '<small>' + escHtml([versionName(entry.version), entry.until ? versionWhen('ends', entry.until) : ''].filter(Boolean).join(' \u00b7 ')) + '</small></span></label></li>').join('') + '</ul>' +
       (queue.length > 8 ? '<p class="backup-hint">And ' + (queue.length - 8) + ' more in Versions.</p>' : '') + '</section>';
   }
-  // Suggests dates for the version after the latest one, using its own length or the gap between the last two.
-  function suggestedVersionDates(list) {
+  // Suggests dates for the version after the latest one, using the gap between the last two.
+  function suggestedVersionStart(list) {
     const sorted = [...list].sort(compareVersions), latest = sorted.at(-1), before = sorted.findLast(version => latest && version.start < latest.start);
-    if (!latest) return null;
-    const length = latest.end ? upcomingDays(latest.end, latest.start) + 1 : before ? upcomingDays(latest.start, before.start) : 0;
-    if (!length) return null;
-    const start = latest.end ? addDays(latest.end, 1) : addDays(latest.start, length);
-    return { start, end:addDays(start, length - 1), length, from:latest.end ? latest : before };
+    if (!before) return null;
+    const length = upcomingDays(latest.start, before.start);
+    return { start:addDays(latest.start, length), length, from:before };
   }
   function trackVersionGame() {
     const options = games.filter(game => !game.archived && !tracksVersions(game)).sort((a, b) => compareAlphabeticalTitles(a.name, b.name));
@@ -15328,25 +15326,26 @@ var EXTRA_ACCENT_PRESETS = {
   }
   function editVersion(gameId, versionId = null) {
     const game = contentEntry(gameId), original = game?.versions?.list.find(version => version.id === versionId);
-    const suggested = original ? null : suggestedVersionDates(game.versions.list), copyable = original ? [] : [...game.versions.list].sort(compareVersions).reverse().filter(version => version.items.length);
+    const suggested = original ? null : suggestedVersionStart(game.versions.list), copyable = original ? [] : [...game.versions.list].sort(compareVersions).reverse().filter(version => version.items.length);
     const short = date => fmtDateShort(date + 'T12:00:00');
-    let startField, endField;
+    let startField;
     d2Edit(original ? 'Edit version' : 'Add version to ' + game.name,
       '<label class="d2-field">Version number<input id="version-number" type="text" maxlength="20" autocomplete="off" placeholder="e.g. 1.2" value="' + milestoneAttr(original?.number || '') + '"></label>' +
       '<label class="d2-field">Title (optional)<input id="version-title" type="text" maxlength="80" autocomplete="off" value="' + milestoneAttr(original?.title || '') + '"></label>' +
-      (suggested ? '<button type="button" class="btn-ghost btn-sm" id="version-suggest">Use ' + escHtml(short(suggested.start) + ' to ' + short(suggested.end)) + '</button><p class="backup-hint version-suggestion">Suggested from the ' + versionCount(suggested.length, 'day') + ' of ' + escHtml(versionName(suggested.from)) + '. Check the real dates.</p>' : '') +
-      versionDateField('version-start', 'Start date') + versionDateField('version-end', 'Last day (optional)') +
+      (suggested ? '<button type="button" class="btn-ghost btn-sm" id="version-suggest">Use ' + escHtml(short(suggested.start)) + '</button><p class="backup-hint version-suggestion">Suggested from the ' + versionCount(suggested.length, 'day') + ' of ' + escHtml(versionName(suggested.from)) + '. Check the real date.</p>' : '') +
+      versionDateField('version-start', 'Start date') + '<label class="d2-field">Quest name (optional)<input id="version-quest" type="text" maxlength="120" autocomplete="off" value="' + milestoneAttr(original?.quest || '') + '"></label>' +
       (copyable.length ? '<label class="d2-field">Copy content list from<select id="version-copy"><option value="">None</option>' + copyable.map(version => '<option value="' + milestoneAttr(version.id) + '">' + escHtml(versionName(version) + ' (' + versionCount(version.items.length, 'item') + ')') + '</option>').join('') + '</select></label><p class="backup-hint">Copies names, types and hours. Ticks and last days are left out.</p>' : '') +
       '<label class="d2-field">Notes (optional)<textarea id="version-note" rows="3" maxlength="1000">' + escHtml(original?.note || '') + '</textarea></label>' +
-      '<p class="backup-hint">Without a last day, the version runs until the next one starts.</p>' + (original ? versionRemoveButton('Delete version') : ''), () => {
+      '<p class="backup-hint">The version runs until the next one starts.</p>' + (original ? versionRemoveButton('Delete version') : ''), () => {
         const value = id => document.getElementById(id).value.trim();
-        const number = value('version-number'), title = value('version-title'), note = value('version-note'), start = startField.value, end = endField.value;
+        const number = value('version-number'), title = value('version-title'), quest = value('version-quest'), note = value('version-note'), start = startField.value;
         if (!number) throw Error('Enter a version number.');
         if (!milestoneValidDate(start)) throw Error('Choose a start date.');
-        if (end && end < start) throw Error('The last day cannot be before the start date.');
         const apply = version => {
           Object.assign(version, { number, start });
-          for (const [key, text] of [['title', title], ['note', note], ['end', end]]) if (text) version[key] = text; else delete version[key];
+          for (const [key, text] of [['title', title], ['quest', quest], ['note', note]]) if (text) version[key] = text; else delete version[key];
+          // A leftover end date before the new start would fail validation.
+          if (version.end < start) delete version.end;
         };
         updateVersions(gameId, versions => {
           if (versions.list.some(version => version.id !== versionId && version.number.toLowerCase() === number.toLowerCase())) throw Error('Version ' + number + ' is already listed.');
@@ -15362,10 +15361,9 @@ var EXTRA_ACCENT_PRESETS = {
             versionsOpen.set(version.id, true);
           }
         });
-      }, 'Save', null, { onClose:() => { mxFieldRegistry.delete('version-start'); mxFieldRegistry.delete('version-end'); } });
+      }, 'Save', null, { onClose:() => mxFieldRegistry.delete('version-start') });
     startField = createCalField('version-start'); startField.value = original?.start || '';
-    endField = createCalField('version-end'); endField.value = original?.end || '';
-    if (suggested) document.getElementById('version-suggest').onclick = () => { startField.value = suggested.start; endField.value = suggested.end; };
+    if (suggested) document.getElementById('version-suggest').onclick = () => { startField.value = suggested.start; };
     if (original) document.getElementById('version-remove').onclick = () => {
       document.getElementById('d2-editor-cancel').click();
       d2Edit('Delete version?', '<p>Delete ' + escHtml(versionName(original)) + ' and its content list from ' + escHtml(game.name) + '?</p>', () =>

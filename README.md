@@ -109,13 +109,13 @@ Use **Renew** to schedule another purchase for the same pass type. Renewals begi
 
 The **Versions** tab tracks version updates for live games. Choose **+ Track a game**, or turn on **Versions** in a game's details. Any game works; F2P and Gacha games are listed first. Archived games are hidden and keep their versions.
 
-Add each version with its number, start date, and optional title, last day and notes. PlayDex does not download version information. A version without a last day runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours and a last day. Events without a last day end with their version.
+Add each version with its number, start date, and optional title, quest name and notes. PlayDex does not download version information. A version runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours and a last day. Events without a last day end with their version.
 
 Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions.
 
 **Change goal** sets when to finish the versions that are already out: before the next version, by the current version's last day, by your own date, or no goal. The pace divides the hours left by the time left, today included, and rises when an event ends sooner. Content without hours is not counted. **Suggested order** lists content that ends soon first, then works from the oldest version with its story first. A warning appears when the pace does not fit your weekly capacity. **Plan … in Weekly rotation** opens the planner with the pace rounded up to whole hours; choose **Save plan** to keep it. The game must be **Playing**.
 
-When adding a version, use the suggested dates, based on how long the previous version lasted, and **Copy content list from** an earlier version. Check suggested dates against the game's announcement. **Finished and skipped** shows when each version was finished and whether that was on time or how many days late.
+When adding a version, use the suggested start date, based on how long the previous version lasted, and **Copy content list from** an earlier version. Check the suggested date against the game's announcement. **Finished and skipped** shows when each version was finished and whether that was on time or how many days late.
 
 Today lists versions about to start or end and content about to expire, except while a timer is running. After a session on a tracked game, tick off what you finished in the session review. Set the number of days or turn either one off in **Settings → Session tracking → Game versions**.
 
