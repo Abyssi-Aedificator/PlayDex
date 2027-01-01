@@ -5,6 +5,7 @@ Unreleased
 -------------------
 - Settings shows how much storage your library uses and can ask the browser not to clear it when the device runs low on space.
 - Export version dates, event endings, upcoming releases and milestone targets to your calendar app, with a reminder the day before.
+- Add a note to a session, such as where you left off, and see the latest one when you start that game again. Search finds notes too.
 
 Version 11.0.0
 -------------------

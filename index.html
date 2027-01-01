@@ -1646,6 +1646,10 @@ opacity: 0.18;
   #live-hltb[hidden] { display:none; }
   #live-hltb .beat-progress-row:first-child { border-top:0; }
   .finish-beat-progress,.finish-milestones { margin-top:16px; }
+  .session-note { margin:4px 0 0; color:var(--text2); font-size:.78rem; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere; }
+  #live-last-note { margin:0 0 12px; }
+  #live-last-note[hidden] { display:none; }
+  .start-game-note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-top:3px; font-size:.74rem; font-weight:400; line-height:1.4; text-align:left; color:var(--text2); overflow-wrap:anywhere; }
   .finish-versions { margin-top:16px; }
   .finish-versions h4 { margin-bottom:8px; }
   .finish-milestones h4 { overflow-wrap:anywhere; margin-bottom:12px; }
@@ -6563,6 +6567,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div id="active-session-card" class="card active-session" style="display:none">
       <div class="live-label"><span class="live-dot"></span> <span id="live-text">LIVE</span></div>
       <div class="game-name" id="active-game-name"></div>
+      <p class="session-note" id="live-last-note" hidden></p>
       <div id="live-milestone" hidden></div>
       <div class="active-session-clock">
         <div class="clock-side side-start">
@@ -7632,6 +7637,7 @@ var EXTRA_ACCENT_PRESETS = {
         </div>
       </div>
     </div>
+    <div id="add-session-note-host"></div>
     <div class="modal-actions">
       <button class="btn-ghost" id="add-session-cancel">Cancel</button>
       <button class="btn btn-start" id="add-session-save" style="padding:8px 16px;font-size:0.85rem;">Add</button>
@@ -9063,6 +9069,7 @@ var EXTRA_ACCENT_PRESETS = {
         if (running>1) throw new Error('Backup contains more than one running session');
       } else if (!date(session.stop) || Date.parse(session.stop)<Date.parse(session.start) || !Number.isFinite(session.durationMs) || session.durationMs<0) throw new Error('Invalid session times or duration');
       if (session.pauses!==undefined && (!Array.isArray(session.pauses) || session.pauses.some(pause=>!record(pause) || !date(pause.from) || !date(pause.to) || Date.parse(pause.to)<Date.parse(pause.from)))) throw new Error('Invalid session pauses');
+      if (session.note!==undefined && (!text(session.note) || session.note.length>500)) throw new Error('Invalid session note');
       if (session.pausedAt!=null && !date(session.pausedAt)) throw new Error('Invalid pause date');
       if (session.targetMs!=null && (!Number.isFinite(session.targetMs) || session.targetMs<0)) throw new Error('Invalid session target');
       if(session.plannedStop!=null&&(!Number.isFinite(session.plannedStop.setAt)||!Number.isFinite(session.plannedStop.at)||session.plannedStop.at<=session.plannedStop.setAt||!Number.isFinite(new Date(session.plannedStop.at).getTime())))throw new Error('Invalid session stop time');
@@ -9819,10 +9826,10 @@ var EXTRA_ACCENT_PRESETS = {
       } }));
     const sessionHits = sessions.filter(session => {
       const date = new Date(session.start);
-      return matches(gameNames.get(session.gameId) || session.gameName, fmtDate(session.start), fmtDateShort(session.start), date.toLocaleDateString(undefined, { weekday: 'long', month: 'long' }));
+      return matches(gameNames.get(session.gameId) || session.gameName, fmtDate(session.start), fmtDateShort(session.start), date.toLocaleDateString(undefined, { weekday: 'long', month: 'long' }), session.note || '');
     }).sort((a, b) => Date.parse(b.start) - Date.parse(a.start)).map(session => ({
       title: gameNames.get(session.gameId) || session.gameName || 'Unknown game',
-      detail: fmtDateShort(session.start) + ', ' + fmtTime(session.start) + ' \u00b7 ' + (session.stop === null ? 'Running now' : fmtDurationShort(session.durationMs)),
+      detail: fmtDateShort(session.start) + ', ' + fmtTime(session.start) + ' \u00b7 ' + (session.stop === null ? 'Running now' : fmtDurationShort(session.durationMs)) + (session.note ? ' \u00b7 ' + session.note : ''),
       open: () => {
         const current = sessions.find(entry => entry.id === session.id);
         if (!current) toast('This session no longer exists.');
@@ -11204,7 +11211,7 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('resume-playthrough-game').innerHTML=gameCoverHtml(game)+
       '<div id="resume-playthrough-details"><strong>'+escHtml(game.name)+'</strong>'+
       '<p class="backup-hint">'+escHtml(run.name)+' · Last played '+fmtDateShort(latest.stop)+'</p>'+
-      (remaining?'<p class="backup-hint">'+escHtml(remaining)+'</p>':'')+'</div>';
+      (remaining?'<p class="backup-hint">'+escHtml(remaining)+'</p>':'')+(lastNoteText(game.id,run.id)?'<p class="session-note">'+escHtml(lastNoteText(game.id,run.id))+'</p>':'')+'</div>';
     document.getElementById('resume-playthrough-milestone').innerHTML=
       pinnedMilestoneHtml(game.id,false,run.content?.base||{},history)||pinnedMilestoneHtml(game.id);
     button.onclick=()=>startGame(game.id,run.id);
@@ -11229,6 +11236,9 @@ var EXTRA_ACCENT_PRESETS = {
     syncStopReminderPrompt();
     if (isActive) {
       document.getElementById('active-game-name').textContent = activeSession.gameName;
+      const lastNote = lastNoteText(activeSession.gameId, activeSession.playthroughId);
+      document.getElementById('live-last-note').textContent = lastNote;
+      document.getElementById('live-last-note').hidden = !lastNote;
       document.getElementById('active-start').textContent = fmtTime(activeSession.start);
       renderStopCountdown(false);
       updateLiveCardPauseState();
@@ -11310,7 +11320,7 @@ var EXTRA_ACCENT_PRESETS = {
       container.innerHTML = sortedGames.map((g, i) =>
         '<button class="btn btn-start-game fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms" data-game-id="' + g.id + '">' +
           '<span class="start-game-info">' +
-            '<span class="start-game-name">' + escHtml(g.name) + '</span>' +
+            '<span class="start-game-name">' + escHtml(g.name) + '</span>' + startNoteHtml(g) +
           '</span>' +
           '<span class="start-game-status">'+startGameHltbHtml(g)+(reachedRotationGames.has(g.id)?'<span class="start-game-target-badge">Weekly target reached</span>':'')+'<span class="play-icon">&#9654;</span></span>' +
         '</button>'
@@ -11428,6 +11438,7 @@ var EXTRA_ACCENT_PRESETS = {
           '<div class="session-info">' +
             '<div class="session-game">' + escHtml(s.gameName) + (s.synced ? ' <span class="sync-badge">' + iconSvg('check') + '</span>' : '') + '</div>' +
             '<div class="session-times"><span>' + fmtTime(s.start) + ' &ndash; ' + fmtTime(s.stop) + '</span><span class="session-game-total" title="Total recorded playtime for this game on this day">Total: ' + fmtDurationShort(gameTotals.get(JSON.stringify([day,s.gameId])) || 0) + '</span></div>' +
+            (s.note ? '<div class="session-note">' + escHtml(s.note) + '</div>' : '') +
           '</div>' +
           '<span class="session-duration">' + fmtDuration(s.durationMs) + pauseTag + '</span>' +
           '<button class="session-edit" data-id="' + s.id + '" title="Edit session">Edit</button>' +
@@ -16006,6 +16017,10 @@ var EXTRA_ACCENT_PRESETS = {
   function gameLibraryStatus(game) {
     return game.archived ? 'archived' : game.backlog === true ? 'backlog' : 'playing';
   }
+  function startNoteHtml(game){
+    const note=lastNoteText(game.id,rotationPreferredRun(game)?.id);
+    return note?'<span class="start-game-note" title="'+milestoneAttr(note)+'">'+escHtml(note)+'</span>':'';
+  }
   function startGameHltbHtml(game){
     const run=rotationPreferredRun(game);
     if(!run)return '';
@@ -17381,6 +17396,7 @@ var EXTRA_ACCENT_PRESETS = {
     setCalDateTime(addSessionStartDate, addSessionStartTime, new Date(now.getTime() - 3600000));
     setCalDateTime(addSessionEndDate, addSessionEndTime, now);
     setupSessionPlaythrough(document.getElementById('add-session-playthrough'), {id:uid(), gameId:sel.value, start:new Date(now.getTime()-3600000).toISOString(), stop:now.toISOString()});
+    document.getElementById('add-session-note-host').innerHTML = sessionNoteField('add-session-note');
     document.getElementById('add-session-modal').classList.add('open');
   }
 
@@ -17418,6 +17434,7 @@ var EXTRA_ACCENT_PRESETS = {
       rating: DEFAULT_SESSION_RATING,
       synced: false
     };
+    setSessionNote(session, document.getElementById('add-session-note').value);
     persistSessionReplacement([...sessions, session]);
     toast('Session added');
     document.getElementById('add-session-modal').classList.remove('open');
@@ -17438,8 +17455,28 @@ var EXTRA_ACCENT_PRESETS = {
       '</select></label>';
   }
 
+  function sessionNoteField(id, value = '') {
+    return '<label class="d2-field">Note (optional)<textarea id="' + id + '" rows="2" maxlength="500" placeholder="Where did you leave off?">' + escHtml(value) + '</textarea></label>';
+  }
+  function setSessionNote(session, value) {
+    const note = value.trim();
+    if (note) session.note = note; else delete session.note;
+  }
+  // The newest note for a game. With a playthrough, notes from its other playthroughs are left out.
+  function latestSessionNote(gameId, runId = null) {
+    let latest = null;
+    for (const session of sessions) {
+      if (session.gameId !== gameId || session.stop === null || !session.note || (runId && session.playthroughId && session.playthroughId !== runId)) continue;
+      if (!latest || Date.parse(session.start) > Date.parse(latest.start)) latest = session;
+    }
+    return latest;
+  }
+  function lastNoteText(gameId, runId = null) {
+    const session = latestSessionNote(gameId, runId);
+    return session ? 'Note from ' + fmtDateShort(session.start) + ': ' + session.note : '';
+  }
   function openEditSessionModal(s) {
-    document.getElementById('edit-session-rating-host').innerHTML = sessionRatingField('edit-session-rating',sessionRating(s.rating));
+    document.getElementById('edit-session-rating-host').innerHTML = sessionRatingField('edit-session-rating',sessionRating(s.rating)) + sessionNoteField('edit-session-note', s.note);
     editSessionId = s.id;
     setupSessionPlaythrough(document.getElementById('edit-session-playthrough'), s);
     setCalDateTime(editSessionStartDate, editSessionStartTime, s.start);
@@ -17474,6 +17511,7 @@ var EXTRA_ACCENT_PRESETS = {
     }
     s.playthroughId=document.querySelector('#edit-session-playthrough [data-playthrough-choice]')?.value || null;
     s.rating = sessionRating(Number(document.getElementById('edit-session-rating').value)) || DEFAULT_SESSION_RATING;
+    setSessionNote(s, document.getElementById('edit-session-note').value);
     const unchangedLegacy=t1===Date.parse(original.start)&&t2===Date.parse(original.stop);
     // An untouched legacy duration may intentionally differ from the wall-clock range.
     if(!unchangedLegacy){
@@ -17736,7 +17774,7 @@ var EXTRA_ACCENT_PRESETS = {
     const durationFor = session => session.stop === null ? Math.max(0,activeElapsedMs(session,exportAt)) : session.durationMs || 0;
     const esc = v => '"' + String(v).split('"').join('""') + '"';
     const csv = '\uFEFF' + [
-      ['Date', 'Start', 'End', 'Game', 'Platform', 'Duration', 'Minutes', 'Synced'],
+      ['Date', 'Start', 'End', 'Game', 'Platform', 'Duration', 'Minutes', 'Synced', 'Note'],
       ...rows.map(s => [
         fmtDate(s.start),
         fmtTime(s.start),
@@ -17746,6 +17784,8 @@ var EXTRA_ACCENT_PRESETS = {
         fmtDuration(durationFor(s)),
         Math.round(durationFor(s) / 60000),
         s.synced ? 'yes' : 'no',
+        // Spreadsheets read a leading sign as a formula.
+        (s.note || '').replace(/^[=+\-@]/, "'$&"),
       ])
     ].map(r => r.map(esc).join(',')).join('\r\n');
     triggerDownload('playdex-sessions-' + todayStr() + '.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -19763,7 +19803,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       }
 
     }
-    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName,contentEntry(session.gameId)?.backloggdUrl) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + sessionRatingField("finish-session-rating",sessionRating(session.rating)) + finishVersionsHtml(session.gameId) + pendingMilestones;
+    document.getElementById('session-finish-details').innerHTML = '<div class="dashboard-title-row"><h4>' + escHtml(session.gameName) + '</h4>' + backloggdLinkHtml(session.gameName,contentEntry(session.gameId)?.backloggdUrl) + '</div>' + rows.map(([label,value]) => '<p class="goal-week-budget"><span>' + escHtml(label) + '</span><strong>' + escHtml(value) + '</strong></p>').join('') + sessionRatingField("finish-session-rating",sessionRating(session.rating)) + sessionNoteField("finish-session-note",session.note) + finishVersionsHtml(session.gameId) + pendingMilestones;
     const button = document.getElementById('session-finish-sync');
     button.disabled = !!session.synced;
     finishReview.classList.add('open');
@@ -19795,7 +19835,18 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       (focus||document.getElementById('session-finish-close')).focus();
     }catch(reason){if(control.type==='checkbox')control.checked=!checked;if(error){error.textContent=reason.message;error.hidden=false;}}
   }
+  function saveFinishNote() {
+    const field = document.getElementById('finish-session-note'), entry = sessions.find(row => row.id === finishReviewId);
+    if (!field || !entry?.stop || field.value.trim() === (entry.note || '')) return;
+    const updated = {...entry};
+    setSessionNote(updated, field.value);
+    try { persistSessionReplacement(sessions.map(row => row.id === updated.id ? updated : row)); render(); toast(updated.note ? 'Note saved' : 'Note removed'); }
+    catch (error) { toast(error.message); }
+  }
+  // Closing with Escape does not always leave the field first, so the note is also saved when the review closes.
+  new MutationObserver(() => { if (!finishReview.classList.contains('open')) saveFinishNote(); }).observe(finishReview, {attributes:true, attributeFilter:['class']});
   document.getElementById('session-finish-details').addEventListener('change',event=>{
+    if (event.target.id === 'finish-session-note') { saveFinishNote(); return; }
     if (event.target.id !== 'finish-session-rating') return;
     const entry = sessions.find(row => row.id === finishReviewId);
     if (!entry?.stop) return;
@@ -19824,7 +19875,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
       finishReview.classList.remove('open');
     }
     if (event.key !== 'Tab') return;
-    const buttons = [...finishReview.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')].filter(field=>field.getClientRects().length);
+    const buttons = [...finishReview.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea')].filter(field=>field.getClientRects().length);
     const first = buttons[0], last = buttons.at(-1);
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
