@@ -989,7 +989,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   }
   .start-game-tile:active { transform: scale(0.97); }
   .start-game-art { position: relative; display: block; width: 100%; margin-bottom: 4px; }
-  :root #start-game-buttons .library-game-cover {
+  :root :is(#start-game-buttons,.games-grid) .library-game-cover {
     width: 100%;
     height: auto;
     aspect-ratio: 3 / 4;
@@ -997,7 +997,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     font-size: var(--fs-2xl);
     transition: border-color 0.2s ease;
   }
-  :root #start-game-buttons .start-game-tile:hover .library-game-cover { border-color: var(--accent); }
+  :root :is(#start-game-buttons,.games-grid) .start-game-tile:hover .library-game-cover { border-color: var(--accent); }
   .start-game-play {
     position: absolute;
     right: 7px;
@@ -2252,7 +2252,20 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     #upcoming-list .upcoming-actions { width:100%; margin-left:0; justify-content:flex-start; align-items:center; }
     #upcoming-list .upcoming-actions [data-upcoming-more] { margin-left:auto; } }
   .games-sort { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin:10px 0; font-size:var(--fs-sm); color:var(--text2); }
-  .games-sort label { white-space:nowrap; } .games-sort select { width:auto; min-width:170px; margin:0; }
+  .games-sort label { white-space:nowrap; } .games-sort select { width:auto; min-width:150px; margin:0; }
+  #games-view { display:grid; place-items:center; flex:0 0 auto; width:44px; height:44px; padding:0; }
+  #games-view[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-dim); color:var(--accent-ink); }
+  /* Cover grid: the cover and text open the dashboard; More sits on the cover. */
+  .games-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:16px 12px; padding:4px 0 16px; }
+  .game-tile { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
+  .game-tile-open .start-game-art { order:-1; }
+  .game-tile-open { width:100%; }
+  .game-tile-note { font-size:var(--fs-xs); line-height:1.35; color:var(--text2); }
+  .game-tile .game-meta { margin:0; font-size:var(--fs-xs); }
+  .game-tile-marks { position:absolute; left:8px; bottom:8px; z-index:2; display:flex; gap:6px; }
+  .game-tile-marks > :is(.game-score,.game-pinned) { display:inline-flex; align-items:center; min-height:24px; padding:0 8px; border-radius:var(--r-full); background:rgba(10,12,18,0.82); color:#fff; }
+  :root[data-ui] .game-tile .game-tile-more { position:absolute; top:6px; right:6px; z-index:3; display:grid; place-items:center; width:40px; height:40px; min-width:0; min-height:0; margin:0; padding:0!important; border:0; border-radius:50%; background:rgba(10,12,18,0.72); color:#fff; }
+  :root[data-ui] .game-tile .game-tile-more:is(:hover,[aria-expanded="true"]) { background:rgba(10,12,18,0.92); }
   .games-search-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
   .games-search-row input { flex:1; min-width:0; margin:0; }
   :is(.games-filter-panel,#games-filter-slot,#mx-filter-sheet) #games-clear-filters { width:100%; margin-bottom:12px; }
@@ -7159,7 +7172,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="games-filter-slot"></div>
       <button class="btn-ghost btn-accent" id="pick-game-btn" type="button" style="width:100%;margin:0 0 10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-2px;margin-right:6px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>What should I play?</button>
       <div class="games-filter-chips" id="games-filter-chips" aria-label="Applied game filters"></div>
-      <div class="games-sort"><label for="games-sort">Sort by</label><select id="games-sort"><option value="name">Name</option><option value="last">Last played</option><option value="most">Most played</option><option value="shortest">Shortest to finish</option><option value="added">Recently added</option><option value="score">Highest score</option></select></div>
+      <div class="games-sort"><label for="games-sort">Sort by</label><select id="games-sort"><option value="name">Name</option><option value="last">Last played</option><option value="most">Most played</option><option value="shortest">Shortest to finish</option><option value="added">Recently added</option><option value="score">Highest score</option></select><button class="btn-icon" id="games-view" type="button" aria-pressed="false" aria-controls="games-list" aria-label="Cover grid" title="Cover grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="6" height="8" rx="1"/><rect x="14" y="3" width="6" height="8" rx="1"/><rect x="4" y="14" width="6" height="7" rx="1"/><rect x="14" y="14" width="6" height="7" rx="1"/></svg></button></div>
       <div id="games-list"></div>
     </div>
     <aside class="card games-filter-panel filters-collapsed" aria-label="Game filters">
@@ -8999,7 +9012,7 @@ var EXTRA_ACCENT_PRESETS = {
   if (!dbx) dbx = { appKey: '', accessToken: '', refreshToken: '', expiresAt: 0, account: '', lastSync: '', lastSyncAt: 0, dismissedRemoteAt: 0, autoSync: false, autoUpload: false, hideSyncBanner: false, mock: false };
   const dbxSave = () => { try { localStorage.setItem(DBX_KEY, JSON.stringify(dbx)); } catch {} };
   const dbxRedirectUri = () => location.origin + location.pathname;
-  const DEVICE_SETTINGS = ['theme', 'uiStyle', 'accent', 'gamesSort'];
+  const DEVICE_SETTINGS = ['theme', 'uiStyle', 'accent', 'gamesSort', 'gamesView'];
   function syncSettings(source) {
     return Object.fromEntries(Object.keys(source).filter(key => !DEVICE_SETTINGS.includes(key)).sort().map(key => [key, source[key]]));
   }
@@ -16334,11 +16347,14 @@ var EXTRA_ACCENT_PRESETS = {
   function gameMenuItem(action, icon, label) {
     return '<button type="button" role="menuitem" tabindex="-1" data-action="' + action + '">' + iconSvg(icon) + '<span>' + label + '</span></button>';
   }
+  function gameMoreButton(game, className = '') {
+    return '<button class="btn-icon' + className + '" data-action="more" data-id="' + game.id + '" title="More" aria-label="More actions for ' + milestoneAttr(game.name) + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>';
+  }
   function gameRowActions(game) {
     const name = milestoneAttr(game.name);
     return '<div class="game-item-actions">' +
       '<button class="btn-icon" data-action="view" data-id="' + game.id + '" title="Dashboard" aria-label="Dashboard for ' + name + '">' + iconSvg('view') + '</button>' +
-      '<button class="btn-icon" data-action="more" data-id="' + game.id + '" title="More" aria-label="More actions for ' + name + '" aria-haspopup="menu" aria-expanded="false">' + iconSvg('more') + '</button>' +
+      gameMoreButton(game) +
       '</div>';
   }
   function openGameMenu(button) {
@@ -16397,6 +16413,7 @@ var EXTRA_ACCENT_PRESETS = {
   // Status groups and pinned games keep their place; the chosen order applies within them.
   const GAME_SORTS = ['name', 'last', 'most', 'shortest', 'added', 'score'];
   function gamesSort() { return GAME_SORTS.includes(settings.gamesSort) ? settings.gamesSort : 'name'; }
+  function gamesGrid() { return settings.gamesView === 'grid'; }
   function gameHoursToFinish(game) {
     const run = rotationPreferredRun(game), estimates = run ? playthroughHltbRemaining(run, d2RunMs(game.id, run.id)) : [];
     if (estimates.length) return estimates[0].hoursRemaining;
@@ -16432,8 +16449,15 @@ var EXTRA_ACCENT_PRESETS = {
     renderGamesTab();
   });
 
+  document.getElementById('games-view').addEventListener('click', () => {
+    const next = { ...settings, gamesView: gamesGrid() ? 'list' : 'grid' };
+    try { saveSettings(next); settings = next; } catch (error) { toast(error.message); }
+    renderGamesTab();
+  });
+
   function renderGamesTab() {
     closeGameMenu();
+    document.getElementById('games-view').setAttribute('aria-pressed', String(gamesGrid()));
     document.getElementById('games-sort').value = gamesSort();
     const sorting = gameSorting();
     renderGeneralMilestones();
@@ -16589,7 +16613,26 @@ var EXTRA_ACCENT_PRESETS = {
     let html = '';
     const staleIds = new Set(staleGameEntries().map(x => x.game.id));
 
-    if (active.length) {
+    const gameTile = (g, i) => {
+      const last = gs[g.id]?.last;
+      const marks = pinnedMark(g) + scoreMark(g);
+      return '<div class="game-tile fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms">' +
+        '<button type="button" class="start-game-tile game-tile-open" data-action="view" data-id="' + g.id + '" title="' + milestoneAttr(g.name) + '">' +
+          '<span class="start-game-name">' + escHtml(g.name) + '</span>' +
+          '<span class="game-tile-note">' + (last ? 'Last played ' + timeAgo(last) : 'Not played yet') + '</span>' +
+          '<span class="start-game-art">' + gameCoverHtml(g) + (marks ? '<span class="game-tile-marks">' + marks + '</span>' : '') + '</span>' +
+        '</button>' +
+        sorting.note(g) + budgetResultsHtml(g) + (g.subscription?.leaves ? subscriptionBadge(g) : '') + (gamesMissingInfoOnly ? missingDetailsHtml(g) : '') +
+        gameMoreButton(g, ' game-tile-more') +
+      '</div>';
+    };
+
+    if (active.length && gamesGrid()) {
+      for (const status of Object.keys(GAME_STATUS_LABELS)) {
+        const list = active.filter(g => gameLibraryStatus(g) === status);
+        if (list.length) html += '<div class="archive-section-label">' + GAME_STATUS_LABELS[status] + '</div><div class="games-grid">' + list.map(gameTile).join('') + '</div>';
+      }
+    } else if (active.length) {
       html += active.map((g, i) => {
         const count = sessions.filter(s => s.gameId === g.id).length;
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
@@ -16610,7 +16653,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (!list.length) continue;
       const groupOpen=container.querySelector('.games-archive[data-status="'+status+'"]')?.open;
       html += '<details class="games-archive" data-status="'+status+'"'+(groupOpen?' open':'')+'><summary class="archive-section-label">'+GAME_STATUS_LABELS[status]+' ('+list.length+')</summary>';
-      html += list.map((g, i) => {
+      html += gamesGrid() ? '<div class="games-grid">' + list.map(gameTile).join('') + '</div>' : list.map((g, i) => {
         const count = sessions.filter(s => s.gameId === g.id).length;
         const e = gs[g.id] || { count: 0, first: 0, last: 0 };
         return '<div class="game-item archived fade-in" style="--i:' + Math.min((i + active.length) * 40, 360) + 'ms">' +
@@ -16630,7 +16673,7 @@ var EXTRA_ACCENT_PRESETS = {
       if (gamesMissingInfoOnly) return;
       if (details.open) gamesMissingOpen.add(details.dataset.missing); else gamesMissingOpen.delete(details.dataset.missing);
     }));
-    container.querySelectorAll('.btn-icon').forEach(btn => {
+    container.querySelectorAll('.btn-icon,.game-tile-open').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.id;
         if (btn.dataset.action === 'view') openDashboard(id);
@@ -19537,7 +19580,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }
   function appleBackdropColor(x,y) {
     const elements=document.elementsFromPoint(x,y);
-    const busy=elements.some(node=>!node.closest('.tab-bar,header,#toast,.apple-scroll-edge,.modal-overlay,dialog')&&node.closest('.game-item,.session-item,.top-row,.rotation-row,.dash-row,.card-header'));
+    const busy=elements.some(node=>!node.closest('.tab-bar,header,#toast,.apple-scroll-edge,.modal-overlay,dialog')&&node.closest('.game-item,.game-tile,.session-item,.top-row,.rotation-row,.dash-row,.card-header'));
     let element=elements.find(node=>!node.closest('.tab-bar,header,#toast,.apple-scroll-edge,.modal-overlay,dialog'));
     while(element){
       const color=getComputedStyle(element).backgroundColor;

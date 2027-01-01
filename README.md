@@ -27,6 +27,7 @@ Gacha, Versions, Upcoming, Play order, Notes, Stats and Top appear in the tab ba
 ## Library and sessions
 
 - **Games** groups titles into **Playing**, **Backlog**, and **Archived**. Playing games can appear in Today and weekly rotation. Backlog and archived games retain their recorded history.
+- The grid button beside **Sort by** in Games switches between the list and a grid of covers. Choose a cover to open its dashboard, or **•••** for the other actions. The choice is kept on the device.
 - **Sort by** in Games orders each status group by name, last played, most played, shortest to finish, or recently added. Pinned games stay first. The choice is kept on the device. Games added before this option existed have no recorded date and appear last under **Recently added**.
 - **Dropped** is for games you quit. Choose **More → Mark as dropped** in Games, or **Dropped** as the status in the game's details, and add a reason if you like. Dropped games behave like archived ones: they stay out of plans and backlog totals and keep their history. Play order labels them **Dropped** and treats the next game as ready. To relabel older archived games, use **Batch update game status**.
 - **Rate this game** in a game’s details saves a score from 1 to 10 and an optional review of up to 1,000 characters. You are also asked after finishing a playthrough or dropping a game. Scores show in Games, where you can sort by **Highest score** or filter by **Your score**. The yearly recap lists the best games you first rated that year. Session enjoyment stays separate.

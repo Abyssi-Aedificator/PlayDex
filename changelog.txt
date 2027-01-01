@@ -23,6 +23,7 @@ Unreleased
 - Heatmaps, streaks and charts follow your Theme Colour instead of staying partly violet.
 - Green, red, yellow, gold and violet text is easier to read in every interface, and red buttons in Classic have stronger contrast.
 - Badge cards show the full XP amount, with the unlock status and date together on one line.
+- Games can show your library as a grid of covers: use the grid button beside Sort by to switch, and the choice stays on that device.
 
 Version 11.4.1
 -------------------
