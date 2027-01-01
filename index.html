@@ -119,6 +119,8 @@
     background-attachment: fixed;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
+  /* A hidden overflow would make the body the scroll container and let the sticky header, with Sections, scroll away. */
+  @media (max-width: 1023px) { body { overflow-x: clip; } }
 
   /* Theme-aware launch card, ready before the main app script runs. */
   #boot-splash {
