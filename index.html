@@ -39,6 +39,8 @@
     --accent-cyan: #22d3ee;
     --green: #34d399;
     --red: #f87171;
+    /* Red behind white button text. */
+    --red-fill: #d32626;
     --yellow: #fbbf24;
     --radius: var(--r-md);
     --radius-sm: var(--r-sm);
@@ -66,6 +68,9 @@
     /* Text-safe accent inks: bright colours read fine on dark surfaces. */
     --green-ink: #34d399;
     --yellow-ink: #fbbf24;
+    --red-ink: #fb8a8a;
+    --gold-ink: #f5c518;
+    --violet-ink: #cbbcfd;
     --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
     --shadow-soft: 0 6px 24px -10px rgba(0, 0, 0, 0.5);
     --glass-bg: rgba(21, 24, 35, 0.72);
@@ -90,8 +95,11 @@
     --red-dim: rgba(239, 68, 68, 0.12);
     --yellow-dim: rgba(217, 119, 6, 0.12);
     /* Text-safe accent inks: darkened so they stay readable on light surfaces. */
-    --green-ink: #047857;
-    --yellow-ink: #8a5300;
+    --green-ink: #03634a;
+    --yellow-ink: #7a4a00;
+    --red-ink: #b01919;
+    --gold-ink: #6f4e00;
+    --violet-ink: #6528cc;
     --shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.22);
     --shadow-soft: 0 6px 20px -12px rgba(15, 23, 42, 0.16);
     --glass-bg: rgba(255, 255, 255, 0.75);
@@ -225,7 +233,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 .milestone-advanced[open] > summary { margin-bottom:12px; }
 .milestone-prerequisites { max-height:240px; overflow:auto; }
 .milestone-warning { padding:12px; border:1px solid var(--accent); border-radius:var(--r-md); color:var(--text); margin:12px 0; }
-#milestone-error,#milestone-template-error { color:var(--red); }
+#milestone-error,#milestone-template-error { color:var(--red-ink); }
 #milestone-template-preview { overflow-wrap:anywhere; }
 #milestone-template-preview li { margin:8px 0; }
 :root[data-ui="apple"] .milestone-pin { background:var(--surface2); border-color:var(--border); }
@@ -931,7 +939,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .btn:active { transform: scale(0.96); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  .btn-stop { background: var(--red); color: #fff; box-shadow: 0 6px 16px -8px var(--red); }
+  .btn-stop { background: var(--red-fill); color: #fff; }
   .active-session-actions {
     display: flex;
     gap: 10px;
@@ -1053,7 +1061,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .rotation-heading .card-header { margin:0; }
   .rotation-heading button { padding:7px 10px; font-size:var(--fs-xs); }
   .rotation-summary { color:var(--text2); font-size:var(--fs-xs); line-height:1.6; margin:0 0 10px; }
-  .rotation-summary.over-budget { color:var(--red); }
+  .rotation-summary.over-budget { color:var(--red-ink); }
   .rotation-budget-meter-panel { margin:0 0 16px; }
   .rotation-budget-meter-panel[hidden] { display:none; }
   .rotation-budget-meter-label { display:flex; justify-content:space-between; gap:12px; font-size:var(--fs-xs); color:var(--text2); margin-bottom:6px; }
@@ -1154,7 +1162,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .breakdown-item:first-child { border-top: none; }
   .breakdown-game { color: var(--text); font-weight: 500; }
-  .breakdown-game.has-unsynced { color: var(--red); font-weight: 700; }
+  .breakdown-game.has-unsynced { color: var(--red-ink); font-weight: 700; }
   .breakdown-time { color: var(--text2); font-variant-numeric: tabular-nums; }
   .breakdown-count { font-size: var(--fs-xs); color: var(--text3); }
 
@@ -1188,7 +1196,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .split-count { color: var(--text3); font-size: var(--fs-xs); }
 
   .split-time { font-variant-numeric: tabular-nums; }
-  .split-time.synced { color: var(--green); }
+  .split-time.synced { color: var(--green-ink); }
   .split-time.nosync { color: var(--text2); }
 
   /* Game buttons for today tab */
@@ -1842,7 +1850,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     transform: scale(0.94);
   }
 
-  .session-delete:hover { color: var(--red); background: var(--red-dim); }
+  .session-delete:hover { color: var(--red-ink); background: var(--red-dim); }
   .session-delete svg { width: 14px; height: 14px; display: block; }
 
   .session-sync {
@@ -1866,10 +1874,10 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .session-sync.on {
     background: var(--green-dim);
     border-color: var(--green);
-    color: var(--green);
+    color: var(--green-ink);
   }
 
-  .sync-badge { color: var(--green); font-size: var(--fs-xs); }
+  .sync-badge { color: var(--green-ink); font-size: var(--fs-xs); }
   .sync-badge svg { width: 12px; height: 12px; display: inline-block; vertical-align: middle; }
 
   .empty-state {
@@ -1954,7 +1962,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .stale-tag {
     font-size: var(--fs-xs);
-    color: var(--yellow);
+    color: var(--yellow-ink);
     border: 1px solid var(--yellow);
     background: rgba(250, 204, 21, 0.08);
     padding: 1px 7px;
@@ -2297,7 +2305,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .stale-prompt-title {
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--yellow);
+    color: var(--yellow-ink);
   }
 
   .stale-prompt-row {
@@ -2355,7 +2363,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .btn-icon:hover { border-color: var(--text2); color: var(--text); }
 
-  .btn-icon.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+  .btn-icon.danger:hover { border-color: var(--red); color: var(--red-ink); background: var(--red-dim); }
 
   .game-item-actions .btn-icon { flex: 0 0 auto; display:inline-flex; align-items:center; justify-content:center; }
   .btn-icon svg { width: 16px; height: 16px; display: block; }
@@ -2462,7 +2470,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     margin-left: 6px;
     font-size: var(--fs-xs);
     font-weight: 800;
-    color: #f5c542;
+    color: var(--gold-ink);
     white-space: nowrap;
   }
   .top-spark {
@@ -2493,8 +2501,8 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     font-weight: 700;
     white-space: nowrap;
   }
-  .top-trend.up { color: var(--green); }
-  .top-trend.down { color: var(--red); }
+  .top-trend.up { color: var(--green-ink); }
+  .top-trend.down { color: var(--red-ink); }
   .top-trend.flat { color: var(--text3); }
   .top-trend.new {
     color: var(--accent-ink);
@@ -2579,8 +2587,8 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .top-delta.up { color: var(--green); }
-  .top-delta.down { color: var(--red); }
+  .top-delta.up { color: var(--green-ink); }
+  .top-delta.down { color: var(--red-ink); }
   .top-delta.flat { color: var(--text3); }
 
   .archive-section-label {
@@ -2706,7 +2714,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .btn-accent:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-dim); filter: brightness(1.08); }
 
   .btn-danger {
-    background: var(--red);
+    background: var(--red-fill);
     color: #fff;
     padding: 8px 16px;
     border: none;
@@ -2715,7 +2723,6 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     font-weight: 600;
     cursor: pointer;
     font-family: inherit;
-    box-shadow: 0 6px 16px -8px var(--red);
   }
 
   .btn-primary {
@@ -3577,7 +3584,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
 
   .milestone-label { font-size: var(--fs-sm); }
   .milestone.reached .milestone-label { color: var(--text); }
-  .milestone.next .milestone-label { color: var(--yellow); font-weight: 700; }
+  .milestone.next .milestone-label { color: var(--yellow-ink); font-weight: 700; }
 
   .milestone-date {
     margin-left: auto;
@@ -3725,13 +3732,13 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   }
 
   .ach-tier-rare .ach-medal {
-    color: #8b5cf6;
+    color: var(--violet-ink);
     border-color: rgba(139, 92, 246, 0.55);
     background: rgba(139, 92, 246, 0.08);
   }
 
   .ach-tier-legend .ach-medal {
-    color: #f5c518;
+    color: var(--gold-ink);
     border-color: rgba(245, 197, 24, 0.55);
     background: rgba(245, 197, 24, 0.08);
   }
@@ -3783,7 +3790,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--green);
+    color: var(--green-ink);
     font-weight: 700;
   }
 
@@ -3809,12 +3816,12 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   }
 
   .ach-tier-tag.ach-tier-rare {
-    color: #8b5cf6;
+    color: var(--violet-ink);
     border-color: rgba(139, 92, 246, 0.55);
   }
 
   .ach-tier-tag.ach-tier-legend {
-    color: #f5c518;
+    color: var(--gold-ink);
     border-color: rgba(245, 197, 24, 0.55);
   }
 
@@ -3998,8 +4005,8 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     :root .stat-value.stat-value.stat-value { font-size: var(--fs-lg); line-height: 1.3; }
   }
 
-  .stat-value.up { color: var(--green); }
-  .stat-value.down { color: var(--red); }
+  .stat-value.up { color: var(--green-ink); }
+  .stat-value.down { color: var(--red-ink); }
 
   /* Bar chart */
   .bar-chart {
@@ -4350,7 +4357,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
     font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.5px;
-    color: var(--green);
+    color: var(--green-ink);
     background: rgba(16,185,129,0.12);
     border: 1px solid rgba(16,185,129,0.35);
     padding: 4px 10px;
@@ -4555,7 +4562,7 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   #settings-about-card .backup-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   #settings-check-update { margin-left:auto; }
   #tab-settings .settings-maintenance-card { border:1px solid var(--border); background:var(--surface); color:var(--text); }
-  #tab-settings .settings-maintenance-card > .card-header { color:var(--red); }
+  #tab-settings .settings-maintenance-card > .card-header { color:var(--red-ink); }
   #tab-settings .settings-maintenance-card .backup-hint { color:var(--text2); margin:12px 0 8px; }
   #tab-settings .settings-maintenance-card button { width:100%; margin:0 0 6px; }
   #tab-settings .settings-risk-actions { padding:16px 0 0; margin-top:20px; }
@@ -5571,7 +5578,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   .milestone-complete-toggle { display:flex; align-items:center; gap:10px; min-height:48px; margin:0 0 16px; color:var(--text2); font-size:var(--fs-sm); cursor:pointer; }
   #milestone-modal,#milestone-delete-modal,#beat-time-modal { z-index:250; }
   #milestone-completion-date[hidden],#milestone-error[hidden] { display:none!important; }
-  #milestone-error { color:var(--red); }
+  #milestone-error { color:var(--red-ink); }
   :root[data-ui=material] .game-milestones { border:0; background:var(--md-surface-container); border-radius:var(--r-xl); padding:20px; }
   :root[data-ui=material] .game-milestones-heading h4 { font:600 var(--fs-lg)/24px var(--md-font); }
   :root[data-ui=material] .game-milestone-name { font:500 var(--fs-md)/24px var(--md-font); }
@@ -5662,7 +5669,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   --bg:#f2f2f7; --surface:#fff; --surface2:#f2f2f7; --surface3:#e5e5ea;
   --border:rgba(60,60,67,.14); --border-strong:rgba(60,60,67,.25);
   --text:#1c1c1e; --text2:#62626c; --text3:#6e6e73;
-  --green:#248a3d; --green-ink:#248a3d; --red:#d70015; --yellow:#996300; --yellow-ink:#996300;
+  --green:#248a3d; --green-ink:#17602a; --red:#d70015; --red-ink:#ae0011; --yellow:#996300; --yellow-ink:#764c00;
   --green-dim:rgba(36,138,61,.1); --red-dim:rgba(215,0,21,.09); --yellow-dim:rgba(153,99,0,.09);
   --shadow:0 16px 48px rgba(0,0,0,.14); --shadow-soft:0 2px 14px rgba(0,0,0,.035);
   --glass-bg:var(--apple-glass); --glass-border:rgba(255,255,255,.65);
@@ -5672,7 +5679,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
   --bg:#000; --surface:#1c1c1e; --surface2:#2c2c2e; --surface3:#3a3a3c;
   --border:rgba(255,255,255,.12); --border-strong:rgba(255,255,255,.23);
   --text:#f5f5f7; --text2:#aeaeb2; --text3:#98989d;
-  --green:#30d158; --green-ink:#30d158; --red:#ff6961; --yellow:#ffd60a; --yellow-ink:#ffd60a;
+  --green:#30d158; --green-ink:#30d158; --red:#ff6961; --red-ink:#ff9b95; --yellow:#ffd60a; --yellow-ink:#ffd60a;
   --green-dim:rgba(48,209,88,.12); --red-dim:rgba(255,105,97,.12); --yellow-dim:rgba(255,214,10,.12);
   --shadow:0 18px 64px rgba(0,0,0,.5); --shadow-soft:0 2px 14px rgba(0,0,0,.12);
   --glass-border:rgba(255,255,255,.13);
@@ -5703,9 +5710,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] :is(.btn-primary,.btn-start,.btn-pause) { background:var(--apple-tint); color:var(--apple-on-accent); border:1px solid transparent; padding:11px 18px; }
 :root[data-ui="apple"] :is(.btn-primary,.btn-start,.btn-pause):hover { filter:brightness(.95); transform:none; box-shadow:none; }
 :root[data-ui="apple"] :is(.btn,.btn-primary,.btn-ghost,.btn-icon):active:not(:disabled) { transform:scale(.98); }
-:root[data-ui="apple"] .btn-stop { background:var(--red-dim); border:1px solid transparent; color:var(--red); box-shadow:none; }
+:root[data-ui="apple"] .btn-stop { background:var(--red-dim); border:1px solid transparent; color:var(--red-ink); box-shadow:none; }
 :root[data-ui="apple"] .has-cover .btn-stop { background:linear-gradient(var(--red-dim),var(--red-dim)),var(--surface); }
-:root[data-ui="apple"] .btn-danger { background:var(--red-dim); border-color:transparent; color:var(--red); }
+:root[data-ui="apple"] .btn-danger { background:var(--red-dim); border-color:transparent; color:var(--red-ink); }
 :root[data-ui="apple"] :is(.btn-ghost,.name-edit-btn,.session-edit,.session-sync,.sync-btn,.install-btn) { padding:10px 14px; border:1px solid transparent; background:var(--surface2); color:var(--apple-ink); }
 :root[data-ui="apple"] :is(.btn-ghost,.session-edit,.sync-btn,.install-btn):hover { background:var(--surface3); border-color:transparent; transform:none; }
 :root[data-ui="apple"] .btn-accent { background:var(--accent-dim); color:var(--apple-ink); border-color:transparent; }
@@ -5713,9 +5720,9 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] .btn-icon svg { width:19px; height:19px; }
 :root[data-ui="apple"] .btn-icon:hover { background:var(--surface3); border:0; transform:none; }
 :root[data-ui="apple"] .btn-icon.play { background:var(--accent-dim); color:var(--apple-ink); }
-:root[data-ui="apple"] :is(.btn-icon.danger,.session-delete) { color:var(--red); margin-left:8px; }
+:root[data-ui="apple"] :is(.btn-icon.danger,.session-delete) { color:var(--red-ink); margin-left:8px; }
 :root[data-ui="apple"] .session-delete { min-width:44px; padding:12px; }
-:root[data-ui="apple"] .session-sync.on { color:var(--green); background:var(--green-dim); border-color:transparent; }
+:root[data-ui="apple"] .session-sync.on { color:var(--green-ink); background:var(--green-dim); border-color:transparent; }
 :root[data-ui="apple"] :is(button,input,select,textarea,[tabindex]):focus-visible { outline:3px solid var(--apple-ink); outline-offset:3px; }
 :root[data-ui="apple"] :is(button,input,select,textarea):disabled { opacity:.45; }
 :root[data-ui="apple"] #stats-consistency-month,
@@ -5818,7 +5825,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
  :root[data-ui="apple"] :is(button,.card,.tab-btn):active { transform:none; }
 }
 
-:root[data-ui="apple"] .btn-ghost.btn-danger { background:var(--red-dim); color:var(--red); }
+:root[data-ui="apple"] .btn-ghost.btn-danger { background:var(--red-dim); color:var(--red-ink); }
 :root[data-ui="apple"] .top-period.on { background:var(--accent-dim); color:var(--apple-ink); }
 
 
@@ -5906,7 +5913,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] :is(.btn-ghost,.session-edit,.session-sync,.sync-btn,.install-btn,.btn-accent) {
  background:var(--surface2); color:var(--text); border:0; border-radius:var(--r-full);
 }
-:root[data-ui="apple"] .btn-ghost.btn-danger { background:var(--red-dim); color:var(--red); }
+:root[data-ui="apple"] .btn-ghost.btn-danger { background:var(--red-dim); color:var(--red-ink); }
 :root[data-ui="apple"] .btn-icon.play { background:var(--surface2); color:var(--apple-ink); }
 :root[data-ui="apple"] :is(.target-opt.on,.pick-opt.on,.top-period.active,.top-period.on,.game-tag-filter.on) { background:var(--surface3); color:var(--text); }
 :root[data-ui="apple"] :is(.btn-icon,.session-delete) { border-radius:50%; }
@@ -6101,7 +6108,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 .planner-remaining .progress-track { flex:1; margin:0; height:6px; }
 .planner-remaining small { color:var(--text2); font-size:var(--fs-xs); white-space:nowrap; }
 .planner-remaining.is-over .progress-track { outline:1px solid var(--red); }
-.planner-remaining.is-over small { color:var(--red); }
+.planner-remaining.is-over small { color:var(--red-ink); }
  .planner-list { display:grid; gap:14px; }
 .planner-row { min-width:0; padding:16px; border:1px solid var(--border); border-radius:var(--r-lg); }
 .planner-heading { display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:12px; }
@@ -6207,7 +6214,7 @@ input[data-d2-target]::-webkit-inner-spin-button,input[data-d2-target]::-webkit-
 input[data-d2-capacity] { padding:10px 32px 10px 10px; }
 input[data-d2-capacity]::-webkit-inner-spin-button,input[data-d2-capacity]::-webkit-outer-spin-button { display:none; }
 :root[data-ui="material"] input[data-d2-capacity] { padding-right:32px; }
-.d2-error { color:var(--red); line-height:1.5; margin:16px 0; font-size:var(--fs-sm); }
+.d2-error { color:var(--red-ink); line-height:1.5; margin:16px 0; font-size:var(--fs-sm); }
 .d2-warning { color:var(--yellow-ink); font-size:var(--fs-xs); line-height:1.5; margin:8px 0; }
 .d2-content { padding:14px 0; border-top:1px solid var(--border); margin:16px 0; min-width:0; }
 .d2-content h4 { font-size:var(--fs-sm); margin-bottom:10px; }
@@ -6292,7 +6299,7 @@ body:has(.modal-overlay.open,dialog[open]) :is(#section-navigation,#section-tool
   :root input[type="checkbox"]:not(:where(.dbx-toggle input))::before { content:none; }
 }
   .rotation-timing-before { color:var(--green-ink); font-weight:600; }
-  .rotation-timing-after { color:var(--red); font-weight:600; }
+  .rotation-timing-after { color:var(--red-ink); font-weight:600; }
 
 .planner-actions { display:flex; align-items:center; gap:8px; align-self:start; }
 .planner-row[data-high-priority="true"] { box-shadow:inset 3px 0 0 var(--accent); }
@@ -7336,7 +7343,7 @@ var EXTRA_ACCENT_PRESETS = {
         </select>
       </div>
       <p class="backup-hint">Both periods round to the nearest whole hour. The 30-day average includes rest days and locks every Sunday at 00:00 local time. The weekly rotation budget is seven times the daily goal.</p>
-      <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red)" hidden></p>
+      <p class="backup-hint" id="auto-goal-error" role="alert" style="color:var(--red-ink)" hidden></p>
     </div>
     <div class="card"><div class="card-header">Game versions</div><div class="field-group"><label for="version-reminder-days">Show version updates on Today</label><select id="version-reminder-days"><option value="0">Off</option><option value="3">Within 3 days</option><option value="7">Within 7 days</option><option value="14">Within 14 days</option></select></div><p class="backup-hint">Shows versions about to start or end. Hidden while a timer is running.</p><label class="dbx-toggle" style="margin-top:14px;"><input type="checkbox" id="setSessionVersionPrompts"><span class="dbx-toggle-label">Ask what I finished after sessions</span></label></div>
     <div class="card"><div class="card-header">Upcoming releases</div><div class="field-group"><label for="upcoming-reminder-days">Show release reminders on Today</label><select id="upcoming-reminder-days"><option value="0">Off</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option></select></div><p class="backup-hint">Show saved releases arriving within the selected period, including release day. Hidden while a timer is running.</p></div>
@@ -7581,7 +7588,7 @@ var EXTRA_ACCENT_PRESETS = {
   <div class="modal">
     <h3>Delete Game</h3>
     <p id="delete-msg" style="font-size:var(--fs-sm);color:var(--text2);margin-bottom:4px;"></p>
-    <p id="delete-warning" style="font-size:var(--fs-sm);color:var(--yellow);display:none;"></p>
+    <p id="delete-warning" style="font-size:var(--fs-sm);color:var(--yellow-ink);display:none;"></p>
     <div class="modal-actions">
       <button class="btn-ghost" id="delete-cancel">Cancel</button>
       <button class="btn-danger" id="delete-confirm">Delete</button>
@@ -7883,7 +7890,7 @@ var EXTRA_ACCENT_PRESETS = {
       <label for="goal-hours">Hours per day</label>
       <input type="number" id="goal-hours" min="0" max="24" step="1">
     </div>
-    <p id="goal-budget-error" class="backup-hint" style="color:var(--red);" role="alert" hidden></p>
+    <p id="goal-budget-error" class="backup-hint" style="color:var(--red-ink);" role="alert" hidden></p>
     <div class="modal-actions">
       <button class="btn-ghost" id="goal-cancel">Cancel</button>
       <button class="btn btn-start" id="goal-save" style="padding:8px 16px;font-size:var(--fs-sm);">Save</button>

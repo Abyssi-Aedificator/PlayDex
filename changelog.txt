@@ -21,6 +21,7 @@ Unreleased
 - The Theme Colour now marks buttons, selections and progress, while totals, headings and page backgrounds stay neutral.
 - Buttons and coloured text are easier to read with every Theme Colour in Classic, especially in the light theme.
 - Heatmaps, streaks and charts follow your Theme Colour instead of staying partly violet.
+- Green, red, yellow, gold and violet text is easier to read in every interface, and red buttons in Classic have stronger contrast.
 
 Version 11.4.1
 -------------------
