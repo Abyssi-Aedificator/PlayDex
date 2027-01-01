@@ -15,6 +15,7 @@ Unreleased
 - Hold or right-click the installed app icon to start a session, log a past session or search, where the device supports it.
 - PlayDex asks when a session runs far longer than usual, and lets you enter the time you really stopped.
 - The yearly recap adds hours by month, your best month, longest session, longest run of days, top genre, finished games and a comparison with the year before.
+- Save what you paid for a game to see its cost per hour, and see total spending, best value and backlog cost in Stats.
 
 Version 10.6.0
 -------------------

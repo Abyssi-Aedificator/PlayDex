@@ -467,6 +467,9 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .search-hit:hover { background:var(--surface2); }
   .search-hit small { display:block; margin-top:2px; color:var(--text2); font-size:.76rem; }
   .search-more { margin-bottom:6px; }
+  .game-price-fields { display:grid; grid-template-columns:2fr 1fr; gap:0 12px; align-items:end; }
+  #rename-currency,#add-game-currency { text-transform:uppercase; }
+  #spending-card[hidden] { display:none; }
   #idle-reminder-modal .modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #idle-reminder-modal .modal-actions button { width:100%; min-height:44px; margin:0; }
   #idle-reminder-text { font-size:.9rem; line-height:1.5; letter-spacing:0; text-transform:none; overflow-wrap:anywhere; }
@@ -6717,6 +6720,7 @@ var EXTRA_ACCENT_PRESETS = {
     <div class="card"><div class="card-header">Session ratings</div><div id="stats-session-ratings"></div></div>
     <div class="card"><div class="card-header">Session lengths</div><div id="stats-session-lengths"></div></div>
     <div class="card" id="platform-stats-card"><div class="card-header">Playtime by Platform</div><div id="platform-stats"></div></div>
+    <div class="card" id="spending-card" hidden><div class="card-header">Spending</div><div id="spending-stats"></div></div>
     <div class="card" id="genre-stats-card"><div class="card-header">Genre analytics</div><div id="genre-stats"></div></div>
     <div class="card" id="stats-milestones-card"><div class="card-header">Milestone progress</div><div id="stats-milestone-progress"></div></div>
     <div class="card" id="comparison-card">
@@ -7032,6 +7036,8 @@ var EXTRA_ACCENT_PRESETS = {
           <div class="field-group"><label for="add-game-status">Status</label><select id="add-game-status"><option value="playing">Playing</option><option value="backlog">Backlog</option></select></div>
           <div class="field-group"><label for="add-game-genre">Genre (optional)</label><input type="text" id="add-game-genre" list="add-game-genre-options" maxlength="80" autocomplete="off"><datalist id="add-game-genre-options"></datalist></div>
           <div class="field-group"><label for="add-game-cover">Cover URL (optional)</label><input type="text" inputmode="url" id="add-game-cover" maxlength="2048" autocomplete="off"></div>
+          <div class="field-group"><label for="add-game-price">Price (optional)</label><input type="text" inputmode="decimal" id="add-game-price" maxlength="12" autocomplete="off"></div>
+          <div class="field-group"><label for="add-game-currency">Currency</label><input type="text" id="add-game-currency" maxlength="3" autocapitalize="characters" autocomplete="off"></div>
         </div>
         <div class="game-add-actions"><p id="add-game-message" role="status"></p><button type="button" class="btn-ghost" id="add-game-open" hidden>Open game</button><button class="btn btn-start" id="add-game-btn" type="submit">Add</button></div>
       </form>
@@ -7844,6 +7850,10 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="text" id="rename-subgenre" list="rename-subgenre-options" placeholder="e.g. Tactical RPG" maxlength="80" autocomplete="off">
       <datalist id="rename-subgenre-options"></datalist>
     </div>
+    <div class="game-price-fields">
+      <div class="field-group"><label for="rename-price">Price (optional)</label><input type="text" inputmode="decimal" id="rename-price" maxlength="12" autocomplete="off"></div>
+      <div class="field-group"><label for="rename-currency">Currency</label><input type="text" id="rename-currency" maxlength="3" autocapitalize="characters" autocomplete="off"></div>
+    </div>
     <div class="field-group">
       <label for="rename-backloggd-url">Backloggd URL override (optional)</label>
       <input type="text" inputmode="url" id="rename-backloggd-url" placeholder="https://backloggd.com/games/…" maxlength="2048" autocomplete="off">
@@ -8091,6 +8101,27 @@ var EXTRA_ACCENT_PRESETS = {
     return typeof value === 'string' ? value.trim().slice(0, 80) : '';
   }
 
+  // A price always travels with its currency; amounts in different currencies are never combined.
+  function validGamePrice(game) {
+    return Number.isFinite(game.price) && game.price >= 0 && game.price <= 1000000 && typeof game.currency === 'string' && /^[A-Z]{3}$/.test(game.currency);
+  }
+  function applyGamePrice(game, priceText, currencyText) {
+    const raw = priceText.trim(), currency = currencyText.trim().toUpperCase();
+    delete game.price;
+    delete game.currency;
+    if (!raw) return;
+    const price = /^\d+([.,]\d+)?$/.test(raw) ? Math.round(Number(raw.replace(',', '.')) * 1000) / 1000 : NaN;
+    if (!Number.isFinite(price) || price > 1000000) throw Error('Enter the price as a number, such as 59.99.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw Error('Enter a three-letter currency code for the price, such as CAD.');
+    game.price = price;
+    game.currency = currency;
+  }
+  function usualCurrency() {
+    const counts = new Map();
+    for (const game of games) if (game.currency) counts.set(game.currency, (counts.get(game.currency) || 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  }
+  function fmtMoney(amount, currency) { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount); }
   function normalizeGames(arr) {
     return (Array.isArray(arr) ? arr : []).map(g => {
       const o = { id: g.id, name: g.name, archived: !!g.archived, image: null, pinned: !!g.pinned, tags: normalizeTags(g.tags), platform: normalizePlatform(g.platform), milestones: normalizeGameMilestones(g.milestones) };
@@ -8099,6 +8130,7 @@ var EXTRA_ACCENT_PRESETS = {
       const subgenre = normalizeGameGenre(g.subgenre);
       if (subgenre) o.subgenre = subgenre;
       if (g.backlog === true || g.trial === true) o.backlog = true;
+      if (validGamePrice(g)) { o.price = g.price; o.currency = g.currency; }
       if (typeof g.addedAt === 'string' && Number.isFinite(Date.parse(g.addedAt))) o.addedAt = g.addedAt;
       if (g.coop === true) o.coop = true;
       if (g.freeToPlay === true) o.freeToPlay = true;
@@ -8932,6 +8964,7 @@ var EXTRA_ACCENT_PRESETS = {
     data.games.forEach(game=>{
       if (!record(game) || !text(game.id) || !text(game.name) || gameIds.has(game.id)) throw new Error('Invalid or duplicate game');
       if(game.backlog!==undefined&&typeof game.backlog!=='boolean')throw Error('Invalid game backlog status');
+      if((game.price!==undefined||game.currency!==undefined)&&!validGamePrice(game))throw Error('Invalid game price');
       if(game.gacha!==undefined&&typeof game.gacha!=='boolean')throw Error('Invalid Gacha flag');
       if(game.gachaPass!==undefined&&!validGachaPass(game.gachaPass))throw Error('Invalid Gacha pass');
       if(game.gachaDaily!==undefined&&!validGachaDaily(game.gachaDaily))throw Error("Invalid Gacha daily tracking");
@@ -11805,6 +11838,26 @@ var EXTRA_ACCENT_PRESETS = {
     });
     return {genres:[...genres.values()].sort((a,b)=>b.ms-a.ms||a.label.localeCompare(b.label)),leaders};
   }
+  function renderSpending(){
+    const priced=games.filter(validGamePrice),card=document.getElementById('spending-card');
+    card.hidden=!priced.length;
+    if(!priced.length)return;
+    const played=new Map();
+    for(const session of sessions)if(session.stop!==null)played.set(session.gameId,(played.get(session.gameId)||0)+(session.durationMs||0));
+    const currencies=[...new Set(priced.map(game=>game.currency))].sort();
+    const row=(label,value)=>'<div class="platform-summary-row"><span>'+escHtml(label)+'</span><strong>'+escHtml(value)+'</strong></div>';
+    const count=number=>number+(number===1?' game':' games');
+    const missing=games.filter(game=>!validGamePrice(game)&&!game.freeToPlay).length;
+    document.getElementById('spending-stats').innerHTML=currencies.map(currency=>{
+      const list=priced.filter(game=>game.currency===currency),sum=rows=>rows.reduce((total,game)=>total+game.price,0);
+      const backlog=list.filter(game=>gameLibraryStatus(game)==='backlog');
+      const value=list.filter(game=>game.price>0&&(played.get(game.id)||0)>=3600000).map(game=>({game,rate:game.price/(played.get(game.id)/3600000)}))
+        .sort((a,b)=>a.rate-b.rate||compareAlphabeticalTitles(a.game.name,b.game.name)).slice(0,5);
+      return (currencies.length>1?'<h4 class="stats-section-title">'+currency+'</h4>':'')+row('Spent on '+count(list.length),fmtMoney(sum(list),currency))+
+        row('In your backlog, '+count(backlog.length),fmtMoney(sum(backlog),currency))+
+        (value.length?'<h4 class="stats-section-title">Best value per hour</h4>'+value.map(({game,rate})=>row(game.name,fmtMoney(rate,currency)+' / h')).join(''):'');
+    }).join('')+'<p class="backup-hint">Cost per hour needs at least one hour of recorded play. Gacha passes are not included.'+(missing?' '+count(missing)+(missing===1?' has':' have')+' no price.':'')+'</p>';
+  }
   function renderGenreAnalytics(){
     const {genres,leaders}=genreAnalytics(games,sessions);
     const total=genres.reduce((sum,genre)=>sum+genre.ms,0);
@@ -11837,6 +11890,7 @@ var EXTRA_ACCENT_PRESETS = {
         (row.points/row.count).toFixed(1)+' / 5 · '+row.count+' rated · '+fmtDurationMinutes(row.duration)+'</strong></p>').join('') ||
       '<p class="backup-hint">Rate a completed session to compare enjoyment and playtime.</p>';
     renderGenreAnalytics();
+    renderSpending();
     renderBacklogAnalytics();
     renderPlaythroughComparison();
     renderMilestoneStats();
@@ -15868,7 +15922,9 @@ var EXTRA_ACCENT_PRESETS = {
       '<div class="dash-row"><span class="dash-label">Sessions</span><span class="dash-value">' + completed.length + '</span></div>' +
       '<div class="dash-row"><span class="dash-label">Average session</span><span class="dash-value">' + fmtDurationShort(avgMs) + '</span></div>' +
       '<div class="dash-row"><span class="dash-label">Paused time</span><span class="dash-value">' + (pausedCount > 0 ? '&#9208; ' + pausedCount + '\u00d7 \u00b7 ' + fmtDuration(pausedMs) : '-') + '</span></div>' +
-      '<div class="dash-row"><span class="dash-label">Best day</span><span class="dash-value">' + (best ? best[0] + ' (' + fmtDurationShort(best[1]) + ')' : '-') + '</span></div>';
+      '<div class="dash-row"><span class="dash-label">Best day</span><span class="dash-value">' + (best ? best[0] + ' (' + fmtDurationShort(best[1]) + ')' : '-') + '</span></div>' +
+      (validGamePrice(game) ? '<div class="dash-row"><span class="dash-label">Price</span><span class="dash-value">' + escHtml(fmtMoney(game.price, game.currency)) + '</span></div>' +
+        '<div class="dash-row"><span class="dash-label">Cost per hour</span><span class="dash-value">' + (totalMs < 3600000 ? 'After 1 hour of play' : escHtml(fmtMoney(game.price / (totalMs / 3600000), game.currency))) + '</span></div>' : '');
 
     html = '<div class="milestone-dashboard-summary">' + html + '</div><div class="dashboard-milestone-column">' +
       beatTimeSection(game) + gameMilestonesHtml(game) + '</div><div class="milestone-dashboard-history">';
@@ -15986,9 +16042,11 @@ var EXTRA_ACCENT_PRESETS = {
     if (field('status').value === 'backlog') game.backlog = true;
     const genre = normalizeGameGenre(field('genre').value);
     if (genre) game.genre = genre;
+    try { applyGamePrice(game, field('price').value, field('currency').value); }
+    catch (error) { showAddGameMessage(error.message); field('price').focus(); return; }
     try { d2SaveLibrary([...structuredClone(games), game]); }
     catch (error) { showAddGameMessage(error.message); return; }
-    for (const id of ['input', 'genre', 'cover']) field(id).value = '';
+    for (const id of ['input', 'genre', 'cover', 'price']) field(id).value = '';
     document.getElementById('add-game-genre-options').innerHTML = gameGenreSuggestionsHtml();
     showAddGameMessage();
     field('input').focus();
@@ -16001,6 +16059,8 @@ var EXTRA_ACCENT_PRESETS = {
     toggle.textContent = open ? 'Close' : '+ Add game';
     showAddGameMessage();
     if (!open) return;
+    const currency = document.getElementById('add-game-currency');
+    currency.value ||= usualCurrency();
     document.getElementById('add-game-genre-options').innerHTML = gameGenreSuggestionsHtml();
     document.getElementById('add-game-input').focus();
   }
@@ -16322,6 +16382,8 @@ var EXTRA_ACCENT_PRESETS = {
     document.getElementById('rename-genre-options').innerHTML = gameGenreSuggestionsHtml();
     document.getElementById('rename-subgenre').value = game.subgenre || '';
     document.getElementById('rename-backloggd-url').value = game.backloggdUrl || '';
+    document.getElementById('rename-price').value = game.price ?? '';
+    document.getElementById('rename-currency').value = game.currency || usualCurrency();
     document.getElementById('rename-subgenre-options').innerHTML = gameGenreSuggestionsHtml('subgenre');
     gamePlatformField.value = game.platform || '';
     paintCover(document.getElementById('rename-cover'), game, 'Add a cover');
@@ -16354,6 +16416,8 @@ var EXTRA_ACCENT_PRESETS = {
       if (override && !backloggdUrl) { toast('Enter an HTTPS Backloggd game URL.'); return; }
       if (backloggdUrl) next.backloggdUrl = backloggdUrl;
       else delete next.backloggdUrl;
+      try { applyGamePrice(next, document.getElementById('rename-price').value, document.getElementById('rename-currency').value); }
+      catch (error) { toast(error.message); return; }
       try{d2SaveLibrary(library,sessions.map(session=>session.gameId===game.id?{...session,gameName:name}:session),preferences);}catch(error){toast(error.message);return;}
       const dashboard=document.getElementById('dashboard-modal');
       if(dashboard.classList.contains('open')&&dashboard.dataset.gameId===game.id)openDashboard(game.id);
@@ -16857,12 +16921,12 @@ var EXTRA_ACCENT_PRESETS = {
     });
   }
 
-  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL'];
+  const gameCsvColumns=['Game ID','Name','Genre','Subgenre','Platform','Tags','Cover','Status','Pinned','Coop','F2P','Mobile','HLTB status','Main Story hours','Main + Extra hours','Default playthrough ID','Gacha','Backloggd URL','Price','Currency'];
   function gameCsvValues(game){
     return ['game:'+game.id,game.name,normalizeGameGenre(game.genre),normalizeGameGenre(game.subgenre),normalizePlatform(game.platform),
       (game.tags||[]).join(', '),game.image?.startsWith('data:')?'[Embedded cover]':game.image||'',
       gameLibraryStatus(game),game.pinned?'Yes':'No',game.coop?'Yes':'No',game.freeToPlay?'Yes':'No',game.mobile?'Yes':'No',gameHltbStatus(game),
-      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||''];
+      game.mainStoryHours??'',game.mainExtraHours??'',game.defaultPlaythroughId?'run:'+game.defaultPlaythroughId:'',game.gacha?'Yes':'No',normalizeBackloggdUrl(game.backloggdUrl)||'',game.price??'',game.currency||''];
   }
   function gameDetailsImportPlan(data,library){
     if(!Array.isArray(data))throw Error('Expected a list of games.');
@@ -16955,6 +17019,10 @@ var EXTRA_ACCENT_PRESETS = {
         const raw=value('backloggd url'),url=normalizeBackloggdUrl(raw);
         if(raw&&!url)fail('Enter an HTTPS Backloggd game URL.');
         if(url)next.backloggdUrl=url;else delete next.backloggdUrl;
+      }
+      if(has('price')||has('currency')){
+        try{applyGamePrice(next,has('price')?value('price'):String(next.price??''),has('currency')?value('currency'):next.currency||'');}
+        catch(error){fail(error.message);}
       }
       const before=original?gameCsvValues(original):[],after=gameCsvValues(next);
       const fields=gameCsvColumns.filter((column,i)=>i>0&&before[i]!==after[i]);
