@@ -9,6 +9,7 @@ Unreleased
 - On phones, Filters now sits beside the search box in Games, and Install app moved from the header to Settings.
 - Choose a platform, status, genre and cover while adding a game, or open the game when it is already in your library.
 - Today reminds you to save a full backup when there has been no backup or Dropbox sync for 30 days; change or turn off the reminder in Settings.
+- Create an image of your monthly or yearly recap in Stats to save or share.
 
 Version 10.6.0
 -------------------

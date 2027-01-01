@@ -285,6 +285,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `placeGameFilters()` keeps the single `#games-filter-body` in the side panel from 900px and in `#games-filter-slot` under search below it; Material moves it into its sheet while open. Never duplicate the filter controls.
 - `installApp()` serves both the header button (hidden below 600px) and `#settings-install`.
 - The Today backup reminder keeps `{days,savedAt,snoozedUntil}` in the device-only `playdex.backup-reminder` key, never in settings. Its **Save backup** button is the only full JSON export: the user removed the standalone Settings export, so do not add it back unasked. A connected, unchanged Dropbox library counts as backed up.
+- `drawRecapImage()` uses `recapMetrics()` and `recapCounts()` so the picture always matches the recap card. Never draw covers on it: linked images taint the canvas and block export.
 
 ## Release notes
 

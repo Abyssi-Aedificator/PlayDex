@@ -446,6 +446,10 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
   .comparison-table th:first-child { text-align:left; color:var(--text2); font-weight:500; }
   .comparison-table thead th { color:var(--accent); }
   .recap-note { color:var(--text2); font-size:.75rem; line-height:1.5; margin:10px 0; }
+  #recap-image { width:100%; margin-top:14px; }
+  #recap-image[hidden] { display:none; }
+  .recap-preview { display:block; width:auto; max-width:100%; max-height:52dvh; margin:0 auto 12px; border-radius:14px; }
+  #recap-share { width:100%; margin-top:10px; }
   .recap-ranking,.overlap-list { list-style:none; padding:0; margin:12px 0; }
   .recap-ranking li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--border); font-size:.8rem; }
   .recap-ranking li span:first-child { overflow-wrap:anywhere; min-width:0; }
@@ -6679,6 +6683,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div class="card-header">Your gaming recap</div>
       <div class="insight-selects"><div><label for="recap-mode">Recap</label><select id="recap-mode"><option value="month">Monthly</option><option value="year">Yearly</option></select></div><div><label for="recap-period">Period</label><select id="recap-period"></select></div></div>
       <div id="recap-result" aria-live="polite"></div>
+      <button type="button" class="btn-ghost" id="recap-image" aria-haspopup="dialog">Create image</button>
     </div>
   </div>
 
@@ -11188,6 +11193,79 @@ var EXTRA_ACCENT_PRESETS = {
     const tried=Object.keys(byGame).filter(id=>first[id]>=bounds.start.getTime() && first[id]<bounds.end.getTime()).length;
     return {total,previous,count:list.length,tried,top,busiest,days:Object.keys(byDay).length,current:now>=bounds.start && now<bounds.end};
   }
+  function recapCounts(period) {
+    const inPeriod=date=>typeof date==='string'&&date.slice(0,period.length)===period;
+    const finished=games.flatMap(game=>game.playthroughs||[]).filter(run=>run.finishedAt&&inPeriod(dateKey(run.finishedAt))).length;
+    const milestoneItems=games.flatMap(game=>[...(game.milestones||[]),...(game.playthroughs||[]).flatMap(run=>run.content?.base?.milestones||[])]).concat(settings.generalMilestones||[]);
+    const milestones=milestoneItems.filter(item=>inPeriod(item.completedAt)).length;
+    const badges=Object.values(settings.achievementUnlocks||{}).filter(date=>date&&inPeriod(dateKey(date))).length;
+    return {finished,milestones,badges};
+  }
+  function recapGameName(id) {
+    return games.find(game=>game.id===id)?.name||sessions.find(session=>session.gameId===id)?.gameName||'Unknown game';
+  }
+  // Drawn locally from saved records. Covers stay out: linked images would block exporting the canvas.
+  function drawRecapImage(mode,period) {
+    const m=recapMetrics(mode,period),{finished}=recapCounts(period),top=m.top.filter(([,ms])=>ms>0).slice(0,5);
+    const preset=ACCENT_PRESETS[settings.accent]||ACCENT_PRESETS.sunset,c1=preset.c1,c2=preset.c2||preset.c1;
+    const width=1080,pad=80,inner=width-pad*2,listTop=840,canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=listTop+(top.length?60+top.length*104:0)+110;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true}),family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+    const write=(text,x,y,size,weight,color,align='left',max=inner)=>{
+      ctx.font=weight+' '+size+'px '+family;ctx.fillStyle=color;ctx.textAlign=align;
+      let chars=[...String(text)],shown=chars.join('');
+      while(chars.length>1&&ctx.measureText(shown).width>max){chars.pop();shown=chars.join('').trimEnd()+'\u2026';}
+      ctx.fillText(shown,x,y);
+    };
+    const box=(x,y,w,h,radius,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,radius);ctx.fill();};
+    const blend=ctx.createLinearGradient(pad,0,width-pad,0);blend.addColorStop(0,c1);blend.addColorStop(1,c2);
+    ctx.fillStyle='#0e1017';ctx.fillRect(0,0,width,canvas.height);
+    for(const [x,y,color] of [[0,0,c1],[width,canvas.height,c2]]){
+      const {r,g,b}=hexToRgb(color),glow=ctx.createRadialGradient(x,y,0,x,y,820);
+      glow.addColorStop(0,'rgba('+r+','+g+','+b+',.3)');glow.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
+      ctx.fillStyle=glow;ctx.fillRect(0,0,width,canvas.height);
+    }
+    write('PLAYDEX RECAP',pad,125,30,700,'#aeb4c4');
+    write(recapPeriodLabel(mode,period),pad,215,76,800,'#ffffff');
+    write(fmtDurationShort(m.total),pad,395,140,800,blend);
+    write('played',pad,450,36,500,'#c9cedb');
+    [[m.count,'Sessions'],[m.days,'Days played'],[finished,'Finished runs'],[m.tried,'New games']].forEach(([value,label],i)=>{
+      const w=(inner-3*20)/4,x=pad+i*(w+20);
+      box(x,510,w,190,28,'rgba(255,255,255,.07)');
+      write(value,x+w/2,610,62,800,'#ffffff','center',w-20);write(label,x+w/2,660,27,500,'#c9cedb','center',w-20);
+    });
+    if(top.length){
+      write('Most played',pad,listTop-50,40,700,'#ffffff');
+      top.forEach(([id,ms],i)=>{
+        const y=listTop+30+i*104,time=fmtDurationShort(ms);
+        write(time,width-pad,y,34,600,'#c9cedb','right');
+        write((i+1)+'. '+recapGameName(id),pad,y,36,600,'#ffffff','left',inner-ctx.measureText(time).width-50);
+        box(pad,y+22,inner,14,7,'rgba(255,255,255,.1)');box(pad,y+22,Math.max(14,inner*ms/top[0][1]),14,7,blend);
+      });
+    }
+    const note=m.current?'Up to '+fmtDateShort(new Date().toISOString()):m.busiest?'Busiest day: '+fmtDateShort(m.busiest[0]+'T00:00:00')+', '+fmtDurationShort(m.busiest[1]):'';
+    write(note,pad,canvas.height-60,28,500,'#aeb4c4');
+    return canvas;
+  }
+  function recapPeriodLabel(mode,period) {
+    return mode==='year'?period:new Date(period+'-01T00:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  }
+  function openRecapImage() {
+    const mode=document.getElementById('recap-mode').value==='year'?'year':'month',period=document.getElementById('recap-period').value;
+    let blob=null;
+    // toBlob waits for an idle moment, which the page's animations can delay by seconds.
+    try{
+      const bytes=atob(drawRecapImage(mode,period).toDataURL('image/png').split(',')[1]);
+      blob=new Blob([Uint8Array.from(bytes,char=>char.charCodeAt(0))],{type:'image/png'});
+    }catch{}
+    document.getElementById('recap-image').focus({preventScroll:true});
+    if(!blob){toast('The image could not be created.');return;}
+    const filename='playdex-recap-'+period+'.png',file=new File([blob],filename,{type:'image/png'}),url=URL.createObjectURL(blob);
+    const canShare=!!navigator.canShare?.({files:[file]});
+    d2Edit('Recap image','<img class="recap-preview" alt="Recap of '+escHtml(recapPeriodLabel(mode,period))+'" src="'+url+'"><p class="backup-hint">Shows your playtime and most-played game names. It stays on this device until you share it.</p>'+(canShare?'<button type="button" class="btn-ghost" id="recap-share">Share</button>':''),
+      ()=>{triggerDownload(filename,blob);toast('Image saved');},'Save image',null,{startAtTop:true,onClose:()=>URL.revokeObjectURL(url)});
+    if(canShare)document.getElementById('recap-share').onclick=()=>navigator.share({files:[file]}).catch(error=>{if(error.name!=='AbortError')toast('Sharing did not work. Use Save image instead.');});
+  }
   function renderGamingRecap() {
     const modeEl=document.getElementById('recap-mode'),periodEl=document.getElementById('recap-period'),result=document.getElementById('recap-result');
     const mode=modeEl.value==='year'?'year':'month',now=new Date(),current=mode==='year'?String(now.getFullYear()):todayStr().slice(0,7);
@@ -11195,18 +11273,15 @@ var EXTRA_ACCENT_PRESETS = {
     for(let i=0;i<(mode==='year'?5:12);i++){const d=mode==='year'?new Date(now.getFullYear()-i,0,1):new Date(now.getFullYear(),now.getMonth()-i,1);keys.add(mode==='year'?String(d.getFullYear()):calFmtDate(d).slice(0,7));}
     sessions.filter(s=>s.stop!==null && new Date(s.start)<=now).forEach(s=>keys.add(mode==='year'?dateKey(s.start).slice(0,4):dateKey(s.start).slice(0,7)));
     const selected=periodEl.value;
-    periodEl.innerHTML=[...keys].sort().reverse().map(key=>'<option value="'+escHtml(key)+'">'+(mode==='year'?key:new Date(key+'-01T00:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'}))+'</option>').join('');
+    periodEl.innerHTML=[...keys].sort().reverse().map(key=>'<option value="'+escHtml(key)+'">'+recapPeriodLabel(mode,key)+'</option>').join('');
     periodEl.value=keys.has(selected)?selected:current;
     const m=recapMetrics(mode,periodEl.value);
     const period=periodEl.value;
-    const inPeriod=date=>typeof date==='string'&&date.slice(0,period.length)===period;
-    const finished=games.flatMap(game=>game.playthroughs||[]).filter(run=>run.finishedAt&&inPeriod(dateKey(run.finishedAt))).length;
-    const milestoneItems=games.flatMap(game=>[...(game.milestones||[]),...(game.playthroughs||[]).flatMap(run=>run.content?.base?.milestones||[])]).concat(settings.generalMilestones||[]);
-    const milestones=milestoneItems.filter(item=>inPeriod(item.completedAt)).length;
-    const badges=Object.values(settings.achievementUnlocks||{}).filter(date=>date&&inPeriod(dateKey(date))).length;
+    const {finished,milestones,badges}=recapCounts(period);
+    document.getElementById('recap-image').hidden=!m.count;
     const stat=(label,value)=>'<div class="stat-box"><div class="stat-value">'+escHtml(String(value))+'</div><div class="stat-label">'+label+'</div></div>';
-    const delta=m.total-m.previous,change=m.previous?((delta>=0?'+':'')+Math.round(delta/m.previous*100)+'%'):(m.total?'No earlier playtime':'No change');
-    result.innerHTML='<div class="stat-grid">'+stat('Total playtime',fmtDurationShort(m.total))+stat('Sessions',m.count)+stat('Games tried for the first time',m.tried)+stat('Days played',m.days)+stat('Finished playthroughs',finished)+stat('Milestones completed',milestones)+stat('Badges unlocked',badges)+'</div><p class="recap-note">'+(m.current?'So far this period; compared with the full previous '+(mode==='year'?'year':'month')+'. ':'Compared with the previous '+(mode==='year'?'year':'month')+'. ')+escHtml(change)+' playtime.</p><h4 class="stats-section-title">Most played</h4><ol class="recap-ranking">'+m.top.slice(0,3).map(([id,ms],i)=>{const game=games.find(g=>g.id===id),sample=sessions.find(s=>s.gameId===id);return '<li><span>'+(i+1)+'. '+escHtml(game?.name||sample?.gameName||'Unknown game')+'</span><span>'+fmtDurationShort(ms)+'</span></li>';}).join('')+'</ol><p class="recap-note">Busiest day: '+escHtml(m.busiest?.[0]?fmtDateShort(m.busiest[0]+'T00:00:00'):'None')+' ('+fmtDurationShort(m.busiest?.[1]||0)+').</p>';
+    const delta=m.total-m.previous,change=m.previous?((delta>=0?'+':'')+Math.round(delta/m.previous*100)+'% playtime'):(m.total?'No earlier playtime':'No change in playtime');
+    result.innerHTML='<div class="stat-grid">'+stat('Total playtime',fmtDurationShort(m.total))+stat('Sessions',m.count)+stat('Games tried for the first time',m.tried)+stat('Days played',m.days)+stat('Finished playthroughs',finished)+stat('Milestones completed',milestones)+stat('Badges unlocked',badges)+'</div><p class="recap-note">'+(m.current?'So far this period; compared with the full previous '+(mode==='year'?'year':'month')+'. ':'Compared with the previous '+(mode==='year'?'year':'month')+'. ')+escHtml(change)+'.</p><h4 class="stats-section-title">Most played</h4><ol class="recap-ranking">'+m.top.slice(0,3).map(([id,ms],i)=>{const game=games.find(g=>g.id===id),sample=sessions.find(s=>s.gameId===id);return '<li><span>'+(i+1)+'. '+escHtml(game?.name||sample?.gameName||'Unknown game')+'</span><span>'+fmtDurationShort(ms)+'</span></li>';}).join('')+'</ol><p class="recap-note">Busiest day: '+escHtml(m.busiest?.[0]?fmtDateShort(m.busiest[0]+'T00:00:00'):'None')+' ('+fmtDurationShort(m.busiest?.[1]||0)+').</p>';
   }
 
   let calendarSelectedDay = todayStr();
@@ -17172,6 +17247,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   }));
   document.getElementById('recap-mode').addEventListener('change',()=>{document.getElementById('recap-period').value='';renderGamingRecap();});
   document.getElementById('recap-period').addEventListener('change',renderGamingRecap);
+  document.getElementById('recap-image').addEventListener('click',openRecapImage);
 
   document.getElementById('rotation-list').addEventListener('click',event=>{
     const button=event.target.closest('button[data-rotation-start]');

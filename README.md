@@ -111,6 +111,8 @@ Use **Profile → Yearly goals** to set how many games to finish, how many hours
 
 In **Profile → Completion Timeline**, finished playthroughs appear as markers on a date graph and as a newest-first list. Entries use the game title. The list also shows game artwork and the finish date. Select a marker or title to open the associated playthrough. Finished playthroughs from archived games are included.
 
+**Stats → Your gaming recap → Create image** draws the chosen month or year as a picture with playtime, sessions, finished playthroughs and most-played games. Save it, or share it where the browser supports sharing. It is made on your device and nothing is uploaded.
+
 ## Settings, backups, and Dropbox
 
 - **Appearance** offers Classic, Material 3, and Liquid Glass, along with System, Light, and Dark themes and four groups of accent palettes.
