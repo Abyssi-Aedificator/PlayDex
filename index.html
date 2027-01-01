@@ -3785,7 +3785,7 @@ opacity: 0.18;
 
   .quest-row-track { height: 5px; margin-top: 6px; }
 
-  .quest-row-meta { font-size: 0.72rem; color: var(--text3); margin-top: 4px; }
+  .quest-row-meta { font-size: 0.72rem; color: var(--text3); margin-top: 4px; overflow-wrap: anywhere; }
 
   .quest-row-right {
     display: flex;
@@ -12175,6 +12175,29 @@ var EXTRA_ACCENT_PRESETS = {
   const QUEST_XP_DAILY = 50;
   const QUEST_XP_WEEKLY = 100;
   const QUEST_COUNT = 5;
+  // Library quests: matches() says whether playing a game counts, based only on play before the period; offer() lists Playing games that could complete it.
+  function questLastPlayed(start) {
+    const last = new Map();
+    for (const session of sessions) {
+      const day = session.stop === null ? start : dateKey(session.start);
+      if (day < start && day > (last.get(session.gameId) || '')) last.set(session.gameId, day);
+    }
+    return last;
+  }
+  function questFavorites(start) {
+    const totals = new Map();
+    for (const session of sessions) if (session.stop !== null && dateKey(session.start) < start) totals.set(session.gameId, (totals.get(session.gameId) || 0) + (session.durationMs || 0));
+    return [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a)).slice(0, 3);
+  }
+  function libraryQuest(id, title, isDaily, matcher) {
+    const start = () => isDaily ? todayStr() : weekStartStr();
+    return { id: id, kind: 'library', title: title, unit: 'bool', tgt: 1,
+      offer: from => { const matches = matcher(from); return contentEntries().filter(game => rotationEntryEligible(game) && matches(game.id)); },
+      cur: () => { const from = start(), matches = matcher(from); return sessions.some(session => session.stop !== null && dateKey(session.start) >= from && matches(session.gameId)) ? 1 : 0; } };
+  }
+  const unplayedMonth = from => { const last = questLastPlayed(from), limit = addDays(from, -30); return id => last.has(id) && last.get(id) <= limit; };
+  const neverPlayed = from => { const last = questLastPlayed(from); return id => !last.has(id); };
+  const favorites = from => { const top = questFavorites(from); return id => top.includes(id); };
   const DAILY_POOL = [
     { id: 'play10', title: 'Play for 10 minutes today', unit: 'ms', tgt: 10 * 60000, cur: M => M.todayMs || 0 },
     { id: 'play15', title: 'Play for 15 minutes today', unit: 'ms', tgt: 15 * 60000, cur: M => M.todayMs || 0 },
@@ -12197,9 +12220,13 @@ var EXTRA_ACCENT_PRESETS = {
     { id: 'ses30', title: 'Log a single 30-minute session today', unit: 'long', tgt: 30 * 60000, cur: M => M.todayLongestMs || 0 },
     { id: 'ses45', title: 'Log a single 45-minute session today', unit: 'long', tgt: 45 * 60000, cur: M => M.todayLongestMs || 0 },
     { id: 'ses60', title: 'Log a single 1-hour session today', unit: 'long', tgt: 60 * 60000, cur: M => M.todayLongestMs || 0 },
-    { id: 'ses90', title: 'Log a single 90-minute session today', unit: 'long', tgt: 90 * 60000, cur: M => M.todayLongestMs || 0 }
+    { id: 'ses90', title: 'Log a single 90-minute session today', unit: 'long', tgt: 90 * 60000, cur: M => M.todayLongestMs || 0 },
+    libraryQuest('libold', 'Play a game you have not touched in a month', true, unplayedMonth),
+    libraryQuest('libnew', 'Try a game you have never played', true, neverPlayed),
+    libraryQuest('libfav', 'Play one of your three most-played games', true, favorites)
   ];
   const WEEKLY_POOL = [
+    { id: 'w1t', title: 'Play an hour this week', unit: 'ms', tgt: 3600000, cur: M => M.weekMs || 0 },
     { id: 'w2t', title: 'Play 2 hours this week', unit: 'ms', tgt: 2 * 3600000, cur: M => M.weekMs || 0 },
     { id: 'w3t', title: 'Play 3 hours this week', unit: 'ms', tgt: 3 * 3600000, cur: M => M.weekMs || 0 },
     { id: 'w4t', title: 'Play 4 hours this week', unit: 'ms', tgt: 4 * 3600000, cur: M => M.weekMs || 0 },
@@ -12207,26 +12234,34 @@ var EXTRA_ACCENT_PRESETS = {
     { id: 'w7t', title: 'Play 7 hours this week', unit: 'ms', tgt: 7 * 3600000, cur: M => M.weekMs || 0 },
     { id: 'w10t', title: 'Play 10 hours this week', unit: 'ms', tgt: 10 * 3600000, cur: M => M.weekMs || 0 },
     { id: 'w12t', title: 'Play 12 hours this week', unit: 'ms', tgt: 12 * 3600000, cur: M => M.weekMs || 0 },
+    { id: 'w4s', title: 'Log 4 sessions this week', unit: 'num', tgt: 4, cur: M => M.weekCount || 0 },
+    { id: 'w6s', title: 'Log 6 sessions this week', unit: 'num', tgt: 6, cur: M => M.weekCount || 0 },
     { id: 'w8s', title: 'Log 8 sessions this week', unit: 'num', tgt: 8, cur: M => M.weekCount || 0 },
     { id: 'w10s', title: 'Log 10 sessions this week', unit: 'num', tgt: 10, cur: M => M.weekCount || 0 },
     { id: 'w12s', title: 'Log 12 sessions this week', unit: 'num', tgt: 12, cur: M => M.weekCount || 0 },
     { id: 'w15s', title: 'Log 15 sessions this week', unit: 'num', tgt: 15, cur: M => M.weekCount || 0 },
     { id: 'w20s', title: 'Log 20 sessions this week', unit: 'num', tgt: 20, cur: M => M.weekCount || 0 },
+    { id: 'w2g', title: 'Play 2 different games this week', unit: 'games', tgt: 2, cur: M => M.weekGames || 0 },
     { id: 'w3g', title: 'Play 3 different games this week', unit: 'games', tgt: 3, cur: M => M.weekGames || 0 },
     { id: 'w4g', title: 'Play 4 different games this week', unit: 'games', tgt: 4, cur: M => M.weekGames || 0 },
     { id: 'w5g', title: 'Play 5 different games this week', unit: 'games', tgt: 5, cur: M => M.weekGames || 0 },
     { id: 'w6g', title: 'Play 6 different games this week', unit: 'games', tgt: 6, cur: M => M.weekGames || 0 },
     { id: 'w8g', title: 'Play 8 different games this week', unit: 'games', tgt: 8, cur: M => M.weekGames || 0 },
     { id: 'w10g', title: 'Play 10 different games this week', unit: 'games', tgt: 10, cur: M => M.weekGames || 0 },
+    { id: 'w2d', title: 'Play on 2 different days this week', unit: 'num', tgt: 2, cur: M => M.weekDays || 0 },
     { id: 'w3d', title: 'Play on 3 different days this week', unit: 'num', tgt: 3, cur: M => M.weekDays || 0 },
     { id: 'w4d', title: 'Play on 4 different days this week', unit: 'num', tgt: 4, cur: M => M.weekDays || 0 },
     { id: 'w5d', title: 'Play on 5 different days this week', unit: 'num', tgt: 5, cur: M => M.weekDays || 0 },
     { id: 'w6d', title: 'Play on 6 different days this week', unit: 'num', tgt: 6, cur: M => M.weekDays || 0 },
     { id: 'w7d', title: 'Play on every day this week', unit: 'num', tgt: 7, cur: M => M.weekDays || 0 },
+    { id: 'w45m', title: 'Log a single 45-minute session this week', unit: 'long', tgt: 45 * 60000, cur: M => M.weekLongestMs || 0 },
     { id: 'w90m', title: 'Log a single 90-minute session this week', unit: 'long', tgt: 90 * 60000, cur: M => M.weekLongestMs || 0 },
     { id: 'w2hs', title: 'Log a single 2-hour session this week', unit: 'long', tgt: 2 * 3600000, cur: M => M.weekLongestMs || 0 },
     { id: 'w3hs', title: 'Log a single 3-hour session this week', unit: 'long', tgt: 3 * 3600000, cur: M => M.weekLongestMs || 0 },
-    { id: 'w4hs', title: 'Log a single 4-hour session this week', unit: 'long', tgt: 4 * 3600000, cur: M => M.weekLongestMs || 0 }
+    { id: 'w4hs', title: 'Log a single 4-hour session this week', unit: 'long', tgt: 4 * 3600000, cur: M => M.weekLongestMs || 0 },
+    libraryQuest('wlibold', 'Return to a game you have not touched in a month', false, unplayedMonth),
+    libraryQuest('wlibnew', 'Start a game you have never played', false, neverPlayed),
+    libraryQuest('wlibfav', 'Play one of your three most-played games', false, favorites)
   ];
 
   function hashStr(s) {
@@ -12248,14 +12283,56 @@ var EXTRA_ACCENT_PRESETS = {
     };
   }
 
-  function drawN(pool, n, seed) {
-    const arr = pool.slice();
-    const rnd = mulberry32(seed);
-    for (let i = 0; i < n && i < arr.length; i++) {
-      const j = i + Math.floor(rnd() * (arr.length - i));
-      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  function questKind(quest) {
+    if (quest.kind) return quest.kind;
+    if (quest.unit === 'num') return /d$/.test(quest.id) ? 'days' : 'sessions';
+    return { ms: 'time', long: 'longest', games: 'games' }[quest.unit];
+  }
+
+  // Typical amounts over the four weeks before the period, per day played or per week played.
+  function questBaseline(isDaily, start) {
+    const from = addDays(start, -28), periods = new Map();
+    for (const session of sessions) {
+      if (session.stop === null) continue;
+      const day = dateKey(session.start);
+      if (day < from || day >= start) continue;
+      const key = isDaily ? day : weekKeyFor(day);
+      if (!periods.has(key)) periods.set(key, { time: 0, sessions: 0, longest: 0, games: new Set(), days: new Set() });
+      const period = periods.get(key), ms = session.durationMs || 0;
+      period.time += ms; period.sessions++; period.longest = Math.max(period.longest, ms);
+      period.games.add(session.gameId); period.days.add(day);
     }
-    return arr.slice(0, n);
+    const rows = [...periods.values()], average = pick => rows.length ? rows.reduce((sum, row) => sum + pick(row), 0) / rows.length : 0;
+    return { time: average(row => row.time), sessions: average(row => row.sessions), longest: average(row => row.longest), games: average(row => row.games.size), days: average(row => row.days.size) };
+  }
+
+  // Picks one target near the usual amount; new players get one of the two easiest.
+  function pickQuestTier(tiers, usual, random, low = 0.6, high = 1.25) {
+    if (!tiers.length) return null;
+    let near = usual ? tiers.filter(quest => quest.tgt >= usual * low && quest.tgt <= usual * high) : tiers.slice(0, 2);
+    if (!near.length) near = [tiers.reduce((best, quest) => Math.abs(Math.log(quest.tgt / usual)) < Math.abs(Math.log(best.tgt / usual)) ? quest : best)];
+    return near[Math.floor(random() * near.length)];
+  }
+
+  // One quest per kind, sized to recent play, with one drawn from the player's own library.
+  function chooseQuests(isDaily, start) {
+    const pool = isDaily ? DAILY_POOL : WEEKLY_POOL, random = mulberry32(hashStr(start)), usual = questBaseline(isDaily, start);
+    const tiers = kind => pool.filter(quest => questKind(quest) === kind).sort((a, b) => a.tgt - b.tgt);
+    const playable = contentEntries().filter(rotationEntryEligible).length;
+    const library = tiers('library').filter(quest => quest.offer(start).length);
+    const own = library.length ? library[Math.floor(random() * library.length)] : null;
+    // The total always exceeds the single-session target, so one never completes the other.
+    const longest = pickQuestTier(tiers('longest'), usual.longest, random, 0.5, 0.9);
+    const above = (kind, floor) => { const all = tiers(kind), higher = all.filter(quest => quest.tgt > floor); return higher.length ? higher : all.slice(-1); };
+    const days = isDaily ? null : pickQuestTier(tiers('days'), usual.days, random);
+    const optional = [
+      pickQuestTier(isDaily ? tiers('sessions') : above('sessions', days.tgt), usual.sessions, random),
+      pickQuestTier(tiers('games').filter(quest => quest.tgt <= playable), usual.games, random),
+      longest
+    ].filter(Boolean);
+    const picks = [pickQuestTier(above('time', longest.tgt), usual.time, random), days, own].filter(Boolean);
+    while (picks.length < QUEST_COUNT && optional.length) picks.push(optional.splice(Math.floor(random() * optional.length), 1)[0]);
+    return pool.filter(quest => picks.includes(quest));
   }
 
   function refreshPicks(type) {
@@ -12263,10 +12340,10 @@ var EXTRA_ACCENT_PRESETS = {
     const key = isDaily ? todayStr() : weekStartStr();
     const store = settings[isDaily ? 'dailyQuestPicks' : 'weeklyQuestPicks'];
     const pool = isDaily ? DAILY_POOL : WEEKLY_POOL;
-    if (store && store.key === key && Array.isArray(store.ids) && store.ids.length === QUEST_COUNT) {
+    if (store && store.key === key && Array.isArray(store.ids) && store.ids.length && store.ids.every(id => pool.some(quest => quest.id === id))) {
       return pool.filter(q => store.ids.indexOf(q.id) !== -1);
     }
-    const pick = drawN(pool, QUEST_COUNT, hashStr(key));
+    const pick = chooseQuests(isDaily, key);
     settings[isDaily ? 'dailyQuestPicks' : 'weeklyQuestPicks'] = { key: key, ids: pick.map(q => q.id) };
     saveSettings(settings);
     return pick;
@@ -12281,7 +12358,6 @@ var EXTRA_ACCENT_PRESETS = {
     let cur = q.cur(M);
     if (q.unit === 'ms') cur += live;
     else if (q.unit === 'long') cur = Math.max(cur, live);
-    else if (q.unit === 'bool' && activeSession) cur = 1;
     return { cur: cur, done: cur >= q.tgt };
   }
 
@@ -12322,10 +12398,15 @@ var EXTRA_ACCENT_PRESETS = {
       ' \u00b7 Weekly in ' + fmtCountdown(nextWeekStartMs() - Date.now());
   }
 
+  function questSuggestions(quest) {
+    const names = quest.offer(quest.id[0] === 'w' ? weekStartStr() : todayStr()).map(game => escHtml(game.name));
+    return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') : 'No Playing games match right now';
+  }
+
   function questRowHtml(r, xp) {
     const pct = Math.max(0, Math.min(100, Math.round(r.cur / r.q.tgt * 100)));
     const text = r.q.unit === 'games' ? fmtNum(r.cur) + ' / ' + fmtNum(r.q.tgt) + ' games'
-      : r.q.unit === 'bool' ? (r.done ? 'Done' : 'Not yet')
+      : r.q.kind === 'library' ? (r.done ? 'Done' : questSuggestions(r.q))
       : (r.q.unit === 'ms' || r.q.unit === 'long') ? fmtDurationShort(r.cur) + ' / ' + fmtDurationShort(r.q.tgt)
       : fmtNum(r.cur) + ' / ' + fmtNum(r.q.tgt);
     return '<div class="quest-row' + (r.done ? ' done' : '') + '">' +

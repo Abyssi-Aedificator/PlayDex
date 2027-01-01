@@ -280,6 +280,7 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - Below 1024px the Sections bar hides while scrolling down (`data-tucked`) and returns on scrolling up, near the top, on keyboard focus, or on a tab change. It never hides while its menu is open.
 - In Games, search stays above the library and the add form opens from `#game-add-toggle`. Keep the two text boxes from being visible together by default.
 - Optional shared `settings.yearlyGoals` maps a four-digit year to `{games?,hours?}` whole-number targets; `validateYearlyGoals` guards replacements. Games count distinct titles with a playthrough finished that year, never archiving. Progress and pace are derived on render and never stored.
+- `chooseQuests()` draws at most one quest per `questKind`, sized by `questBaseline()` from the 28 days before the period, plus one library quest. Picks stay fixed for their day or week; keep old pool IDs so stored picks remain valid, and never offer a quest the library cannot complete. Library matching uses only play from before the period so a finished quest stays finished.
 
 ## Release notes
 
