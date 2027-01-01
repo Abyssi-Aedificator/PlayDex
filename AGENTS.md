@@ -273,7 +273,10 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 
 ## Everyday screens
 
-- `layoutTodayCards()` puts `#start-game-card` first on Today below 768px and last on desktop; keep the DOM order matching the visual order.
+- `#continue-card` is always first on Today. `layoutTodayCards()` puts `#start-game-card` right after it below 768px and last on desktop; keep the DOM order matching the visual order.
+- `renderContinue()` picks the most recently played eligible game, including pending rotation games, and leaves it out of the Start a Game grid. It hides Resume playthrough for the same game and resumes that run itself.
+- `.has-cover` colours the Continue and live cards with a blurred CSS copy of the cover under a theme scrim. Never sample cover colours through a canvas, because linked images taint it. Check text contrast with all-white and all-black covers in both themes, and hide the backdrop for increased contrast and reduced transparency.
+- Write cover markup on Today through `setStableHtml()` so unchanged covers do not reload on every render.
 - Badge categories are `<details>` groups. They start collapsed unless a badge was earned in the last day; `badgeGroupsOpen` keeps choices for the visit and is never stored. Section jumps open the target group.
 - Game rows show Edit, Dashboard and More. The shared body-level `#game-menu` (opened through `showGameMenu()`, also used by Upcoming rows) holds Pin, Archive/Restore and Delete; it must stay outside cards so animations and scroll containers cannot clip it. Pinned games show a mark beside the name.
 - Unsynced sessions are announced at launch by a toast with a Review action, after the boot splash, open dialogs and other toasts clear. Never open the review window automatically.

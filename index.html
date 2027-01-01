@@ -779,20 +779,72 @@ button.milestone-remove-step { width:44px; min-width:44px; height:44px; padding:
       radial-gradient(120% 120% at 50% 0%, var(--live-tint), var(--yellow-dim) 60%, var(--surface2) 100%);
   }
 
-  .active-session.has-cover { position: relative; }
-  .active-session.has-cover::before {
+  /* A blurred copy of the cover colours the card. It stays CSS-only because linked covers cannot be read from a canvas. */
+  .has-cover {
+    --hero-scrim: var(--surface);
+    --hero-ink: var(--text);
+    position: relative;
+    overflow: hidden;
+  }
+  .has-cover::before {
     content: '';
     position: absolute;
-    inset: 0;
-    background-image: var(--cover, none);
+    inset: -48px;
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, var(--hero-scrim) 64%, transparent), color-mix(in srgb, var(--hero-scrim) 82%, transparent) 45%, color-mix(in srgb, var(--hero-scrim) 90%, transparent)),
+      var(--cover, none);
     background-size: cover;
     background-position: center;
-opacity: 0.18;
+    filter: blur(26px) saturate(1.5);
     pointer-events: none;
     z-index: 0;
-    border-radius: inherit;
   }
-  .active-session.has-cover > * { position: relative; z-index: 1; }
+  .has-cover > * { position: relative; z-index: 1; }
+  :root[data-theme="light"] .has-cover::before {
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, var(--hero-scrim) 66%, transparent), color-mix(in srgb, var(--hero-scrim) 84%, transparent) 45%, color-mix(in srgb, var(--hero-scrim) 90%, transparent)),
+      var(--cover, none);
+  }
+  #tab-today .has-cover :is(.card-header, .clock-side, .clock-side span, .session-note, .d2-live-run, .continue-meta) { color: var(--hero-ink); }
+  .active-session.has-cover .live-label {
+    width: fit-content;
+    margin: 0 auto 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .has-cover::before { display: none; }
+  }
+
+  .active-cover { display: flex; justify-content: center; margin-bottom: 14px; }
+  .active-cover[hidden] { display: none; }
+  .active-cover img {
+    display: block;
+    max-width: 100%;
+    max-height: 190px;
+    border-radius: 14px;
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Continue: the last played game */
+  #continue-card[hidden] { display: none; }
+  .continue-body { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  :root #continue-body .library-game-cover {
+    width: 116px;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    flex: 0 0 116px;
+    border-radius: 14px;
+    font-size: 2.4rem;
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.6);
+  }
+  .continue-copy { flex: 1; min-width: 0; }
+  .continue-name { font-size: 1.4rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .continue-meta { margin-top: 6px; font-size: 0.82rem; line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; }
+  .continue-copy .session-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 8px; white-space: normal; }
+  #continue-start { width: 100%; min-height: 48px; }
+  #continue-milestone:not(:empty) { margin-bottom: 14px; }
 
   .active-session .game-name {
     font-size: 1.1rem;
@@ -925,46 +977,57 @@ opacity: 0.18;
     color: #fff;
     box-shadow: 0 8px 20px -10px rgba(139, 92, 246, 0.5);
   }
-  .btn-start-game {
-    background: var(--surface2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 12px 16px;
-    width: 100%;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    border-radius: 12px;
-    transition: border-color 0.2s, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
-  }
-
-  .btn-start-game:hover { border-color: var(--accent); background: var(--accent-dim); transform: translateX(2px); }
-  .btn-start-game:active { transform: scale(0.985); }
-
-  .btn-start-game .play-icon {
-    font-size: 1.05rem;
-    color: var(--accent);
-    flex-shrink: 0;
-  }
-
-  .start-game-status { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-shrink:0; margin-left:12px; }
-  .start-game-hltb { font-size:.72rem; font-weight:400; color:var(--text3); white-space:nowrap; }
-  .start-game-status:has(.start-game-hltb) { flex-shrink:1; flex-wrap:wrap; gap:4px 8px; }
-  @media(max-width:420px) { .start-game-hltb { white-space:normal; text-align:right; } }
-  .start-game-target-badge { color:var(--accent); background:var(--accent-dim); border:1px solid var(--border); border-radius:999px; padding:3px 8px; font-size:.68rem; line-height:1.3; font-weight:600; max-width:130px; white-space:normal; }
-  .start-game-info {
+  .start-game-tile {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
     text-align: left;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
-
+  .start-game-tile:active { transform: scale(0.97); }
+  .start-game-art { position: relative; display: block; width: 100%; margin-bottom: 4px; }
+  :root #start-game-buttons .library-game-cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    border-radius: 14px;
+    font-size: 2rem;
+    transition: border-color 0.2s ease;
+  }
+  :root #start-game-buttons .start-game-tile:hover .library-game-cover { border-color: var(--accent); }
+  .start-game-play {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(10, 12, 18, 0.78);
+    color: #fff;
+  }
+  .start-game-play svg { width: 15px; height: 15px; }
+  .start-game-hltb { font-size:.75rem; line-height:1.35; color:var(--text3); }
+  .start-game-target-badge { align-self:flex-start; color:var(--accent); font-size:.75rem; line-height:1.3; font-weight:600; }
   .start-game-name {
-    max-width: 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.85rem;
+    font-weight: 650;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   .target-row {
@@ -1137,7 +1200,8 @@ opacity: 0.18;
   .split-time.nosync { color: var(--text2); }
 
   /* Game buttons for today tab */
-  .game-buttons { display: flex; flex-direction: column; gap: 0; }
+  .game-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 12px; }
+  .game-buttons > .no-games-hint { grid-column: 1 / -1; }
 
   .no-games-hint {
     color: var(--text3);
@@ -1685,7 +1749,7 @@ opacity: 0.18;
   .session-note { margin:4px 0 0; color:var(--text2); font-size:.78rem; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere; }
   #live-last-note { margin:0 0 12px; }
   #live-last-note[hidden] { display:none; }
-  .start-game-note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-top:3px; font-size:.74rem; font-weight:400; line-height:1.4; text-align:left; color:var(--text2); overflow-wrap:anywhere; }
+  .start-game-note { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:.75rem; font-weight:400; line-height:1.4; text-align:left; color:var(--text2); overflow-wrap:anywhere; }
   .finish-versions { margin-top:16px; }
   .finish-versions h4 { margin-bottom:8px; }
   .finish-milestones h4 { overflow-wrap:anywhere; margin-bottom:12px; }
@@ -3946,10 +4010,10 @@ opacity: 0.18;
     gap: 6px;
     margin-top: 10px;
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--hero-ink, var(--text2));
   }
 
-  .live-chase b { color: rgba(255, 255, 255, 0.5); }
+  .live-chase b { color: inherit; }
 
   .btn-goal-edit {
     background: none;
@@ -5374,7 +5438,9 @@ opacity: 0.18;
   :root[data-ui="material"] .stat-box { background:var(--md-surface-container); padding:16px; border:0; border-radius:20px; }
   :root[data-ui="material"] .active-session { background:var(--md-primary-container)!important; color:var(--md-on-primary-container); border-radius:32px; }
   :root[data-ui="material"] .active-session .elapsed { font:500 clamp(32px,5vw,48px)/1.2 var(--md-font); font-variant-numeric:tabular-nums; }
-  :root[data-ui="material"] .active-session.has-cover::before { opacity:.18; }
+  :root[data-ui="material"] .active-session.has-cover { --hero-scrim:var(--md-primary-container); --hero-ink:var(--md-on-primary-container); }
+  :root[data-ui="material"] .active-session.has-cover .live-label { background:var(--md-primary-container); }
+  :root[data-ui="material"] .continue-name { font:600 24px/30px var(--md-font); letter-spacing:0; }
   :root[data-ui="material"] .active-session .game-name { color:var(--md-on-primary-container); font:600 24px/32px var(--md-font); }
   :root[data-ui="material"] .active-session .clock-label,:root[data-ui="material"] .active-session .live-label { color:var(--md-on-primary-container); }
   :root[data-ui="material"] button { font-family:var(--md-font); -webkit-tap-highlight-color:transparent; }
@@ -5749,6 +5815,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
 :root[data-ui="apple"] :is(.btn-primary,.btn-start,.btn-pause):hover { filter:brightness(.95); transform:none; box-shadow:none; }
 :root[data-ui="apple"] :is(.btn,.btn-primary,.btn-ghost,.btn-icon):active:not(:disabled) { transform:scale(.98); }
 :root[data-ui="apple"] .btn-stop { background:var(--red-dim); border:1px solid transparent; color:var(--red); box-shadow:none; }
+:root[data-ui="apple"] .has-cover .btn-stop { background:linear-gradient(var(--red-dim),var(--red-dim)),var(--surface); }
 :root[data-ui="apple"] .btn-danger { background:var(--red-dim); border-color:transparent; color:var(--red); }
 :root[data-ui="apple"] :is(.btn-ghost,.btn-goal-edit,.name-edit-btn,.session-edit,.session-sync,.sync-btn,.install-btn) { padding:10px 14px; border:1px solid transparent; background:var(--surface2); color:var(--apple-ink); }
 :root[data-ui="apple"] :is(.btn-ghost,.btn-goal-edit,.session-edit,.sync-btn,.install-btn):hover { background:var(--surface3); border-color:transparent; transform:none; }
@@ -6012,6 +6079,7 @@ dialog.mx-dialog:not(.mx-menu):not(#mx-filter-sheet){position:fixed;inset:0;marg
  background:var(--lg-solid); backdrop-filter:none; -webkit-backdrop-filter:none;
 }
 :root[data-ui="apple"][data-apple-reduce-transparency="true"] .apple-scroll-edge { display:none; }
+:root[data-ui="apple"]:is([data-apple-reduce-transparency="true"],[data-apple-increase-contrast="true"]) .has-cover::before { display:none; }
 :root[data-ui="apple"][data-apple-increase-contrast="true"] :is(header,.tab-bar,.modal,.cal-popover,.time-popover,#toast) {
  background:var(--surface); color:var(--text); border:2px solid var(--apple-ink); backdrop-filter:none; -webkit-backdrop-filter:none;
 }
@@ -6607,6 +6675,12 @@ var EXTRA_ACCENT_PRESETS = {
 <div class="app-content">
   <!-- TODAY TAB -->
   <div id="tab-today" class="tab-panel active">
+    <section class="card" id="continue-card" hidden>
+      <h2 class="card-header">Continue</h2>
+      <div class="continue-body" id="continue-body"></div>
+      <div id="continue-milestone"></div>
+      <button type="button" class="btn btn-start" id="continue-start">Continue</button>
+    </section>
     <div class="card stale-prompt" id="stale-prompt" style="display:none">
       <div class="stale-prompt-head">
         <span class="stale-prompt-title">Games you haven&rsquo;t played in a while</span>
@@ -6614,6 +6688,7 @@ var EXTRA_ACCENT_PRESETS = {
       <div id="stale-prompt-list"></div>
     </div>
     <div id="active-session-card" class="card active-session" style="display:none">
+      <div class="active-cover" id="active-cover" hidden></div>
       <div class="live-label"><span class="live-dot"></span> <span id="live-text">LIVE</span></div>
       <div class="game-name" id="active-game-name"></div>
       <p class="session-note" id="live-last-note" hidden></p>
@@ -9868,7 +9943,7 @@ var EXTRA_ACCENT_PRESETS = {
       document.getElementById('tab-today').append(startCard);
     } else {
       document.getElementById('weekly-rotation-card').before(summary);
-      document.getElementById('tab-today').prepend(startCard);
+      document.getElementById('continue-card').after(startCard);
     }
   }
   todayDesktopLayout.addEventListener('change', layoutTodayCards);
@@ -10116,8 +10191,9 @@ var EXTRA_ACCENT_PRESETS = {
     if (document.querySelector('.modal-overlay.open, dialog[open]')) return;
     if (action === 'log') openAddSessionModal();
     else if (!activeSession) {
-      document.getElementById('start-game-card').scrollIntoView({ block: 'nearest' });
-      document.querySelector('#start-game-buttons button')?.focus({ preventScroll: true });
+      const continueCard = document.getElementById('continue-card');
+      (continueCard.hidden ? document.getElementById('start-game-card') : continueCard).scrollIntoView({ block: 'nearest' });
+      (continueCard.hidden ? document.querySelector('#start-game-buttons button') : document.getElementById('continue-start'))?.focus({ preventScroll: true });
     }
   }
   // Runs before the other startup prompts, which already wait for open dialogs.
@@ -11418,10 +11494,66 @@ var EXTRA_ACCENT_PRESETS = {
       pinnedMilestoneHtml(game.id,false,run.content?.base||{},history)||pinnedMilestoneHtml(game.id);
     button.onclick=()=>startGame(game.id,run.id);
     card.hidden=false;
+    return {game,run};
+  }
+
+  // The most recently played game still on Playing, including games in this week's rotation.
+  function renderContinue(resume){
+    if(activeSession)return null;
+    const card=document.getElementById('continue-card');
+    let latest=null;
+    for(const session of sessions){
+      if(!session.stop||latest&&Date.parse(session.stop)<=Date.parse(latest.stop))continue;
+      if(rotationEntryEligible(contentEntry(session.gameId)))latest=session;
+    }
+    card.hidden=!latest;
+    if(!latest)return null;
+    const game=contentEntry(latest.gameId);
+    // The same game needs one card, so Continue takes over the playthrough from Resume playthrough.
+    const run=resume?.game.id===game.id?resume.run:rotationPreferredRun(game);
+    if(resume?.game.id===game.id)document.getElementById('resume-playthrough-card').hidden=true;
+    const rows=sessions.filter(session=>session.gameId===game.id&&session.stop);
+    const total=rows.reduce((sum,session)=>sum+(session.durationMs||0),0);
+    const remaining=run?playthroughHltbRemaining(run,d2RunMs(game.id,run.id)).map(item=>item.label+' '+fmtDurationMinutes(Math.ceil(item.hoursRemaining*60)*60000)+' left').join(' · '):'';
+    const note=lastNoteText(game.id,run?.id);
+    setStableHtml(document.getElementById('continue-body'),gameCoverHtml(game)+
+      '<div class="continue-copy"><div class="continue-name">'+escHtml(game.name)+'</div>'+
+      '<p class="continue-meta">Last played '+escHtml(timeAgo(Date.parse(latest.stop)))+' · '+fmtDurationShort(total)+' in total</p>'+
+      (run?'<p class="continue-meta">'+escHtml(run.name)+(remaining?' · '+escHtml(remaining):'')+'</p>':'')+
+      (note?'<p class="session-note" title="'+milestoneAttr(note)+'">'+escHtml(note)+'</p>':'')+'</div>');
+    setStableHtml(document.getElementById('continue-milestone'),run&&pinnedMilestoneHtml(game.id,false,run.content?.base||{},d2RunRows(game.id,run.id))||pinnedMilestoneHtml(game.id)||'');
+    setCoverBackdrop(card,game.image);
+    const button=document.getElementById('continue-start');
+    button.setAttribute('aria-label','Continue '+game.name);
+    button.onclick=()=>startGame(game.id,run?.id);
+    return game.id;
+  }
+  // Skip unchanged markup so covers do not reload or animate again on every render.
+  const stableHtml=new WeakMap();
+  function setStableHtml(element,html){
+    if(stableHtml.get(element)===html)return false;
+    stableHtml.set(element,html);element.innerHTML=html;
+    if(mxMaterial())mxRefreshIcons();
+    return true;
+  }
+  function setCoverBackdrop(card,cover){
+    card.classList.toggle('has-cover',!!cover);
+    if(cover)card.style.setProperty('--cover','url('+JSON.stringify(cover)+')');
+    else card.style.removeProperty('--cover');
+  }
+  function renderActiveCover(card,cover){
+    const host=document.getElementById('active-cover');
+    setCoverBackdrop(card,cover);
+    host.hidden=!cover;
+    if(!cover){host.replaceChildren();return;}
+    if(host.firstChild?.getAttribute('src')===cover){if(host.firstChild.dataset.failed){host.hidden=true;setCoverBackdrop(card,'');}return;}
+    const image=document.createElement('img');image.alt='';
+    image.onerror=()=>{image.dataset.failed='true';if(image.isConnected){host.hidden=true;setCoverBackdrop(card,'');}};
+    image.src=cover;host.replaceChildren(image);
   }
 
   function renderTodayTab() {
-    renderResumePlaythrough();
+    const continueGameId = renderContinue(renderResumePlaythrough());
     renderBackupReminder();
     renderTodayUpcoming();
     renderTodayLeaving();
@@ -11433,6 +11565,7 @@ var EXTRA_ACCENT_PRESETS = {
     const animating = cardAnimating;
     lastHadActiveSession = isActive;
     const startCard = document.getElementById('start-game-card');
+    const continueCard = document.getElementById('continue-card');
     const card = document.getElementById('active-session-card');
 
     refreshLiveProgress();
@@ -11446,34 +11579,22 @@ var EXTRA_ACCENT_PRESETS = {
       renderStopCountdown(false);
       updateLiveCardPauseState();
       const activeGame = games.find(g => g.id === activeSession.gameId);
-      const cover = activeGame && activeGame.image;
-      if (cover) {
-        card.classList.add('has-cover');
-        card.style.setProperty('--cover', 'url(' + JSON.stringify(cover) + ')');
-        card.style.background = 'linear-gradient(180deg, var(--live-tint-top), rgba(10,10,18,0.42))';
-      } else {
-        card.classList.remove('has-cover');
-        card.style.removeProperty('--cover');
-        card.style.background = '';
-      }
+      renderActiveCover(card, activeGame?.image || '');
     }
     // Sync the live card cover when a session is active (render may run without isActive toggling)
-    else if (wasActive) {
-      card.classList.remove('has-cover');
-      card.style.removeProperty('--cover');
-      card.style.background = '';
-    }
+    else if (wasActive) renderActiveCover(card, '');
 
     if (isActive === wasActive || animating) {
       // Steady state (or a transition is already in flight): sync visibility, no re-animation.
       card.style.display = isActive ? '' : 'none';
-      startCard.style.display = isActive ? 'none' : '';
+      startCard.style.display = continueCard.style.display = isActive ? 'none' : '';
     } else if (isActive) {
       // Session started: expand Active card, collapse Start card.
       cardAnimating = true;
       card.style.display = '';
       transitionCard(card, true);
       transitionCard(startCard, false);
+      if (!continueCard.hidden) transitionCard(continueCard, false);
       setTimeout(() => { cardAnimating = false; }, 350);
     } else {
       // Session stopped: collapse Active card, expand Start card.
@@ -11481,6 +11602,8 @@ var EXTRA_ACCENT_PRESETS = {
       transitionCard(card, false);
       startCard.style.display = '';
       transitionCard(startCard, true);
+      continueCard.style.display = '';
+      if (!continueCard.hidden) transitionCard(continueCard, true);
       setTimeout(() => { cardAnimating = false; }, 350);
     }
 
@@ -11501,7 +11624,8 @@ var EXTRA_ACCENT_PRESETS = {
     const platformGames=games.filter(game=>rotationEntryEligible(game)&&(!platformFilter||normalizePlatform(game.platform)===platformFilter));
     const rotationParents=new Set(pendingRotationGameIds());
     const reachedRotationGames=new Set(rotationGameIds().filter(id=>!rotationParents.has(id)));
-    const activeGames=platformGames.filter(game=>!rotationParents.has(game.id));
+    const availableGames=platformGames.filter(game=>!rotationParents.has(game.id));
+    const activeGames=availableGames.filter(game=>game.id!==continueGameId);
     const lastUsed = new Map();
     sessions.forEach(s => {
       const t = new Date(s.start).getTime();
@@ -11514,21 +11638,24 @@ var EXTRA_ACCENT_PRESETS = {
       return lb - la;
     });
     if (activeGames.length === 0) {
-      container.innerHTML = platformGames.length
+      setStableHtml(container, availableGames.length
+        ? '<div class="no-games-hint">Your only matching game is under Continue.</div>'
+        : platformGames.length
         ? '<div class="no-games-hint">All matching games have unfinished weekly rotation targets. Use Plan week to adjust the rotation.</div>'
         : platformFilter
         ? '<div class="no-games-hint">No games on this platform. Set a game\'s platform in Edit Game, or choose All platforms.</div>'
-        : '<div class="no-games-hint">No Playing games. Add a game or change its status in Games.</div>';
+        : '<div class="no-games-hint">No Playing games. Add a game or change its status in Games.</div>');
     } else {
-      container.innerHTML = sortedGames.map((g, i) =>
-        '<button class="btn btn-start-game fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms" data-game-id="' + g.id + '">' +
-          '<span class="start-game-info">' +
-            '<span class="start-game-name">' + escHtml(g.name) + '</span>' + startNoteHtml(g) +
-          '</span>' +
-          '<span class="start-game-status">'+startGameHltbHtml(g)+(reachedRotationGames.has(g.id)?'<span class="start-game-target-badge">Weekly target reached</span>':'')+'<span class="play-icon">&#9654;</span></span>' +
+      const html = sortedGames.map((g, i) =>
+        '<button type="button" class="start-game-tile fade-in" style="--i:' + Math.min(i * 40, 320) + 'ms" data-game-id="' + milestoneAttr(g.id) + '">' +
+          '<span class="start-game-art">' + gameCoverHtml(g) + '<span class="start-game-play" aria-hidden="true">' + iconSvg('play') + '</span></span>' +
+          '<span class="start-game-name" title="' + milestoneAttr(g.name) + '">' + escHtml(g.name) + '</span>' +
+          startGameHltbHtml(g) +
+          (reachedRotationGames.has(g.id) ? '<span class="start-game-target-badge">Weekly target reached</span>' : '') +
+          startNoteHtml(g) +
         '</button>'
       ).join('');
-      container.querySelectorAll('.btn-start-game').forEach(btn => {
+      if (setStableHtml(container, html)) container.querySelectorAll('.start-game-tile').forEach(btn => {
         btn.addEventListener('click', () => startGame(btn.dataset.gameId));
       });
     }
@@ -21800,6 +21927,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
   const sectionIds=new Map();let sectionNextId=0,sectionEntries=[],sectionSignature='',sectionFrame=0,sectionScrollFrame=0,sectionPreferred=null;
   function sectionClose(restore=false){sectionNav.removeAttribute('data-open');sectionToggle.setAttribute('aria-expanded','false');sectionTooltip.hidden=true;if(restore)sectionToggle.focus();}
   const sectionIconShapes={
+    play:'<path d="M7 4v16l13-8Z"/>',
     target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     flag:'<path d="M5 21V3h13l-3 4 3 4H5"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m4 0h2m-8 3h2"/>',
@@ -21832,7 +21960,7 @@ document.getElementById('import-confirm').addEventListener('click', () => {
     flame:'<path d="M13 2c2 7-5 6-3 12-4-1-4-5-4-5-9 17 18 18 13 3-1 4-5 2-3-2 1-4-3-8-3-8Z"/>'
   };
   function sectionIcon(label,used){
-    const rules=[[/version/i,'layers'],[/milestone targets/i,'flag'],[/milestone/i,'target'],[/goal/i,'target'],[/rotation|week review/i,'week'],[/last 7/i,'calendar'],[/last 30/i,'month'],[/monthly/i,'month'],[/weekly.*trend/i,'trend'],[/calendar/i,'calendar'],[/length/i,'timer'],[/current session/i,'timer'],[/sessions/i,'history'],[/total playtime/i,'clock'],[/consistency|consistent/i,'grid'],[/platform/i,'game'],[/compare|comparison/i,'compare'],[/recap/i,'book'],[/records|podium/i,'trophy'],[/favorite/i,'heart'],[/quest/i,'flag'],[/badge|achievement/i,'medal'],[/profile/i,'user'],[/playstyle/i,'compass'],[/heatmap|time.of.day/i,'sun'],[/streak|dedication/i,'flame'],[/theme|colour|appearance|interface/i,'palette'],[/dropbox|sync/i,'sync'],[/back ?up|export/i,'archive'],[/maintenance/i,'tools'],[/shortcut/i,'keyboard'],[/filter|game list/i,'list'],[/split/i,'pie'],[/game|discover/i,'game'],[/movers/i,'trend']];
+    const rules=[[/version/i,'layers'],[/milestone targets/i,'flag'],[/milestone/i,'target'],[/goal/i,'target'],[/rotation|week review/i,'week'],[/last 7/i,'calendar'],[/last 30/i,'month'],[/monthly/i,'month'],[/weekly.*trend/i,'trend'],[/calendar/i,'calendar'],[/length/i,'timer'],[/current session/i,'timer'],[/^continue$/i,'play'],[/sessions/i,'history'],[/total playtime/i,'clock'],[/consistency|consistent/i,'grid'],[/platform/i,'game'],[/compare|comparison/i,'compare'],[/recap/i,'book'],[/records|podium/i,'trophy'],[/favorite/i,'heart'],[/quest/i,'flag'],[/badge|achievement/i,'medal'],[/profile/i,'user'],[/playstyle/i,'compass'],[/heatmap|time.of.day/i,'sun'],[/streak|dedication/i,'flame'],[/theme|colour|appearance|interface/i,'palette'],[/dropbox|sync/i,'sync'],[/back ?up|export/i,'archive'],[/maintenance/i,'tools'],[/shortcut/i,'keyboard'],[/filter|game list/i,'list'],[/split/i,'pie'],[/game|discover/i,'game'],[/movers/i,'trend']];
     const preferred=rules.find(([pattern])=>pattern.test(label))?.[1]||'bars';
     const key=!used.has(preferred)?preferred:Object.keys(sectionIconShapes).find(key=>!used.has(key));
     used.add(key);

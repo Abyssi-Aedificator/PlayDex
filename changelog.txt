@@ -1,6 +1,13 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Today opens with a Continue card for your last played game, with its cover, total playtime, playthrough and latest note.
+- Start a Game shows your games as a grid of covers instead of a list of names.
+- The live session card shows the full cover and takes its colours from it.
+- Resume playthrough only appears when it is for a different game than Continue.
+
 Version 11.4.1
 -------------------
 - Exporting and importing versions as CSV moved from the Versions tab to Settings → Data → Backups & exports.
