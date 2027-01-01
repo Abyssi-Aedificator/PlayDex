@@ -7420,6 +7420,11 @@ var EXTRA_ACCENT_PRESETS = {
       <input type="file" id="game-genres-file" accept=".json,.csv,application/json,text/csv" hidden>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
       <div class="backup-hint">Data is stored locally in your browser. Connect Dropbox to keep a full cloud backup.</div>
+      <div id="storage-protection" hidden>
+        <p class="backup-hint" id="storage-usage" style="margin-top:12px;"></p>
+        <p class="backup-hint" id="storage-status" role="status"></p>
+        <button class="btn-ghost" id="storage-protect" type="button" style="width:100%;margin-top:8px;" hidden>Protect this library</button>
+      </div>
     </div>
     <div class="card">
       <div class="card-header">Achievements</div>
@@ -10462,7 +10467,7 @@ var EXTRA_ACCENT_PRESETS = {
         case 'notes': renderGeneralNote(); break;
         case 'top': renderTop(); break;
         // Goal and reminder controls are synchronized by the Today renderer.
-        case 'settings': renderTodayTab(); break;
+        case 'settings': renderTodayTab(); void renderStorageProtection(); break;
       }
     });
   }
@@ -11151,6 +11156,26 @@ var EXTRA_ACCENT_PRESETS = {
   };
   document.getElementById('backup-reminder-later').onclick=()=>{saveBackupReminder({snoozedUntil:Date.now()+7*86400000});renderBackupReminder();};
   document.getElementById('backup-reminder-days').onchange=event=>{saveBackupReminder({days:Number(event.target.value),snoozedUntil:0});renderBackupReminder();};
+  // Persistent storage stops the browser from clearing the library by itself when the device runs low on space.
+  function libraryStorageText(){
+    const used=Object.keys(localStorage).filter(key=>/^playdex/i.test(key)).reduce((sum,key)=>sum+key.length+(localStorage.getItem(key)||'').length,0);
+    // Browsers allow about five million characters for each site, shared with other apps on the same address.
+    const share=used/5000000*100;
+    return 'PlayDex uses '+(used<1000000?Math.max(1,Math.round(used/1000))+' KB':(used/1000000).toFixed(1)+' MB')+', '+(share<1?'under 1%':'about '+Math.min(100,Math.round(share))+'%')+' of the usual browser limit.'+(share>=80?' Save a backup, and use cover links instead of uploaded covers to free space.':'');
+  }
+  async function renderStorageProtection(request=false){
+    const host=document.getElementById('storage-protection'),status=document.getElementById('storage-status'),button=document.getElementById('storage-protect');
+    host.hidden=false;
+    document.getElementById('storage-usage').textContent=libraryStorageText();
+    if(!navigator.storage?.persisted||!navigator.storage.persist){status.textContent='This browser cannot protect saved data. Keep regular backups.';button.hidden=true;return;}
+    let safe=false;
+    try{safe=await navigator.storage.persisted()||(request&&await navigator.storage.persist());}catch{}
+    button.hidden=safe;
+    status.textContent=safe?'Protected: the browser will not clear your library to free space. Clearing site data yourself still removes it.'
+      :request?'The browser declined for now. Installing PlayDex or using it more often can help. Keep regular backups.'
+      :'Not protected: the browser may clear your library if this device runs low on space.';
+  }
+  document.getElementById('storage-protect').onclick=()=>renderStorageProtection(true);
   function renderResumePlaythrough(){
     const card=document.getElementById('resume-playthrough-card');
     const button=document.getElementById('resume-playthrough-start');

@@ -1,6 +1,10 @@
 PlayDex - Changelog
 ====================
 
+Unreleased
+-------------------
+- Settings shows how much storage your library uses and can ask the browser not to clear it when the device runs low on space.
+
 Version 11.0.0
 -------------------
 - Set yearly goals for games finished and hours played in Profile, and see whether you are ahead or behind.
