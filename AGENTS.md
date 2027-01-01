@@ -257,9 +257,9 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 
 ## Tab visibility
 
-- `tabHasData(name)` decides whether a bottom tab has content; `updateTabVisibility()` (run by `mxNavigation`) hides empty Gacha, Upcoming, Play order, Notes, Stats and Top buttons with `.tab-empty`. Today, Sessions, Games, Badges, Profile and Settings always stay visible.
+- `tabHasData(name)` decides whether a bottom tab has content; `updateTabVisibility()` (run by `mxNavigation`) hides empty Gacha, Versions, Upcoming, Play order, Notes, Stats and Top buttons with `.tab-empty`. Today, Sessions, Games, Badges, Profile and Settings always stay visible.
 - The open tab is never hidden, and unsaved Notes text counts as data. Visibility is derived, never stored in settings.
-- Upcoming, Play order and Notes can only be started from their own tabs, so Settings → Appearance → Hidden tabs must keep listing them (and Gacha) while empty. Any new tab that can hide needs a reachable way to add its first entry.
+- Versions, Upcoming, Play order and Notes can only be started from their own tabs, so Settings → Appearance → Hidden tabs must keep listing them (and Gacha) while empty. Any new tab that can hide needs a reachable way to add its first entry.
 - Below 600px, `--mx-tab-columns` gives one row for up to six visible tabs, otherwise two balanced rows.
 
 ## In-page section navigation
@@ -292,6 +292,12 @@ Single-file PWA game-session tracker. The repository has no build, lint, test, o
 - `checkForgottenTimer()` shares the idle reminder dialog and uses active time, so paused sessions never trigger it. Answers stay in the device-only `playdex.forgotten-check` key. `stopSession(stopAt)` trims pauses to an earlier stop; called without a number it stops now.
 - Optional `game.price` and `game.currency` are saved together or not at all; `applyGamePrice()` parses every form and CSV entry and `validGamePrice()` guards backups. Never convert or add up different currencies, or mix in Gacha pass prices. The Spending card stays hidden until a price exists.
 - New sessions save `DEFAULT_SESSION_RATING` (3); there is no Unrated choice. Older sessions without `rating` are never filled in automatically, only when saved from the editor.
+
+## Game versions
+
+- Optional `game.versions` is `{enabled,list}`; each version is `{id,number,start,title?,end?,note?,status?,statusOn?,items}` and each item `{id,name,kind,hours?,end?,doneOn?}`. `validVersions()` guards loading and backups. Turning tracking off only clears `enabled`.
+- `versionReport()` derives current/past/upcoming, missed events, finished versions and hours left on every render. Store only ticks and explicit Done or Skipped choices. Never derive hours left from sessions: a session cannot be matched to one version. `statusOn` is omitted when **Set where I am** marks earlier versions done.
+- Constants used by `normalizeGames()` validators must be declared before `let games = loadGames()`. Otherwise validation throws and the library loads empty.
 
 ## Release notes
 

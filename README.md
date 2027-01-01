@@ -20,7 +20,7 @@ Browser storage is specific to the browser profile and site address. Today shows
 
 ## Tabs
 
-Gacha, Upcoming, Play order, Notes, Stats and Top appear in the tab bar once they have something to show. Use **Settings → Appearance → Hidden tabs** to open an empty Gacha, Upcoming, Play order or Notes tab and add its first entry. Gacha needs a Playing game marked **Gacha**. Stats and Top appear after the first completed session.
+Gacha, Versions, Upcoming, Play order, Notes, Stats and Top appear in the tab bar once they have something to show. Use **Settings → Appearance → Hidden tabs** to open an empty Gacha, Versions, Upcoming, Play order or Notes tab and add its first entry. Gacha needs a Playing game marked **Gacha**. Stats and Top appear after the first completed session.
 
 ## Library and sessions
 
@@ -95,6 +95,14 @@ The Gacha overview charts claimed, missed, and remaining rewards by game and gro
 **Claim history** charts the last 30 days of recorded rewards from current and past passes, grouped by each game’s reward date. Expand **View daily counts** to read the values.
 
 Use **Renew** to schedule another purchase for the same pass type. Renewals begin after the last scheduled pass. Give an open-ended pass an expiry date before renewing it. Use **Correct claim** for past reward dates. Search and status filters also narrow the reports. Claim history supports 7, 30 and 90 days.
+
+## Game versions
+
+The **Versions** tab tracks version updates for live games. Choose **+ Track a game**, or turn on **Versions** in a game's details. Any game works; F2P and Gacha games are listed first. Archived games are hidden and keep their versions.
+
+Add each version with its number, start date, and optional title, last day and notes. PlayDex does not download version information. A version without a last day runs until the next one starts. Use **+ Add content** to list its story, quests, areas and events, one per line, with optional hours and a last day. Events without a last day end with their version.
+
+Tick content off as you finish it, or use **Mark done** or **Skip** for a whole version. Events that end unfinished show as missed and stop counting as work left. **Set where I am** marks every earlier unfinished version done. Each game shows how many versions are left to finish and the remaining hours you entered. Recorded sessions do not change those hours. **Stop tracking** hides the game and keeps its versions. Versions are included in backups and Dropbox sync.
 
 ## Personal milestones
 

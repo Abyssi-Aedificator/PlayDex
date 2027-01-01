@@ -18,6 +18,7 @@ Unreleased
 - Save what you paid for a game to see its cost per hour, and see total spending, best value and backlog cost in Stats.
 - New sessions start with an Enjoyment rating of 3, and the Unrated choice is gone.
 - Long messages wrap on small screens instead of running past the edges.
+- Track version updates for live games in the new Versions tab: list each version's content, tick off what you finish, and see what is left and when it ends.
 
 Version 10.6.0
 -------------------
